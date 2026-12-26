@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BAD WINTER</title>
+<meta name="claude:search" content="BAD WINTER is a playable pixel-art visual novel: a bleak, darkly funny horror drama about two people in a rotting apartment. Read typed dialogue, make choices, click objects in six detailed rooms, and reach one of five endings while Mara's portrait and the walls deteriorate. Six colours, dithering, CRT scanlines, synthesized sound. An indie game in the vein of Milk inside a bag of milk, Faith and World of Horror.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bad Winter">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a090c">
+<!--HEAD-->
+<meta name="color-scheme" content="dark">
+<style>
+  html { height: 100%; background: #0a090c; overflow: hidden; overscroll-behavior: none; }
+  body { position: fixed; inset: 0; margin: 0; box-sizing: border-box; background: #0a090c; overflow: hidden; overscroll-behavior: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  body { display: grid; place-items: center; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  #tube { position: relative; --px: 2px; }
+  #screen { display: block; width: 100%; height: 100%; image-rendering: crisp-edges; image-rendering: pixelated; }
+  /* one scanline per game pixel, plus a faint glass falloff at the corners */
+  #tube::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgba(10,9,12,0) 0 calc(var(--px) * .55), rgba(10,9,12,.24) calc(var(--px) * .55) var(--px)),
+      radial-gradient(ellipse at center, rgba(10,9,12,0) 70%, rgba(10,9,12,.34) 100%); }
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main id="tube">
+  <canvas id="screen" width="480" height="270" role="img" aria-label="BAD WINTER, a pixel-art visual novel. Dialogue and choices are announced below."></canvas>
+  <div class="sr"><h1>BAD WINTER</h1><p id="live" aria-live="polite"></p><div id="sr-choices"></div></div>
+</main>
+<noscript><p style="color:#dcd7e0;font:16px monospace">BAD WINTER needs JavaScript.</p></noscript>
+<!--SCRIPTS-->
+</body>
+</html>

@@ -1,0 +1,319 @@
+{
+  "title": "BAD WINTER",
+  "meta": {
+    "palette": ["#0a090c", "#dcd7e0", "#3b1e4a", "#592e6e", "#7a1622", "#b81d2a"],
+    "defaultVariables": {
+      "decay": 0,
+      "denial": 0,
+      "resentment": 0
+    }
+  },
+  "scenes": {
+    "s1_start": {
+      "speaker": "NARRATOR",
+      "text": "The stain behind the toaster got bigger again. Looks like a wet bruise.",
+      "decay": 0,
+      "fx": "none",
+      "next": "s1_mara_1"
+    },
+    "s1_mara_1": {
+      "speaker": "MARA",
+      "text": "It's the pipe. Landlord's a cheap bastard.",
+      "decay": 0,
+      "fx": "none",
+      "next": "s1_mara_2"
+    },
+    "s1_mara_2": {
+      "speaker": "MARA",
+      "text": "Are you gonna stare at the wall all morning or are you making the coffee.",
+      "decay": 0,
+      "fx": "none",
+      "choices": [
+        {
+          "label": "Make the coffee. Don't mention the smell.",
+          "effects": { "denial": 1 },
+          "next": "s1_coffee_quiet"
+        },
+        {
+          "label": "\"You didn't sleep again, did you.\"",
+          "effects": { "resentment": 1 },
+          "next": "s1_sleep_snap"
+        }
+      ]
+    },
+    "s1_coffee_quiet": {
+      "speaker": "NARRATOR",
+      "text": "I rinse out the pot. There's grey fuzz on the rim of her mug. I scrub it off with my thumb.",
+      "decay": 0,
+      "fx": "none",
+      "next": "s1_coffee_mara"
+    },
+    "s1_coffee_mara": {
+      "speaker": "MARA",
+      "text": "Don't put the cheap milk in it. Tastes like chalk.",
+      "decay": 0,
+      "fx": "none",
+      "next": "s2_transition"
+    },
+    "s1_sleep_snap": {
+      "speaker": "MARA",
+      "text": "Stop doing that. Stop checking my eyes like I'm a dog with worms.",
+      "decay": 0,
+      "fx": "micro_shake",
+      "next": "s1_sleep_2"
+    },
+    "s1_sleep_2": {
+      "speaker": "MARA",
+      "text": "I slept fine. The radiator ticks. Go get dressed.",
+      "decay": 0,
+      "fx": "none",
+      "next": "s2_transition"
+    },
+    "s2_transition": {
+      "speaker": "NARRATOR",
+      "text": "Two weeks later. Or three. The calendar in the hall still says November.",
+      "decay": 1,
+      "fx": "flicker",
+      "next": "s2_hair_1"
+    },
+    "s2_hair_1": {
+      "speaker": "MARA",
+      "text": "Don't look at my hairline.",
+      "decay": 1,
+      "fx": "none",
+      "next": "s2_hair_2"
+    },
+    "s2_hair_2": {
+      "speaker": "NARRATOR",
+      "text": "Her bangs are stuck together in flat, greasy strips. Like someone dipped them in soup broth.",
+      "decay": 1,
+      "fx": "none",
+      "next": "s2_hair_3"
+    },
+    "s2_hair_3": {
+      "speaker": "MARA",
+      "text": "It's the dry air. It's flat. I washed it Tuesday.",
+      "decay": 1,
+      "fx": "none",
+      "choices": [
+        {
+          "label": "\"Today's Sunday, Mara.\"",
+          "effects": { "resentment": 1 },
+          "next": "s2_sunday_fight"
+        },
+        {
+          "label": "\"Want me to help you wash it?\"",
+          "effects": { "denial": 1 },
+          "next": "s2_wash_offer"
+        },
+        {
+          "label": "Look back at the sink.",
+          "effects": { "denial": 1, "resentment": 1 },
+          "next": "s2_sink_silence"
+        }
+      ]
+    },
+    "s2_sunday_fight": {
+      "speaker": "MARA",
+      "text": "Oh, great. The warden's keeping track.",
+      "decay": 1,
+      "fx": "micro_shake",
+      "next": "s2_sunday_2"
+    },
+    "s2_sunday_2": {
+      "speaker": "MARA",
+      "text": "You think I like sitting here smelling like a wet basement? You think I'm doing this to piss you off?",
+      "decay": 1,
+      "fx": "none",
+      "next": "s2_sunday_3"
+    },
+    "s2_sunday_3": {
+      "speaker": "NARRATOR",
+      "text": "I don't answer. A little bit, yeah. Just because I'm tired of pretending it's funny.",
+      "decay": 1,
+      "fx": "none",
+      "next": "s3_transition"
+    },
+    "s2_wash_offer": {
+      "speaker": "MARA",
+      "text": "Get your hands off my head. I'm not a toddler.",
+      "decay": 1,
+      "fx": "none",
+      "next": "s2_wash_2"
+    },
+    "s2_wash_2": {
+      "speaker": "MARA",
+      "text": "...Actually, don't move. Just pass me the bucket. No, not that one.",
+      "decay": 1,
+      "fx": "none",
+      "next": "s3_transition"
+    },
+    "s2_sink_silence": {
+      "speaker": "NARRATOR",
+      "text": "I let the tap run hot until the mirror fogs over. Easier when I can't see either of us.",
+      "decay": 1,
+      "fx": "none",
+      "next": "s2_sink_2"
+    },
+    "s2_sink_2": {
+      "speaker": "MARA",
+      "text": "You're wasting hot water.",
+      "decay": 1,
+      "fx": "none",
+      "next": "s3_transition"
+    },
+    "s3_transition": {
+      "speaker": "NARRATOR",
+      "text": "The wallpaper is peeling in curls now. Purple underneath. Like a bad plum.",
+      "decay": 2,
+      "fx": "flicker",
+      "next": "s3_soup_1"
+    },
+    "s3_soup_1": {
+      "speaker": "NARRATOR",
+      "text": "She's sitting at the kitchen table in the dark. Her face looks like it's sliding off her cheekbones.",
+      "decay": 2,
+      "fx": "none",
+      "next": "s3_soup_2"
+    },
+    "s3_soup_2": {
+      "speaker": "MARA",
+      "text": "You ate the last saltines.",
+      "decay": 2,
+      "fx": "none",
+      "next": "s3_soup_3"
+    },
+    "s3_soup_3": {
+      "speaker": "NARRATOR",
+      "text": "There's a half-open sleeve sitting right next to her elbow. Stale as cardboard.",
+      "decay": 2,
+      "fx": "none",
+      "choices": [
+        {
+          "label": "Point at the sleeve.",
+          "effects": { "resentment": 1 },
+          "next": "s3_point_sleeve"
+        },
+        {
+          "label": "Say you'll buy more tomorrow.",
+          "effects": { "denial": 1 },
+          "next": "s3_buy_more"
+        }
+      ]
+    },
+    "s3_point_sleeve": {
+      "speaker": "MARA",
+      "text": "Those are broken. I don't eat the broken ones.",
+      "decay": 2,
+      "fx": "micro_shake",
+      "next": "s3_point_2"
+    },
+    "s3_point_2": {
+      "speaker": "MARA",
+      "text": "Why are you so ugly to me lately? Every time you walk in here your mouth gets all tight.",
+      "decay": 2,
+      "fx": "none",
+      "next": "s3_point_3"
+    },
+    "s3_point_3": {
+      "speaker": "NARRATOR",
+      "text": "She catches herself scratching a scab on her lip. Red dot on the grey skin. She glares at me for watching.",
+      "decay": 2,
+      "fx": "none",
+      "next": "s4_transition"
+    },
+    "s3_buy_more": {
+      "speaker": "MARA",
+      "text": "Yeah. Sure. Tomorrow. Like the guy coming to fix the wall.",
+      "decay": 2,
+      "fx": "none",
+      "next": "s3_buy_2"
+    },
+    "s3_buy_2": {
+      "speaker": "MARA",
+      "text": "You're a terrible liar. Your eyes go flat.",
+      "decay": 2,
+      "fx": "none",
+      "next": "s4_transition"
+    },
+    "s4_transition": {
+      "speaker": "NARRATOR",
+      "text": "It doesn't stop at the kitchen anymore. The floorboards near the bedroom are soft under my heel.",
+      "decay": 3,
+      "fx": "flicker",
+      "next": "s4_end_1"
+    },
+    "s4_end_1": {
+      "speaker": "MARA",
+      "text": "Turn the lamp off. It's making my head throb.",
+      "decay": 3,
+      "fx": "micro_shake",
+      "next": "s4_end_2"
+    },
+    "s4_end_2": {
+      "speaker": "NARRATOR",
+      "text": "The lamp isn't on. Just the streetlight leaking through the blinds. Her eyes are bloodshot down to the corners.",
+      "decay": 3,
+      "fx": "none",
+      "next": "s4_end_3"
+    },
+    "s4_end_3": {
+      "speaker": "MARA",
+      "text": "When I'm gone, you're gonna leave the mug in the sink for a month.",
+      "decay": 3,
+      "fx": "none",
+      "choices": [
+        {
+          "label": "\"You're not going anywhere.\"",
+          "effects": { "denial": 1 },
+          "next": "end_denial"
+        },
+        {
+          "label": "\"I'm tired, Mara.\"",
+          "effects": { "resentment": 1 },
+          "next": "end_tired"
+        },
+        {
+          "label": "Sit in the chair and don't say a word.",
+          "effects": { "denial": 0, "resentment": 0 },
+          "next": "end_quiet"
+        }
+      ]
+    },
+    "end_denial": {
+      "speaker": "MARA",
+      "text": "Shut up. Just shut up.",
+      "decay": 3,
+      "fx": "micro_shake",
+      "next": "end_denial_2"
+    },
+    "end_denial_2": {
+      "speaker": "NARRATOR",
+      "text": "She turns her face to the bruised wall. Her breathing sounds like dry leaves rattling in a gutter. I keep sitting there, waiting for spring.",
+      "decay": 3,
+      "fx": "fade_out",
+      "ending": "ENDING A: BAD WINTER"
+    },
+    "end_tired": {
+      "speaker": "MARA",
+      "text": "...Yeah. Good. About time you said something true.",
+      "decay": 3,
+      "fx": "none",
+      "next": "end_tired_2"
+    },
+    "end_tired_2": {
+      "speaker": "NARRATOR",
+      "text": "She pulls a stringy clump of hair off her collar and drops it on the floor. Neither of us moves to pick it up.",
+      "decay": 3,
+      "fx": "fade_out",
+      "ending": "ENDING B: DRY LEAVES"
+    },
+    "end_quiet": {
+      "speaker": "NARRATOR",
+      "text": "The radiator ticks. Somewhere inside the plaster, the wet spot spreads another millimeter. I don't call the landlord.",
+      "decay": 3,
+      "fx": "fade_out",
+      "ending": "ENDING C: STILL HERE"
+    }
+  }
+}
