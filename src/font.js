@@ -14,6 +14,7 @@
     if (i) { while (c.length > 1 && !c[0]) c.shift(); while (c.length > 1 && !c[c.length - 1]) c.pop(); } else c = [0, 0, 0];
     G[String.fromCharCode(32 + i)] = c;
   });
+  G['\u2014'] = Array(9).fill(8);
   const F = BW.font = {
     glyph: ch => G[ch] || G['?'],
     adv: ch => F.glyph(ch).length + 1,

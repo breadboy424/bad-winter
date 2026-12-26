@@ -86,8 +86,8 @@ BW.EXPANSION = {
 ```
 - speaker NARRATOR or MARA only. fx: none|flicker|micro_shake|fade_out. room: one of the six. mara: an expr or null (not
   in the room). prop: optional prop name, shown as an inset close-up (only when mara is null or the line is about it).
-- `next` is an id, or a list of branches: `[{ "if": {"resentment": 4}, "next": "a" }, { "next": "b" }]`; `if` values are
-  minimums (>=); first match wins, last has no `if`. Choices may carry the same `if` (hidden unless met).
+- `next` is an id, or a list of branches: `[{ "flag": "CHAIR", "next": "a" }, { "next": "b" }]`. A branch may test `flag` (did that), `clue` (found
+  that) or `run: 1` (not the first winter). First match wins, last has no test. Never branch on a total: the validator refuses it.
 - Explore nodes: `"explore": true` with choices that carry `"spot": "<spot of that room>"`. Player clicks objects in the
   room. Each spot's nodes finally `next` back to the explore node. Visited spots are dimmed by the engine. Exactly one
   choice has no `spot`: the way out.
@@ -95,10 +95,12 @@ BW.EXPANSION = {
 
 ## Clues, gates and the mirror
 - A `spot` choice may carry `"note": "MUG"`: picking it grants that clue once and shows `[NOTED: MUG]`.
-- A choice with `"clue": "MUG"` appears only when that clue is held and unsaid (`"again": true` keeps it). A node with `"talk": "<id>"` forwards to `<id>` once visited or when there is nothing left to say.
+- A choice with `"clue": "MUG"` appears only when that clue is held and unsaid (`"again": true` keeps it). One is brought up per conversation, so every answer leads on, never back to the menu.
 - A `next` branch may test `{ "clue": "MINT", "next": "..." }`.
-- `gates[node][next]`: `{ over, why }` shuts a choice while that counter leads; `{ to, unsaid }` diverts it when that many clues were kept quiet.
-- `marks` lists the jump points, `how` one hint per ending. `mirror: true` nodes draw `BW.narrator` instead of the room; `cut: true` holds a silent black screen first.
+- `gates[node][next]`: `{ need, why }` shuts a choice and shows `why` in its place; `{ need, to }` sends the same choice somewhere else. `need` is
+  facts only: `told`, `said`, `mute`, `clue`, `flag`, `unsaid`. These, and nothing else, decide the endings.
+- `hints` is the line on the ending card for each ending. The validator plays each hint to the letter 3000 times and it must never miss.
+- `marks` lists the jump points. `mirror: true` nodes draw `BW.narrator` instead of the room; `cut: true` holds a silent black screen first.
 - `BW.act(surface, light, decay, room)` lays the act's damp, light and wallpaper over the wall behind Mara.
 - `BW.audio.mirror(on)` swaps the room for the sub-hum; speaker `'SELF'` is the narrator's flat blip.
 
@@ -117,3 +119,14 @@ BW.EXPANSION = {
 - `audio.look(x)` gets the view centre, 0..1. In `audio.js`, `place(L, x, dest, near, far)` puts a source at x. Put it where the thing is drawn.
 - `audio.hush(sec)` stops everything that hums. It is called before any `micro_shake` line of Mara's and before a node with `cut`.
 - `BW.minutes` is how many things have been looked at; the kitchen clock reads 3:14 plus that. Nobody mentions it.
+
+## Hands, limits and later runs
+
+- Rooms carry `limit` (3 or 4 looks), `warn` (shown one look before the end) and `call` (the node that ends it).
+- `scrub: true` on a choice needs holding down (on the button or the close-up) or about six taps. `rubbed: true` shows the result.
+- `ring: { sound, to, ms }` repeats a sound; after `ms` with no answer the choice leading to `to` is taken.
+- `stare: "<id>"` on a line of hers: look away for a third of a second and she says that instead. Wide screens zoom in for it, unless there are
+  more than three answers. Screen readers get a "Look at the wall instead" button.
+- `run: 1` on a choice hides it the first winter. `late` lists the clues that only exist then, so they don't count against a first run.
+- `moved` maps saves standing in scenes that have been cut. Add to it when you cut a scene.
+- Nothing may keep the player waiting more than 1.5 s for a line, except the quiet before she snaps.

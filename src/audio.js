@@ -661,6 +661,27 @@
       until(v, t + .82);
     },
     fade_out() { swallow(1.1); },
+    /* a bell phone in a hall: two gongs and a clapper, twice, through a doorway */
+    ring() {
+      const t0 = ctx.currentTime + .01, v = group(G.g), lp = filt(v, 'lowpass', D([3000, 2600, 2100, 1700]), .5), a = gain(v, 0), h = gain(v, .5);
+      wire(osc(v, 'square', 21, t0), gain(v, .5), h.gain); wire(h, lp, a, G.fx);
+      [[1046, .30], [1318, .24], [2790, .10], [3480, .06]].forEach(([hz, k]) => wire(osc(v, 'sine', hz, t0), gain(v, k), h));
+      for (const t of [t0, t0 + .62]) { a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(.2, t + .012); a.gain.setValueAtTime(.2, t + .40); a.gain.exponentialRampToValueAtTime(.0008, t + .60); }
+      a.gain.linearRampToValueAtTime(0, t0 + 1.24); until(v, t0 + 1.26);
+    },
+    /* water hammer in an old radiator */
+    bang() {
+      const t = ctx.currentTime + .01; [0, .17, .31, .52, .66, .78].forEach((d, i) => {
+        const at = t + d + rnd(0, .02), k = [.30, .2, .26, .16, .22, .12][i]; thud(G.g, G.fx, at, k * .8, 150 - i * 6, .16, .5);
+        const v = group(G.g), a = gain(v, 0); [[412, 1], [1093, .5], [1871, .25]].forEach(([hz, q]) => wire(osc(v, 'sine', hz * rnd(.99, 1.01), at), gain(v, q), a)); const end = env(a.gain, at, k * .22, .002, .19); a.connect(G.fx); until(v, end);
+      });
+    },
+    /* wet cloth */
+    scrub() {
+      const t = ctx.currentTime + .005, v = group(G.g), f = filt(v, 'bandpass', rnd(900, 1500), 1.1), a = gain(v, 0);
+      wire(noise(v, 1, t), f, a, G.fx); f.frequency.linearRampToValueAtTime(rnd(600, 1900), t + .17);
+      a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(1.1, t + .06); a.gain.linearRampToValueAtTime(0, t + .19); until(v, t + .2);
+    },
   };
 
   /* Three notes that nearly make a tune. Each pass is flatter, slower and further away; then only the tick. */

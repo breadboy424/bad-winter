@@ -634,7 +634,7 @@
   BW.rooms.kitchen = {
     name: 'KITCHEN',
     maraX: 340,
-    spots: { stain: [77, 34, 86, 58], toaster: [96, 94, 54, 32], sink: [180, 98, 66, 52], window: [180, 20, 72, 76], table: [206, 152, 236, 32], fridge: [2, 48, 60, 137] },
+    spots: { stain: [77, 34, 86, 58], toaster: [96, 94, 54, 32], sink: [180, 98, 66, 52], window: [180, 20, 72, 76], table: [206, 152, 236, 32], fridge: [2, 48, 60, 137], drawer: [102, 130, 44, 19] },
     paint(s, d) {
       paintWall(s, d);
       paintPeel(s, d);

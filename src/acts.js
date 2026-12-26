@@ -58,6 +58,13 @@
     const e = (x, y) => Math.hypot((x - 120) / (30 + n * 6), (y - 68) / (25 + n * 4)) + (fbm(x / 9, y / 8, 21) - .5) * .5;
     s.tones(66, 28, 112, 66, (x, y, t) => { const q = e(x, y); return q > 1 || q < .72 ? t : q > .93 ? t * .35 : t * .72; });
     flap(s, 158, 5 + n * 2, 6 + n * 4, -1);
+    /* the middle drawer: open an inch, with the dark showing over it and a shadow on the cupboard door under it */
+    for (let y = 132; y < 150; y++) for (let x = 104; x < 144; x++) {
+      if (y < 136) s.px(x, y, x < 107 || x > 140 ? T(.35, R.P) : C(0));
+      else if (y < 147) s.px(x, y, x === 104 || x === 143 || y === 146 ? C(0) : y === 136 ? C(1) : x > 118 && x < 131 && y > 139 && y < 143 ? C(y === 140 ? 1 : 0) : T(.72 - (y - 136) * .03, R.V));
+      else s.px(x, y, C(0));
+    }
+    s.px(113, 135, C(1)); s.px(114, 135, C(1)); s.px(115, 134, C(1));           // corner of an envelope
   };
   BW.wearProp = (s, name, n) => {
     if (name !== 'stain') return;

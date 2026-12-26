@@ -11,9 +11,10 @@
   const O = BW.STORY, E = BW.EXPANSION, SCENES = {};
   for (const id in O.scenes) SCENES[id] = Object.assign({}, O.scenes[id], E.splices[id], E.stage[id]);
   for (const id in E.scenes) SCENES[id] = E.scenes[id];
-  const ENDINGS = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const ENDINGS = ['A', 'B', 'C', 'D', 'E', 'F'], NAMES = {};
+  for (const n of Object.values(SCENES)) if (n.ending) NAMES[n.ending[7]] = n.ending.slice(10);
   const CHOICES = Object.values(SCENES).flatMap(n => n.choices || []);
-  const NOTES = [...new Set(CHOICES.map(c => c.note).filter(Boolean))], SAYABLE = new Set(CHOICES.map(c => c.clue).filter(Boolean));
+  const NOTES = [...new Set(CHOICES.map(c => c.note).filter(Boolean))];
   const START = 's1_start';
 
   /* ------------------------------------------------------------------ save */
@@ -25,6 +26,9 @@
   disk.read = disk.read && typeof disk.read === 'object' ? disk.read : {};     // lines already seen, for the fast restart
   /* how many winters. Counted when an ending has been seen and a new one is started */
   disk.playthroughs = Math.max(0, disk.playthroughs | 0); if (disk.finished === undefined) disk.finished = disk.endings.length > 0;
+  /* scenes get cut. A save that was standing in one goes on from the nearest thing that is still there */
+  const mend = v => { if (v && typeof v === 'object' && typeof v.id === 'string' && !Object.hasOwn(SCENES, v.id)) { const to = E.moved[v.id.slice(0, 2)]; if (to) v.id = to; v.spot = null; } return v; };
+  mend(disk.save); mend(disk.other);
   const isSave = v => !!(v && typeof v === 'object' && Object.hasOwn(SCENES, v.id) && v.vars && v.seen);
   if (!isSave(disk.save)) delete disk.save;
   if (!isSave(disk.other)) delete disk.other;
@@ -50,7 +54,7 @@
           for (const id of (far.read || '').split(' ')) if (Object.hasOwn(SCENES, id)) disk.read[id] = 1;
           disk.playthroughs = Math.max(disk.playthroughs, far.playthroughs | 0); if ((far.at || 0) > bootAt && far.finished !== undefined) disk.finished = !!far.finished;
           if ((far.at || 0) > bootAt) {                 // another device played more recently
-            const sv = far.save ? JSON.parse(far.save) : null;
+            const sv = far.save ? mend(JSON.parse(far.save)) : null;
             if (S.mode !== 'title') { if (isSave(sv)) disk.other = sv; }   // already playing here: keep both, offer it on the title
             else { if (isSave(sv)) disk.save = sv; else delete disk.save; disk.at = far.at; }
           }
@@ -90,7 +94,9 @@
   /* ------------------------------------------------------------- the screen */
   let VW = 480, VH = 270, tall = false, scr = new Uint8Array(VW * VH), img = null, px32 = null, box = null, K = 2, split = 0, lift = 0, near = false, bar = 0;
   /* searching a room: the camera steps in, so the room is wider than the screen and you have to look around */
-  const looking = () => S.mode === 'title' || (S.mode === 'play' && !!S.node && !S.node.mirror && !!(S.node.explore || S.spot));
+  const looking = () => S.mode === 'title' || (S.mode === 'play' && !!S.node && !S.node.mirror && !!(S.node.explore || S.spot || (!tall && closeUp())));
+  /* wide screens step in so there's somewhere else to look, unless the answers would cover her face */
+  const closeUp = () => !!S.node.stare && options(S.node).length <= 3;
   const installable = !!document.querySelector('link[rel=manifest]') && /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone;
   const coarse = matchMedia('(pointer: coarse)').matches;
   function fit() {
@@ -249,7 +255,8 @@
   function search(list, x, w, row) {
     const room = BW.rooms[S.room], pt = S.sel >= 0 && S.items[S.sel] ? S.items[S.sel].ch : null; S.cols = 1; S.items = [];
     for (const { ch } of list) {
-      if (ch.spot) S.items.push({ ch, spot: room.spots[ch.spot], tag: '[' + ch.label.replace(/^(The|Her|My|That|Behind the) /, '').toUpperCase() + ']', used: !!S.seen[S.id + '>' + ch.spot], x: -99, y: -99, w: 0, h: 0, wr: [] });
+      if (ch.spot) S.items.push({ ch, spot: room.spots[ch.spot], tag: '[' + ch.label.replace(/^(The|Her|My|That|Behind the) /, '').toUpperCase() + ']', used: !!S.seen[S.id + '>' + ch.spot], old: !!disk.read[ch.next] || !!disk.read[ch.next + '@1'] || !!disk.read[ch.next + '@2'],      // red until some winter you've looked at it
+        x: -99, y: -99, w: 0, h: 0, wr: [] });
     }
     S.items.sort((a, b) => a.spot[0] + a.spot[2] / 2 - b.spot[0] - b.spot[2] / 2);
     for (const { ch } of list) if (!ch.spot) { const s = ch.go || 'CONTINUE', bw = F.width(s) + 22; S.items.push({ ch, out: true, wr: [{ text: s }], x: VW - bw - 5, y: VH - row - 4, w: bw, h: row }); }
@@ -349,18 +356,22 @@
 
   /* --------------------------------------------------------------- runtime */
   const meets = c => !c || Object.keys(c).every(k => (S.vars[k] || 0) >= c[k]);
-  const follow = nx => Array.isArray(nx) ? nx.find(b => meets(b.if) && (!b.clue || S.clues.includes(b.clue))).next : nx;
+  const did = f => !!S.seen['flag>' + f];
+  const follow = nx => Array.isArray(nx) ? nx.find(b => meets(b.if) && (!b.clue || S.clues.includes(b.clue)) && (!b.flag || did(b.flag)) && (!b.run || S.loop >= b.run)).next : nx;
   /* clues: found by looking, spent by saying them to her */
   const canSay = c => S.clues.includes(c.clue) && (c.again || !S.said.includes(c.clue));
-  const unsaid = () => S.clues.filter(k => SAYABLE.has(k) && !S.said.includes(k)).length;
   const gate = ch => ((E.gates[S.id] || {})[ch.next]) || {};
+  /* what a way out costs. Only things you can remember doing */
+  const NEED = { told: v => S.said.includes(v), said: v => S.said.length >= v, mute: () => !S.said.length, clue: v => S.clues.includes(v), flag: did, unsaid: v => !S.said.includes(v) };
+  const open = g => !g.need || Object.keys(g.need).every(k => NEED[k](g.need[k]));
+  const looked = id => (SCENES[id].choices || []).filter(c => c.spot && S.seen[id + '>' + c.spot]).length;
   function options(n) {
     const out = [], asks = n.choices.filter(c => c.clue);
     for (const ch of n.choices) {
-      if (!meets(ch.if) || (ch.clue && !canSay(ch))) continue;
-      const g = gate(ch); out.push(g.over && S.vars[g.over] > S.vars[g.over === 'denial' ? 'resentment' : 'denial'] ? { why: g.why } : { ch });
+      if (!meets(ch.if) || (ch.clue && !canSay(ch)) || (ch.run || 0) > S.loop) continue;
+      const g = gate(ch); out.push(g.why && !open(g) ? { why: g.why.replace('{n}', ['none', 'one', 'two', 'three'][S.said.length] || S.said.length) } : { ch });
     }
-    if (asks.length > 2 && !n.talk && !asks.some(c => S.clues.includes(c.clue))) out.unshift({ why: '(Nothing to bring up. Look around the room first.)' });
+    if (asks.length > 2 && !asks.some(c => S.clues.includes(c.clue))) out.unshift({ why: '(Nothing to bring up. Look around the room first.)' });
     return out;
   }
   const copy = o => JSON.parse(JSON.stringify(o));
@@ -371,28 +382,28 @@
   /* the word that shows for a moment when something counted, and the colour that runs round the edge with it */
   let pulse = null;
   const say = (word, col) => { pulse = { word, col, at: now() }; };
-  const dark = t => S.node && S.node.cut && t - S.cutAt < 1250;          // the cut to the mirror: nothing on screen at all
+  const dark = t => S.node && S.node.cut && t - S.cutAt < 950;          // the cut to the mirror: nothing on screen at all
   function go(id) {
     const t = now(); let n;
     for (let q = 0; q < 200; q++) {
       n = SCENES[id]; if (!n) throw new Error('missing scene ' + id);
-      if (n.talk && (S.seen['talk>' + id] || !n.choices.some(c => c.clue && canSay(c)))) id = n.talk;             // nothing left to bring up
+      if (n.explore && looked(id) >= n.limit) { id = n.call; S.spot = null; }                              // that's all the time there was
       else if (S.fast && !S.spot && disk.read[readKey(id)] && n.next && !n.mirror) id = follow(n.next);                  // fast restart: straight to the next choice or new line
       else break;
     }
     n = Object.assign({}, n, worn(id));
-    if (n.talk) S.seen['talk>' + id] = 1;
     if (n.explore) S.spot = null;
     const was = near; const moved = S.room !== n.room || S.decay !== n.decay || S.mode !== 'play';
     const hadMara = S.node && S.node.mara;
     S.mode = 'play'; S.id = id; S.node = n; S.vars.decay = n.decay; S.decay = n.decay; S.room = n.room;
     S.text = n.text; S.shown = 0; S.shut = !!n.explore && (n.choices.some(c => c.spot && S.seen[id + '>' + c.spot]) || (S.fast && !!disk.read[readKey(id)])); S.done = false; S.nextAt = t + (moved ? 520 : 90); S.sel = -1; S.picked = null; S.ending = null; fadeAt = 0;
+    S.rub = 0; S.rung = 0; S.ringAt = 0; S.away = 0; S.held = 0; S.turnable = false;
     const c = stage(n.room, n.decay);
     mara.x = c.r.maraX || 340;
     if (n.cut) { S.cutAt = t; S.cutFrame = scr.slice(); }
-    if (E.marks.some(m => m[0] === id)) S.marks[id] = copy({ vars: S.vars, seen: S.seen, clues: S.clues, said: S.said });
+    if (E.marks.some(m => m[0] === id) && !(n.explore && looked(id))) S.marks[id] = copy({ vars: S.vars, seen: S.seen, clues: S.clues, said: S.said });
     if (n.mara && (!hadMara || moved)) S.maraIn = t + (moved ? 260 : 0); else if (!n.mara) S.maraIn = 0;
-    if (n.mirror) { wipe = null; placeAt = -1e9; if (n.cut) S.nextAt = t + 1900; }
+    if (n.mirror) { wipe = null; placeAt = -1e9; if (n.cut) S.nextAt = t + 1350; }
     else if (moved) { wipe = { at: t }; placeAt = t; audio('setRoom', n.room); audio('setDecay', n.decay); }
     fx = { name: n.fx || 'none', at: t + (moved && n.fx === 'flicker' ? 380 : 0) };
     /* before she snaps, everything else in the room stops */
@@ -407,26 +418,30 @@
     layout();
     if (near !== was && !n.mirror) { wipe = { at: t }; S.nextAt = Math.max(S.nextAt, t + 420); if (near) { cam = aim.x = (480 - VW) / 2; pan = aim.y = 0; } }      // stepping in or out: cover the change of distance
     else if (near && moved && n.explore) { cam = aim.x = (480 - VW) / 2; pan = aim.y = 0; }
+    if (n.explore && looked(id) === n.limit - 1) say(n.warn, BONE);
+    if (staring() && !disk.turned) say('You can look away.', BONE);
     if (S.shut) complete(t);                            // back in a room you were already searching
     mirror(); targets(n).slice(0, 4).forEach(warm);
   }
   let going = 0;
+  /* an ending was reached and now there's a new winter, from the start or from the middle */
+  const again = () => { if (disk.finished) { disk.playthroughs++; disk.finished = false; } };
   function begin(save, fast) {
     clearTimeout(going);
     audio('init'); audio('setMuted', !!disk.mute);
     const ok = save && SCENES[save.id];
     S.vars = Object.assign({}, O.meta.defaultVariables, ok ? save.vars : null); S.seen = ok ? Object.assign({}, save.seen) : {};
-    S.clues = ok ? (save.clues || []).slice() : []; S.said = ok ? (save.said || []).slice() : []; S.marks = ok ? copy(save.marks || {}) : {};
+    S.clues = ok ? (save.clues || []).filter(k => NOTES.includes(k)) : []; S.said = ok ? (save.said || []).slice() : []; S.marks = ok ? copy(save.marks || {}) : {};
     S.fast = fast !== undefined ? fast : !!(ok && save.fast); S.spot = ok && save.spot || null; pulse = null;
-    if (!ok && disk.finished) { disk.playthroughs++; disk.finished = false; }
+    if (!ok) again();
     S.loop = ok && save.loop !== undefined ? save.loop : ok ? 0 : disk.playthroughs; audio('setWear', S.loop);
     S.room = null; S.ear = -1; go(ok ? save.id : START);
   }
-  function complete(t) { S.shown = S.text.length; S.done = true; S.doneAt = t; disk.read[readKey(S.id)] = 1; if (S.node.ending) { fadeAt = t + 500; if (S.node.fx === 'fade_out') audio('fx', 'fade_out'); } mirror(); }
+  function complete(t) { S.shown = S.text.length; S.done = true; S.doneAt = t; disk.read[readKey(S.id)] = 1; if (S.node.ending) { fadeAt = t + 300; if (S.node.fx === 'fade_out') audio('fx', 'fade_out'); } mirror(); }
   function advance() {
     const t = now(); if (S.mode !== 'play' || S.picked || dark(t)) return;
     if (!S.done) { land(); complete(t); return; }              // first tap: the whole line. Second tap: the next one
-    if (S.node.ending) { if (t - S.doneAt > 700) card(); return; }
+    if (S.node.ending) { if (t - S.doneAt > 400) card(); return; }
     if (S.node.choices) { if (S.sel >= 0) pick(S.items[S.sel]); else if (S.node.explore && !S.shut) { S.shut = true; layout(); tip(); } return; }
     if (t - S.doneAt < 40) return;
     go(follow(S.node.next));
@@ -436,6 +451,7 @@
     if (it.used) { if (it.spot) { told = { it, at: now() }; audio('hover'); } return; }
     if (it.run) { audio('init'); audio('click'); it.run(); return; }
     if (!S.done) { if (!S.node.explore) return; complete(now()); }
+    if (it.ch.scrub && S.rub < 1) { rub(.17); if (S.rub < 1) return; }
     audio('click'); S.picked = it; S.pickedAt = now();
     const ch = it.ch, e = ch.effects || {}, was = S.node;
     for (const k in e) S.vars[k] = (S.vars[k] || 0) + e[k];
@@ -444,40 +460,51 @@
     else if (e.denial) say('Let it go.', VIOLET);
     else if (e.resentment) say('Kept count.', RED);
     if (was.explore && ch.spot) { S.seen[S.id + '>' + ch.spot] = 1; S.spot = ch.spot; }
-    else if (was.explore && was.choices.filter(c => c.spot && S.seen[S.id + '>' + c.spot]).length < 2) { S.vars.denial++; say("Didn't look.", VIOLET); }
+    else if (was.explore && looked(S.id) < 2) { S.vars.denial++; say("Didn't look.", VIOLET); }
     if (ch.note && !S.clues.includes(ch.note)) { S.clues.push(ch.note); say('[NOTED: ' + ch.note + ']', BONE); }
-    const g = gate(ch), nx = g.to && unsaid() >= g.unsaid ? g.to : follow(ch.next);
+    if (ch.flag) S.seen['flag>' + ch.flag] = 1;
+    const g = gate(ch), nx = g.to && open(g) ? g.to : follow(ch.next);
     disk.save = record(nx); persist();
     const cut = SCENES[nx].cut; if (cut) audio('hush', 2);                       // the quiet gets there first, with her still on the screen
-    going = setTimeout(() => go(nx), cut ? 1350 : 240);
+    going = setTimeout(() => go(nx), cut ? 1000 : 240);
+  }
+  /* hold it, or keep tapping it. k 0..1, and at 1 it is as clean as it's going to get */
+  let rubbedAt = 0;
+  function rub(d) {
+    if (S.rub >= 1) return; const t = now(); S.rub = Math.min(1, S.rub + d);
+    if (t - rubbedAt > 150) { rubbedAt = t; audio('fx', 'scrub'); }
+  }
+  /* looking anywhere but at her, while she's talking to you */
+  const staring = () => S.mode === 'play' && !!S.node && !!S.node.stare && !S.picked && (tall || near);
+  function snap() {
+    const to = S.node.stare; S.picked = { ch: { next: to } }; S.pickedAt = now(); S.vars.resentment++; disk.turned = 1;
+    say('Looked away.', RED); disk.save = record(to); persist(); if (ptr) { ptr.drag = false; ptr.moved = true; } aim.v = 0; go(to);
   }
   function card() {
     const [a, b] = S.node.ending.split(/:\s*/); S.ending = { tag: a, name: b, letter: a.slice(-1) };
     disk.finished = true; if (!disk.endings.includes(S.ending.letter)) disk.endings.push(S.ending.letter);
     delete disk.save; disk.last = copy(S.marks); persist(); S.mode = 'card'; S.cardAt = now(); S.sel = 0; audio('ending');
-    live.textContent = `${S.node.ending}. Endings seen: ${disk.endings.length} of ${ENDINGS.length}. Clues found: ${S.clues.length} of ${NOTES.length}. ${hint()}`; menu(); mirror();
+    live.textContent = `${S.node.ending}. Endings seen: ${disk.endings.length} of ${ENDINGS.length}. Clues found: ${S.clues.length} of ${findable()}. ${ENDINGS.map(l => disk.endings.includes(l) ? NAMES[l] : 'Locked: ' + E.hints[l]).join('. ')}`; menu(); mirror();
   }
   function title() { clearTimeout(going); S.mode = 'title'; S.node = null; S.spot = null; S.shut = false; S.loop = 0; S.titleAt = now(); S.sel = 0; S.sure = false; S.decay = 0; menu(); mirror(); }
-  /* the next ending they haven't seen, and how you'd get there */
-  const hint = () => { const l = ENDINGS.filter(x => !disk.endings.includes(x)), after = l.find(x => S.ending && x > S.ending.letter) || l[0]; return after ? 'Another way: ' + E.how[after] : "That's all of them."; };
+  const findable = () => NOTES.length - (S.loop ? 0 : E.late.length);
   const jumps = () => E.marks.filter(([id]) => (disk.last || {})[id]);
-  function jump(id) { const m = disk.last[id]; begin(Object.assign({ id, loop: disk.playthroughs, marks: Object.fromEntries(E.marks.slice(0, E.marks.findIndex(q => q[0] === id)).filter(q => disk.last[q[0]]).map(q => [q[0], disk.last[q[0]]])) }, copy(m)), true); }
+  const carried = id => { const n = (disk.last[id].said || []).length; return n ? `You'd brought up ${['', 'one thing', 'two things', 'three things', 'four things'][n] || n + ' things'}.` : "You hadn't said anything."; };
+  function jump(id) { const m = disk.last[id]; again(); begin(Object.assign({ id, loop: disk.playthroughs, marks: Object.fromEntries(E.marks.slice(0, E.marks.findIndex(q => q[0] === id)).filter(q => disk.last[q[0]]).map(q => [q[0], disk.last[q[0]]])) }, copy(m)), true); }
   function choose(back) { S.mode = 'jump'; S.back = back; S.cardAt = now(); S.sel = 0; live.textContent = 'Go back to:'; menu(); mirror(); }
   /* title, ending card and jump list share the choice button code. Rows are stacked up from `foot` */
   function menu() {
     if (near !== looking()) { fit(); return; }
     const h = Math.min(tall ? 40 : 34, Math.ceil(44 / K)), gap = 4; S.cols = 1;
-    const put = (rows, x, w, foot) => { S.items = []; let y = foot - rows.length * (h + gap) + gap; for (const r of rows) { const cw = Math.floor((w - (r.length - 1) * gap) / r.length); r.forEach(([label, run], i) => S.items.push({ wr: [{ text: label }], label, run, x: x + i * (cw + gap), y, w: cw, h })); y += h + gap; } };
+    const put = (rows, x, w, foot, hh = h) => { S.items = []; let y = foot - rows.length * (hh + gap) + gap; for (const r of rows) { const cw = Math.floor((w - (r.length - 1) * gap) / r.length); r.forEach(([label, run, sub], i) => S.items.push({ wr: sub ? [{ text: label }, { text: sub }] : F.wrap(label, cw - 18), label: sub ? label + ' ' + sub : label, run, x: x + i * (cw + gap), y, w: cw, h: hh })); y += hh + gap; } };
     if (S.mode === 'title') {
       const s = '[ENTER]', w = F.width(s) + 18;
       S.items = [{ wr: [{ text: s }], label: disk.save ? 'Enter: go on from the ' + BW.rooms[SCENES[disk.save.id].room].name.toLowerCase() : 'Enter', run: () => disk.save ? begin(disk.save) : begin(), x: 10, y: VH - h - 10, w, h }];
     } else if (S.mode === 'card') {
-      const w = tall ? VW - 28 : 372;
-      put(tall ? [[['Restart, skip what I\'ve read', () => begin(null, true)]], ...(VH > 330 ? [[['Jump to a choice', () => choose('card')]], [['Title', () => title()]]] : [[['Jump back', () => choose('card')], ['Title', () => title()]]])]
-        : [[['Restart, skip what I\'ve read', () => begin(null, true)], ['Jump to a choice', () => choose('card')]], [['Title', () => title()]]], (VW - w) >> 1, w, VH - (tall ? 14 : 12));
-      S.cols = tall ? 1 : 2;
+      const w = tall ? VW - 28 : 432, J = ['Jump to an act', () => choose('card')], R = ['Restart, fast-forward', () => begin(null, true)], T = ['Title', () => title()];
+      put(tall ? [[J], VH > 400 ? [R] : [R, T], ...(VH > 400 ? [[T]] : [])] : [[J, R, T]], (VW - w) >> 1, w, VH - (tall ? 12 : 10), tall ? Math.max(h, 24) : h); S.cols = tall ? 1 : 3;
     } else if (S.mode === 'jump') {
-      const w = tall ? VW - 28 : 204, l = jumps().map(([id, label]) => [label, () => jump(id)]); l.push(['Back', () => { S.mode = S.back; S.sel = 0; if (S.back === 'title') title(); else { S.cardAt = -1e9; menu(); mirror(); } }]);
+      const w = tall ? VW - 28 : 204, l = jumps().map(([id, label]) => [label, () => jump(id), carried(id)]); l.push(['Back', () => { S.mode = S.back; S.sel = 0; if (S.back === 'title') title(); else { S.cardAt = -1e9; menu(); mirror(); } }]);
       put(l.map(q => [q]), (VW - w) >> 1, w, Math.min(VH - 12, (VH + l.length * (h + gap)) / 2 + 14 | 0));
     }
     if (S.sel >= S.items.length) S.sel = 0;
@@ -488,6 +515,7 @@
     if (!ready) return;
     const add = (label, f, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = f; b.onfocus = () => { if (i !== undefined) { S.sel = i; reveal(i); } }; srBox.append(b); };
     S.items.forEach((it, i) => { if (!it.used) add(it.label || (it.ch.clue ? 'You found: ' : '') + it.ch.label, () => pick(it), i); else if (it.why) { const p = document.createElement('p'); p.textContent = it.why; srBox.append(p); } });
+    if (staring()) add('Look at the wall instead', snap);
     if (S.mode === 'play' && !S.node.choices) add('Next', advance);
     switches().forEach(b => add(b.label(), () => { b.act(); if (S.mode !== 'play') mirror(); }));
   }
@@ -510,6 +538,18 @@
     }
   }
 
+  /* things that happen while nothing is being tapped. dt in seconds, never more than a tenth, so a hidden page costs nothing */
+  let beatAt = 0;
+  function beat(t) {
+    const n = S.node, dt = Math.min(.1, (t - beatAt) / 1000); beatAt = t; if (!n || S.picked) return;
+    if (n.ring) {
+      if (t > S.ringAt && t > placeAt + 400) { S.ringAt = t + (n.ring.sound === 'ring' ? 3000 : 2300); S.ringing = t; audio('fx', n.ring.sound); }
+      if (S.done) { S.rung += dt; if (S.rung * 1000 > n.ring.ms) { const it = S.items.find(i => i.ch && i.ch.next === n.ring.to); if (it) { S.sel = -1; pick(it); } return; } }
+    }
+    if (S.done && ptr && ptr.down && t - ptr.at > 160) { const it = S.items[itemAt(ptr.x, ptr.y)]; if (it && it.ch && it.ch.scrub) { rub(dt * .75); ptr.moved = true; if (S.rub >= 1) pick(it); } }
+    if (staring() && S.away > .35) snap();
+  }
+
   /* --------------------------------------------------------------- compose */
   function drawScene(t, tick) {
     const n = S.node, c = stage(S.room, S.decay), sec = tick / 12;
@@ -520,6 +560,7 @@
     /* when the box grows over the picture, look up or down so the face, or the thing being read about, stays in the gap */
     const eye = [58, 66, 90, 112][S.decay], hot = !n.mara && S.spot ? c.r.spots[S.spot] : null;
     if (n.explore) steer(t);
+    else if (n.stare && (tall || near) && turning(t)) { steer(t); }
     else {
       const want = n.mara ? mara.x - half : hot ? hot[0] + hot[2] / 2 - half : tall ? far / 2 * (1 - Math.cos(t / 5200)) : 0;
       cam += (clamp(want, 0, far) - cam) * ease; aim.x = cam;
@@ -541,9 +582,13 @@
       const f = maraFrame(t, S.decay, n.mara, talking);
       drawMara(f, Math.round(mara.x - f.w / 2) - cx, 206 - f.h + sy, disk.calm ? 1 : (t - S.maraIn) / 320, gain, 270 + lift);
     }
-    grime(S.decay);
-    if (n.prop && BW.props[n.prop]) inset(prop(n.prop, S.decay), n.mara, sx, sy, t);
-    if (n.explore) { marks(cx, t, sy); arrows(t); const i = S.items.length - 1; if (S.items[i].out) button(S.items[i], i === S.sel || (S.items.every(q => q.used || q.out) && ((t / 700 | 0) & 1)), t); }
+    if (staring()) arrows(t);
+    grime(S.decay); S.inset = null;
+    if (n.prop && BW.props[n.prop]) {
+      const j = n.ring && t - S.ringing < 900 && !disk.calm ? ((t / 45 | 0) % 2) : 0, k = n.rubbed ? 1 : S.rub;
+      inset(k > 0 ? rubbed(n.prop, k) : prop(n.prop, S.decay), n.mara, sx + j, sy, t);
+    }
+    if (n.explore) { marks(cx, t, sy); arrows(t); const i = S.items.length - 1; if (S.items[i].out) button(S.items[i], i === S.sel || ((looked(S.id) >= n.limit - 1 || S.items.every(q => q.used || q.out)) && ((t / 700 | 0) & 1)), t); }
   }
   /* dirt on the edges of the picture itself. Nobody is wiping this down either */
   let dirt = null;
@@ -591,15 +636,55 @@
   }
   function inset(d, withMara, sx, sy, t) {
     const x = (withMara ? (tall ? 6 : 66) : (VW - 112) >> 1) + sx, y = (near && !tall ? clamp(box.y - 122, 3, 34) : tall ? 40 : 34) + sy;
-    fill(x - 4, y - 4, 120, 120, BLACK);
+    fill(x - 4, y - 4, 120, 120, BLACK); S.inset = [x, y, 112, 112];
     const k = wipe ? (t - wipe.at - 300) / 300 : 1;
     for (let j = 0; j < 112; j++) for (let i = 0; i < 112; i++) if (bayer(i, j) < k) pset(x + i, y + j, d[j * 112 + i]);
+  }
+  /* a prop with somebody's thumb all over it. The stain spreads and shows what was under it, the ring on the mug goes
+     round, the photo comes clean except for one face */
+  function rubbed(name, k) {
+    const src = prop(name, S.decay), o = src.slice(), W = 112, at = (x, y, c) => { if (x >= 2 && y >= 2 && x < 110 && y < 110) o[y * W + x] = c; };
+    if (name === 'stain') {
+      for (let y = 4; y < 80; y++) for (let x = 3; x < 109; x++) {
+        const q = Math.hypot((x - 57) / (26 + 25 * k), (y - 42) / (22 + 15 * k)) + (fbm(x / 9, y / 7, 51) - .5) * .5, v = fbm(x / 24, y / 2.6, 52);
+        if (q < 1 && hash(x, y, 53) < k * 1.6) at(x, y, v < .42 ? BLACK : v < .55 ? DRIED : bayer(x, y) < .5 ? PLUM : BLACK);
+      }
+      if (k > .55) for (let g = 0; g < 14; g++) for (let i = 0; i < 5; i++) {
+        const X = 28 + (g % 5) * 13, Y = 22 + (g / 5 | 0) * 15; if (g / 14 > (k - .55) * 2.4) continue;
+        for (let j = 0; j < 9; j++) if (hash(g * 5 + i, j, 54) > .16) { if (i < 4) at(X + i * 2 + (hash(g, i, 55) > .7 ? 1 : 0), Y + j, BONE); else at(X - 1 + j, Y + 7 - (j * .7 | 0), BONE); }
+      }
+    } else if (name === 'mug') {
+      for (let y = 34; y < 92; y++) for (let x = 14; x < 80; x++) {
+        if (src[y * W + x] === BLACK) continue; const row = y - 6 * Math.sqrt(Math.max(0, 1 - Math.pow((x - 46) / 33, 2)));
+        const v = fbm(x / 26 + k * 2, row / 2.4, 57), band = 1 - Math.abs(row - 52) / (6 + 22 * k);
+        if (band > 0 && hash(x, y, 58) < k * 1.8 && v > .62 - band * .24) at(x, y, v > .6 ? DRIED : bayer(x, y) < .6 ? PLUM : BLACK);
+      }
+    } else {
+      const clean = prop(name, 0), fx0 = 66, fy = 43;
+      for (let y = 10; y < 86; y++) for (let x = 16; x < 96; x++) if (hash(x >> 1, y, 59) < k * 1.15) at(x, y, clean[y * W + x]);
+      for (let y = 24; y < 60; y++) for (let x = 44; x < 92; x++) {
+        const q = Math.hypot((x - fx0) / (7 + 14 * k), (y - fy) / 9), v = fbm(x / 20, y / 2, 60);
+        if (q < 1 && hash(x, y, 61) < k * 1.7 - .25) at(x, y, v < .43 ? PLUM : v < .6 ? BONE : VIOLET);
+      }
+    }
+    return o;
   }
   /* ---------------------------------------------------------- looking around */
   let resolved = '', told = null, moving = false, steerAt = 0, ptr = null, swallow = false;
   const aim = { x: 0, y: 0, v: 0 }, ZONE = .15;
   const deep = () => Math.max(0, Math.min(270 - VH, 206 + lift - (VH - bar)));      // how far down there is anything to see
   const tip = () => { if (!disk.panned) say(coarse ? 'Drag to look around.' : 'Mouse to the edge to look around.', BONE); };
+  /* she's in front of you. Drag, or hold the edge, and the view goes to the wall; let go and it comes back to her */
+  function turning(t) {
+    const far = 480 - VW, rest = clamp(mara.x - (VW >> 1), 0, far), dt = clamp((t - (S.turnAt || t)) / 1000, 0, .1); S.turnAt = t;
+    const edge = ptr && staring() && !ptr.drag && ptr.y < box.y - 8 && !hudAt(ptr.x, ptr.y) && (ptr.x < VW * ZONE ? cam > .5 : ptr.x > VW * (1 - ZONE) && cam < far - .5) && (!ptr.touch || ptr.down);
+    if (!edge) S.turnable = true;                                                       // a mouse that was already parked there isn't an answer
+    S.held = edge && (S.turnable || ptr.touch) ? (S.held || t) : 0;
+    const off = Math.abs(cam - rest); S.away = staring() && off > Math.min(92, Math.max(rest, far - rest) * .72) ? S.away + dt : 0;
+    const on = staring() && !!(ptr && (ptr.drag || (edge && S.held && t - S.held > 330) || (S.away > 0 && Math.abs(ptr.x - VW / 2) > VW * (.5 - ZONE) && (!ptr.touch || ptr.down))));
+    if (!on) aim.v = 0;
+    return on;
+  }
   /* once per frame: pointer and momentum into camera position, always in room pixels */
   function steer(t) {
     const dt = clamp((t - steerAt) / 1000, 0, .05), far = 480 - VW, x0 = aim.x, y0 = pan; steerAt = t;
@@ -607,7 +692,7 @@
     if (ptr && !S.picked) {
       const z = VW * ZONE, k = ptr.x < z ? -(1 - ptr.x / z) : ptr.x > VW - z ? 1 - (VW - ptr.x) / z : 0, held = ptr.touch ? ptr.down && !ptr.drag && (k < 0 ? aim.x > .5 : aim.x < far - .5) && t - ptr.at > (S.sel >= 0 ? 480 : 230) : !ptr.down;
       if (held && k && !hudAt(ptr.x, ptr.y) && ptr.y < VH - bar) { v = Math.sign(k) * (45 + 130 * Math.min(1, Math.abs(k))); if (ptr.touch) { ptr.moved = true; S.sel = -1; } }
-      if (!ptr.touch && !ptr.down) { const f = ptr.y / VH; aim.y += (f < .2 ? -(1 - f / .2) : f > .74 ? Math.min(1, (f - .74) / .14) : 0) * 70 * dt; }
+      if (!ptr.touch && !ptr.down && S.node.explore) { const f = ptr.y / VH; aim.y += (f < .2 ? -(1 - f / .2) : f > .74 ? Math.min(1, (f - .74) / .14) : 0) * 70 * dt; }
     }
     if (!(ptr && ptr.drag)) { aim.v *= Math.pow(.02, dt); if (Math.abs(aim.v) < 4) aim.v = 0; aim.x += (v || aim.v) * dt; }
     if (aim.to !== undefined) { aim.x += (aim.to - aim.x) * Math.min(1, dt * 7); if (Math.abs(aim.to - aim.x) < .6 || v || (ptr && ptr.drag)) delete aim.to; }
@@ -635,7 +720,7 @@
           for (let q = 0; q < L; q++) { pset(a + u * q, b, col); pset(a, b + v * q, col); }
           if (on) { pset(a, b, RED); pset(a + u, b, RED); pset(a, b + v, RED); }
         }
-        if (!on) dot(X, Math.max(lift + 8, y - 6 < lift + 8 ? y + 9 : y - 6) + (disk.calm ? 0 : Math.round(Math.sin(t / 520 + i))), 3, BONE, RED);
+        if (!on) dot(X, Math.max(lift + 8, y - 6 < lift + 8 ? y + 9 : y - 6) + (disk.calm ? 0 : Math.round(Math.sin(t / 520 + i))), 3, BONE, it.old ? PLUM : RED);
       }
       const again = told && told.it.ch === it.ch && t - told.at < 1300;
       if (on || again) {
@@ -646,7 +731,7 @@
   }
   /* there is more room that way. Bone if something over there hasn't been looked at, purple if it's only wallpaper */
   function arrows(t) {
-    const far = 480 - VW, y = lift + Math.min(118, (VH - lift - bar) * .55) | 0, left = i => i.spot && !i.used && i.spot[0] + i.spot[2] / 2;
+    const far = 480 - VW, y = S.node.stare ? clamp(box.y - 40, 34, lift + 118) | 0 : lift + Math.min(118, (VH - lift - bar) * .55) | 0, left = i => i.spot && !i.used && i.spot[0] + i.spot[2] / 2;
     for (const [d, more] of [[-1, cam > 2], [1, cam < far - 2]]) {
       if (!more) continue;
       const unseen = S.items.some(i => { const c = left(i); return c && (d < 0 ? c < cam + 6 : c > cam + VW - 6); }), hot = ptr && (d < 0 ? ptr.x < VW * ZONE : ptr.x > VW - VW * ZONE) && (!ptr.touch || ptr.down);
@@ -654,6 +739,7 @@
       for (let q = -1; q < 7; q++) for (let e = -q - 1; e <= q + 1; e++) pset(X - d * q, y + e, BLACK);
       for (let q = 0; q < 6; q++) for (let e = -q; e <= q; e++) pset(X - d * q, y + e, col);
     }
+    if (!S.node.explore) return;
     /* short screens crop the room top and bottom as well */
     const over = i => i.spot && !i.used && i.spot[1] + i.spot[3] / 2 + lift - pan;
     for (const [d, more] of [[-1, pan > 2], [1, pan < deep() - 2]]) {
@@ -703,19 +789,25 @@
   const mid = (s, y, c = BONE) => text(s, (VW - F.width(s)) >> 1, y, c);
   function sheet(x, y, w, h) { scr.fill(BLACK); frame(x, y, w, h, BONE); frame(x + 3, y + 3, w - 6, h - 6, BONE); for (const [a, b] of [[x, y], [x + w - 4, y], [x, y + h - 4], [x + w - 4, y + h - 4]]) fill(a, b, 4, 4, BONE); }
   function drawCard(t) {
-    const w = tall ? VW - 8 : 400, x = (VW - w) >> 1, e = S.ending, top = tall ? 30 : hud[0].h + 7; sheet(x, top, w, VH - top - 3);
-    mid(e.tag, top + 12);
-    const words = tall ? e.name.split(' ') : [e.name], end = S.items[0].y - 6;
-    const last = F.wrap(S.node.text, w - 28), how = F.wrap(hint(), w - 28), tail = (last.length + how.length + 2) * 11 + 18;
-    let sc = 7; while (sc > 2 && (Math.max(...words.map(s => F.width(s) * sc)) > w - 24 || top + 28 + words.length * 9 * sc + tail > end)) sc--;
-    let y = top + 27 + Math.max(0, Math.min(16, (end - (top + 27 + words.length * 9 * sc + tail)) >> 2));
-    words.forEach((s, i) => { big(s, (VW - F.width(s) * sc) >> 1, y, sc, BONE, .3, 6 + i); y += 9 * sc; });
-    y += 3; last.forEach(l => { mid(l.text, y); y += 11; });
-    y = Math.max(y + 5, end - 22 - 8 - how.length * 11);
-    mid(`ENDINGS SEEN: ${disk.endings.length} / ${ENDINGS.length}`, y); mid(`CLUES FOUND: ${S.clues.length} / ${NOTES.length}`, y + 11); y += 28;
-    how.forEach(l => { mid(l.text, y); y += 11; });
+    const w = tall ? VW - 8 : 460, x = (VW - w) >> 1, e = S.ending, top = tall ? 30 : hud[0].h + 7, in0 = x + (tall ? 11 : 14), iw = w - (tall ? 22 : 28); sheet(x, top, w, VH - top - 3);
+    /* every ending: its name once you've had it, otherwise the one thing to go and do */
+    const rows = ENDINGS.map(l => { const got = disk.endings.includes(l); return { l, got, wr: got ? [{ text: NAMES[l] }] : F.wrap('LOCKED \u2014 "' + E.hints[l] + '"', iw - 12) }; });
+    const lines = rows.reduce((a, q) => a + q.wr.length, 0), end = S.items[0].y - 7, names = sc => F.wrap(e.name, Math.floor((w - 24) / sc)).filter(l => l.text);
+    const lh = top + 34 + 17 + lines * 10 + rows.length + 14 > end ? 9 : 10, tail = gap => lines * lh + rows.length * gap + 14;      // nine on the smallest phone there is
+    let sc = tall ? 5 : 3, l; for (; sc > 1; sc--) { l = names(sc); if (l.length <= (tall ? 3 : 1) && l.every(q => F.width(q.text) * sc <= w - 24) && top + 24 + l.length * 9 * sc + 8 + tail(3) <= end) break; } l = names(sc);
+    let y = top + (lh < 10 ? 8 : 11); const one = lh < 10 && l.length === 1; if (one) mid(`${e.tag}: ${e.name}`, y); else { mid(e.tag, y); y += 13; }
+    const gap = clamp(Math.floor((end - y - l.length * 9 * sc - 8 - lines * lh - 14) / rows.length), lh < 10 ? 0 : 1, tall ? 9 : 5);
+    y += clamp((end - y - l.length * 9 * sc - 8 - tail(gap)) >> 1, 0, 14);
+    if (one) y += 9; else l.forEach((q, i) => { big(q.text, (VW - F.width(q.text) * sc) >> 1, y, sc, BONE, .3, 6 + i); y += 9 * sc; });
+    y += 8;
+    for (const q of rows) {
+      dot(in0 + 3, y + 3, 2, q.got ? BONE : VIOLET, q.l === e.letter ? RED : q.got ? BONE : BLACK);
+      q.wr.forEach((k, i) => { const m = !q.got && !i ? 6 : 0; const X = in0 + 12, X2 = m ? text(k.text.slice(0, m), X, y, RED) : X; text(k.text.slice(m), X2, y, BONE); y += lh; }); y += gap;
+    }
+    const count = `ENDINGS SEEN: ${disk.endings.length} / ${ENDINGS.length}   CLUES FOUND: ${S.clues.length} / ${findable()}`;
+    S.foot = [y - gap, end - 11]; mid(F.width(count) > iw ? count.replace(/ \/ /g, '/').replace(/:/g, '').replace('   ', '  ') : count, end - 9);
     S.items.forEach((it, i) => button(it, i === S.sel, t));
-    dissolve((t - S.cardAt) / 1100);
+    dissolve((t - S.cardAt) / 700);
   }
   function drawJump(t) {
     const w = tall ? VW - 8 : 234, y = Math.max(tall ? 30 : 4, S.items[0].y - 28), l = S.items[S.items.length - 1]; sheet((VW - w) >> 1, y, w, l.y + l.h + 10 - y);
@@ -725,8 +817,8 @@
   let lastTick = -1, last = 0;
   function loop(t0) {
     requestAnimationFrame(loop);
-    const t = now(); if (S.mode === 'play') type(t);
-    const tick = (t / 41.7) | 0, glide = S.mode === 'play' && S.node.explore && (moving || (ptr && (ptr.drag || ptr.x < VW * ZONE || ptr.x > VW * (1 - ZONE))));
+    const t = now(); if (S.mode === 'play') { type(t); beat(t); }
+    const tick = (t / 41.7) | 0, glide = S.mode === 'play' && (S.node.explore || (staring() && ptr && ptr.drag)) && (moving || (ptr && (ptr.drag || ptr.x < VW * ZONE || ptr.x > VW * (1 - ZONE))));
     if (tick === lastTick && !glide) return; lastTick = tick;   // 24 fps output, 12 fps art
     const art = tick >> 1;
     if (S.mode === 'title') drawTitle(t, art);
@@ -734,10 +826,10 @@
     else {
       if (S.node.mirror) drawSelf(t); else drawScene(t, art);
       drawPlace(t);
-      if (fadeAt && t > fadeAt) dissolve(1 - (t - fadeAt) / (disk.calm ? 1500 : 5200));
+      if (fadeAt && t > fadeAt) dissolve(1 - (t - fadeAt) / (disk.calm ? 1200 : 3000));
       if (wipe) { const k = (t - wipe.at) / 520; dissolve(k); if (k >= 1) wipe = null; }
       if (!dark(t)) { if (!S.shut) drawBox(t); drawPulse(t); }
-      if (S.node.ending && S.done && t - S.doneAt > 14000) card();
+      if (S.node.ending && S.done && t - S.doneAt > 7000) card();
     }
     if (glide && ptr && !ptr.touch && !ptr.down) hover(hudAt(ptr.x, ptr.y) ? -1 : itemAt(ptr.x, ptr.y));     // the room moved under a still mouse
     drawHud(); present(tick);
@@ -748,7 +840,7 @@
   const inside = (x, y, r, g = 0) => x >= r[0] - g && y >= r[1] - g && x < r[0] + r[2] + g && y < r[1] + r[3] + g;
   const itemAt = (x, y) => {
     const hunt = S.mode === 'play' && S.node.explore; if (S.mode === 'play' && !S.done && !hunt) return -1;
-    const i = S.items.findIndex(b => !b.used && inside(x, y, [b.x, b.y, b.w, b.h], hunt && coarse ? 4 : 1));
+    const i = S.items.findIndex(b => !b.used && (inside(x, y, [b.x, b.y, b.w, b.h], hunt && coarse ? 4 : 1) || (b.ch && b.ch.scrub && S.inset && y < box.y - 8 && inside(x, y, S.inset))));
     if (i >= 0 || !hunt || y >= Math.min(box.y - 7, VH - bar)) return i;
     /* the smallest thing under the pointer, or for a thumb the nearest one within reach */
     let best = -1, score = 1e9;
@@ -760,19 +852,19 @@
   /* browsers keep audio locked until a tap or key: whatever the first one lands on, it opens the sound */
   for (const ev of ['click', 'keydown']) addEventListener(ev, () => audio('init'), true);
   /* pointer: a tap picks, a drag or a finger held at the edge moves the camera, and whatever moved the camera never picks */
-  const hunting = () => S.mode === 'play' && !!S.node.explore;
+  const hunting = () => S.mode === 'play' && !!S.node.explore, loose = () => hunting() || staring();
   tube.addEventListener('pointerdown', e => {
     if (srBox.contains(e.target) || !e.isPrimary) return;
     const [x, y] = at(e); swallow = false;
     ptr = { x, y, touch: e.pointerType !== 'mouse', down: true, at: now(), sx: x, sy: y, px: e.clientX, py: e.clientY, cx: aim.x, cy: aim.y, lx: x, lt: now() }; aim.v = 0; delete aim.to;
-    if (hunting()) { try { tube.setPointerCapture(e.pointerId); } catch (_) { /* pointer already gone */ } if (ptr.touch && !hudAt(x, y)) hover(itemAt(x, y)); }
+    if (loose()) { try { tube.setPointerCapture(e.pointerId); } catch (_) { /* pointer already gone */ } if (ptr.touch && !hudAt(x, y)) hover(itemAt(x, y)); }
   });
   tube.addEventListener('pointermove', e => {
     if (!e.isPrimary) return;
     const [x, y] = at(e), touch = e.pointerType !== 'mouse'; if (touch && !ptr) return;
     if (!ptr && !e.movementX && !e.movementY) return;     // browsers send a move nobody made when the page changes under a still cursor
     if (!ptr) ptr = { touch }; ptr.x = x; ptr.y = y; ptr.touch = touch;
-    if (ptr.down && hunting()) {
+    if (ptr.down && loose()) {
       if (!ptr.drag && Math.hypot(e.clientX - ptr.px, e.clientY - ptr.py) > 8) { const f = 1 - 8 / Math.hypot(e.clientX - ptr.px, e.clientY - ptr.py); ptr.drag = ptr.moved = true; ptr.sx = x - (x - ptr.sx) * f; ptr.sy = y - (y - ptr.sy) * f; ptr.cx = aim.x; ptr.cy = aim.y; S.sel = -1; }
       if (ptr.drag) {
         aim.x = clamp(ptr.cx - (x - ptr.sx), 0, 480 - VW); aim.y = clamp(ptr.cy - (y - ptr.sy), 0, deep());
@@ -818,7 +910,7 @@
   });
   new ResizeObserver(fit).observe(document.body); addEventListener('orientationchange', () => setTimeout(fit, 250));
 
-  BW.game = { S, SCENES, NOTES, unsaid, choose, jump, card, go, begin, pick, advance, title, disk, cloud, box: () => box, hud, view: () => ({ VW, VH, tall, K, near, cam, pan, far: 480 - VW }), scr: () => scr };
+  BW.game = { S, SCENES, NOTES, NAMES, options, looked, snap, choose, jump, card, go, begin, pick, advance, title, disk, cloud, box: () => box, hud, view: () => ({ VW, VH, tall, K, near, cam, pan, far: 480 - VW }), scr: () => scr };
   audio('setMuted', !!disk.mute);
   title(); fit(); requestAnimationFrame(loop); cloud.open();
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) { /* not offered here */ }

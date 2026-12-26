@@ -23,24 +23,20 @@
   };
   /* note: what the narrator now knows. It unlocks every ask() that carries the same word. */
   const out = (choice, go) => Object.assign(choice, { go });      // the way out of a room: `go` is what the corner button says
+  const note = (word, choice) => Object.assign(choice, { note: word });
   const spot = (name, label, next, note) => (note ? { label, spot: name, next, note } : { label, spot: name, next });
-  /* a choice that only exists once you've found the thing. Saying it out loud is what opens the honest endings. */
+  /* a choice that only exists once you've found the thing. You get to bring up one per conversation. */
   const ask = (clue, label, next, again) => (again ? { label, clue, effects: { resentment: 1 }, next, again } : { label, clue, effects: { resentment: 1 }, next });
   const P = (prop) => ({ prop });
-  const HUB = { explore: true };
+  /* a room you can search, but not all of it: after `limit` things it is over and `call` happens. `warn` shows one look before that */
+  const hub = (limit, call, warn, extra) => Object.assign({ explore: true, limit, call, warn }, extra);
+  const flag = (name, choice) => Object.assign(choice, { flag: name });            // remembered for later, never shown
+  const late = (choice) => Object.assign(choice, { run: 1 });                      // not there the first winter
+  const rub = (label, next) => ({ label, effects: {}, next, scrub: true });        // hold it down, or keep tapping
   const SHAKE = { fx: 'micro_shake' }, FLICKER = { fx: 'flicker' };
 
   // ------------------------------------------------------------------ ACT 1. A Tuesday in November.
   decay = 0;
-
-  // after "Don't put the cheap milk in it."
-  n('x1_milk_1', 'kitchen', 'annoyed', "The cheap milk's all there is. I put it in and stir for a while.", 'x1_milk_2');
-  m('x1_milk_2', 'kitchen', 'neutral', "Is that the good one.", [
-    c('"Yeah."', 'x1_milk_yes', DENY),
-    c('"It\'s the only one."', 'x1_milk_only', RESENT)
-  ]);
-  m('x1_milk_yes', 'kitchen', 'soft', "See. You can taste it. The other stuff coats your teeth.", 'x1_mug_1');
-  m('x1_milk_only', 'kitchen', 'annoyed', "Then I'll have it black and have a stomach all day. Thank you.", 'x1_mug_1');
 
   // after "Go get dressed."
   n('x1_dress_1', 'kitchen', 'neutral', "I put on yesterday's pants. When I get back she's made the coffee herself. It's all in her mug. She's left me an inch in the pot, with bits.", [
@@ -54,24 +50,40 @@
   m('x1_mug_2', 'kitchen', 'neutral', "It's Tuesday. I'm doing my hair before upstairs gets all the hot. Don't move anything, I know where everything is.", 'x1_kitchen');
 
   // hub 1
-  n('x1_kitchen', 'kitchen', null, "The bathroom door sticks, then it shuts. The pipes start knocking. I've got the kitchen for about twenty minutes.", [
+  n('x1_kitchen', 'kitchen', null, "The bathroom door sticks, then it shuts. The pipes start knocking. I've got the kitchen until the water stops.", [
     spot('stain', 'The stain', 'x1_k_stain_1', 'WALL'),
     spot('toaster', 'The toaster', 'x1_k_toaster', 'RAISIN'),
     spot('sink', 'The dishes', 'x1_k_sink_1', 'MUG'),
     spot('window', 'The window', 'x1_k_window'),
     spot('table', 'The table', 'x1_k_table', 'CRACKERS'),
     spot('fridge', 'The fridge', 'x1_k_fridge_1', 'MILK'),
-    out(c('Go see about the phone.', 'x1_hall'), "PHONE")
-  ], HUB);
-  n('x1_k_stain_1', 'kitchen', null, "In September I could cover the stain with one hand. Now I try it with two. The middle's cold and some of it comes off on my palm.", 'x1_k_stain_2', P('stain'));
-  n('x1_k_stain_2', 'kitchen', null, "Somebody before us patched the paper there and the stripes don't meet. I noticed it the day we moved in. I bring it up about once a month.", 'x1_kitchen');
-  n('x1_k_toaster', 'kitchen', null, "Only the left side heats. She gets the left side. I shake the toaster out in the sink and there's a raisin in it. We don't buy raisin bread.", 'x1_kitchen', P('toaster'));
-  n('x1_k_sink_1', 'kitchen', null, "Dishes were my turn Sunday and they're my turn now. There's grey fuzz on her mug, right where the lip goes. I'm eleven ahead, going back to Labor Day.", [
-    c('Wash mine. Leave hers.', 'x1_k_sink_mine', RESENT),
-    c('Wash all of it.', 'x1_k_sink_all', DENY)
+    late(spot('drawer', 'The drawer', 'x1_k_drawer_1', 'LIST')),
+    out(c('Go see about the phone.', 'x1_ring_1'), "PHONE")
+  ], hub(3, 'x1_k_call', "The water's off."));
+  m('x1_k_call', 'kitchen', null, "Who's banging. Is that you banging. Get that, will you.", 'x1_ring_1');
+  n('x1_k_stain_1', 'kitchen', null, "In September I could cover the stain with one hand. Now I try it with two. The middle's cold and it gives a bit.", [
+    rub('Scrub it. Hold down.', 'x1_k_stain_2'),
+    c('Leave it.', 'x1_kitchen')
+  ], P('stain'));
+  n('x1_k_stain_2', 'kitchen', null, "Now it's wider, and there's pencil under the paper. Little lines, in fives. Somebody before us was counting something.", 'x1_kitchen', { prop: 'stain', rubbed: true });
+  // only once you've been here before
+  n('x1_k_drawer_1', 'kitchen', null, "The middle drawer's been painted shut since we moved in. It's open an inch.", 'x1_k_drawer_2');
+  n('x1_k_drawer_2', 'kitchen', null, "Takeout menus, a dead battery, and an envelope with Mara's writing on it. NOSE. FUNNEL. PLATES. SIGHS. Then PLATES again.", 'x1_k_drawer_3');
+  n('x1_k_drawer_3', 'kitchen', null, "I'm on the second side before I see it's me.", [
+    c('Put it back how it was.', 'x1_k_drawer_back', DENY),
+    c('Get a pencil. Cross out FUNNEL.', 'x1_k_drawer_cross', RESENT)
   ]);
+  n('x1_k_drawer_back', 'kitchen', null, "It won't shut all the way. It wants an inch.", 'x1_kitchen');
+  n('x1_k_drawer_cross', 'kitchen', null, "I only did that the once. The pencil's right there in the drawer, sharp.", 'x1_kitchen');
+  n('x1_k_toaster', 'kitchen', null, "Only the left side heats. She gets the left side. I shake the toaster out in the sink and there's a raisin in it. We don't buy raisin bread.", 'x1_kitchen', P('toaster'));
+  n('x1_k_sink_1', 'kitchen', null, "Saturday's soup is still in the pan, with a skin on it. Her mug's at the bottom. There's grey fuzz where the lip goes.", [
+    rub('Scrub her mug. Hold down.', 'x1_k_sink_mug'),
+    c('Wash mine. Leave hers.', 'x1_k_sink_mine', RESENT),
+    c('Eat the soup so it\'s gone.', 'x1_k_sink_soup', DENY)
+  ], P('mug'));
+  n('x1_k_sink_mug', 'kitchen', null, "The fuzz comes off. The brown doesn't. It only goes round. I've made a ring that wasn't there.", 'x1_kitchen', { prop: 'mug', rubbed: true });
   n('x1_k_sink_mine', 'kitchen', null, "One bowl and a spoon. It takes a minute. Now there's just hers, and it looks like I did it on purpose.", 'x1_kitchen');
-  n('x1_k_sink_all', 'kitchen', null, "I go at her oatmeal bowl with a butter knife. The oatmeal comes out in one piece, bowl-shaped. Twelve.", 'x1_kitchen');
+  n('x1_k_sink_soup', 'kitchen', null, "Cold, standing up, with the skin. It's mostly barley. It takes a while and I have to look at something, so I look at the tap.", 'x1_kitchen');
   n('x1_k_window', 'kitchen', null, "Our window looks at another window. The man over there irons in his undershirt. He's seen me.", [
     c('Wave.', 'x1_k_wave'),
     c('Step back from the glass.', 'x1_k_back', DENY)
@@ -80,39 +92,29 @@
   n('x1_k_back', 'kitchen', null, "He waved once, in the summer, and we both got down on the floor.", 'x1_kitchen');
   n('x1_k_table', 'kitchen', null, "The short leg's on a folded matchbook. We keep the saltines in the fruit bowl. She goes through and takes the whole ones. I get the broken ones.", 'x1_kitchen', P('saltines'));
   n('x1_k_fridge_1', 'kitchen', null, "In the fridge there's mustard, half an onion, the cheap milk, and the carton from the good milk, which she finished and put back.", [
-    c('Fill it up with the cheap stuff.', 'x1_k_fridge_fill', DENY),
+    flag('FUNNEL', c('Fill it up with the cheap stuff.', 'x1_k_fridge_fill', DENY)),
     c("Leave it where she'll see it.", 'x1_k_fridge_leave', RESENT)
   ]);
   n('x1_k_fridge_fill', 'kitchen', null, "I use the funnel. Some of it goes up my sleeve.", 'x1_kitchen');
   n('x1_k_fridge_leave', 'kitchen', null, "I turn it so the label's out. I shut the door. Then I open it again and turn it a bit more.", 'x1_kitchen');
 
-  // hub 2
-  n('x1_hall', 'hallway', null, "It's fourteen steps from the front door to the bedroom. She's singing in the tub, the same four words. She doesn't know the rest of it.", [
-    spot('calendar', 'The calendar', 'x1_h_calendar', 'DAYS'),
-    spot('coats', 'The coats', 'x1_h_coats', 'MINT'),
-    spot('door', 'The front door', 'x1_h_door', 'KEYS'),
-    spot('mirror', 'The mirror', 'x1_h_mirror', 'MIRROR'),
-    spot('phone', 'The machine', 'x1_h_phone', 'PHONE'),
-    spot('floor', 'The floorboards', 'x1_h_floor', 'FLOOR'),
-    out(c('Play the message.', 'x1_msg_1'), "PLAY MESSAGE")
-  ], HUB);
-  n('x1_h_calendar', 'hallway', null, "The calendar's free from a tire place. We don't have a car. She quit crossing off days on the eleventh. Today's circled in red. She says dentist, but she moved it.", 'x1_hall', P('calendar'));
-  n('x1_h_coats', 'hallway', null, "Four hooks. She's got three. There's a restaurant mint in the pocket of her good coat. I eat it and put the wrapper back.", 'x1_hall');
-  n('x1_h_door', 'hallway', null, "Our keys have a red tag that says HOME. Behind them on the hook are the ones for the shop. She was supposed to turn those in when she stopped going.", 'x1_hall', P('keys'));
-  n('x1_h_mirror', 'hallway', null, "She does her lipstick in this one. The light's behind you, so you look better. I try it. I look like I came to read the meter.", 'x1_hall');
-  n('x1_h_phone', 'hallway', null, "The machine says 1. She's put a coaster over it. You can still see the light around the edges.", 'x1_hall', P('machine'));
-  n('x1_h_floor', 'hallway', null, "The third board and the fifth board creak. I step over them at night, or she says 'what.' Just 'what,' wide awake, from the bed.", 'x1_hall');
-
-  n('x1_msg_1', 'hallway', null, "It's the landlord. He's sending a guy about the wall on Thursday. You can hear him eating.", 'x1_msg_2', P('machine'));
-  n('x1_msg_2', 'hallway', null, "The phone rings while I'm standing there. It's Denise from the shop. She asks how Mara's doing, and then she asks about the shop keys again.", 'x1_msg_3');
-  m('x1_msg_3', 'hallway', null, "Who was that.", [
-    c('"Landlord. A guy\'s coming Thursday."', 'x1_msg_landlord'),
+  // the phone. It stops by itself if nobody does anything
+  n('x1_ring_1', 'hallway', null, "The phone's going in the hall. It's loud with nobody in the way of it.", [
+    c('Pick it up.', 'x1_ring_pick'),
+    c('Let it ring.', 'x1_ring_let', DENY),
+    c('Turn the ringer off.', 'x1_ring_off', RESENT)
+  ], { prop: 'machine', ring: { sound: 'ring', to: 'x1_ring_let', ms: 11000 } });
+  n('x1_ring_pick', 'hallway', null, "It's Denise from the shop. She asks how Mara's doing, and then she asks about the shop keys again.", 'x1_ring_pick_2');
+  m('x1_ring_pick_2', 'hallway', null, "Who was that.", [
     c('"Denise wants her keys."', 'x1_msg_denise', RESENT),
     c('"Wrong number."', 'x1_msg_wrong', DENY)
   ]);
-  m('x1_msg_landlord', 'hallway', null, "Which Thursday. Did he say which Thursday.", 'x1_trash_1');
   m('x1_msg_denise', 'hallway', null, "Tell her I mailed them.", 'x1_trash_1');
   m('x1_msg_wrong', 'hallway', null, "Long wrong number.", 'x1_trash_1');
+  n('x1_ring_let', 'hallway', null, "It does eleven. Then the machine gets it, and it's the landlord. He's sending a guy about the wall on Thursday. You can hear him eating.", 'x1_ring_let_2');
+  m('x1_ring_let_2', 'hallway', null, "Which Thursday. Did he say which Thursday.", 'x1_trash_1');
+  n('x1_ring_off', 'hallway', null, "There's a little wheel on the side. It goes round to nothing. The light's still blinking, so I put a coaster over it.", 'x1_ring_off_2');
+  m('x1_ring_off_2', 'hallway', null, "Leave it off. It goes right through the tub.", 'x1_trash_1');
   n('x1_trash_1', 'hallway', 'soft', "She comes out with her hair wet and combed flat. She smells of green apples. She's dripped all the way from the bathroom to my shoe.", 'x1_trash_2');
   m('x1_trash_2', 'hallway', 'neutral', "It's trash night. And get the mail. If it's got a little window in it I don't want it.", 'x1_st_1');
 
@@ -122,12 +124,9 @@
     c('Put those two in my coat for now.', 'x1_st_coat', DENY),
     c('Take them up. Put them on top.', 'x1_st_top', RESENT)
   ], P('mail'));
-  n('x1_st_coat', 'stairwell', null, "The bills go in my inside pocket. I'll give them to her Friday. She's easier on Fridays.", 'x1_st_4');
-  n('x1_st_top', 'stairwell', null, "The bills will go in the breadbox with the others. The bread's been on top of the fridge since the summer.", 'x1_st_4');
-  n('x1_st_4', 'stairwell', null, "The light goes off while I'm on the landing. I know where the button is. I stand there for a bit anyway, holding the rail.", 'x1_lv_1');
-
-  n('x1_lv_1', 'livingroom', 'neutral', "After dinner she has the couch and I have the arm of the couch. The weather's on with the sound down.", 'x1_lv_2');
-  m('x1_lv_2', 'livingroom', 'annoyed', "Look at that tie. Somebody let him go to work in that.", 'x1_lv_3');
+  n('x1_st_coat', 'stairwell', null, "The bills go in my inside pocket. I'll give them to her Friday. She's easier on Fridays.", 'x1_lv_1');
+  n('x1_st_top', 'stairwell', null, "The bills will go in the breadbox with the others. The bread's been on top of the fridge since the summer.", 'x1_lv_1');
+  n('x1_lv_1', 'livingroom', 'neutral', "After dinner she has the couch and I have the arm of the couch. The weather's on with the sound down.", 'x1_lv_3');
   n('x1_lv_3', 'livingroom', 'neutral', "The weatherman's got little suns all the way to the weekend. She says rain, because of her knee. She wants to bet the dishes.", [
     c('Bet on the weatherman.', 'x1_lv_bet'),
     c('"I\'ll take rain too."', 'x1_lv_rain', DENY),
@@ -141,21 +140,16 @@
   m('x1_talk_1', 'livingroom', 'annoyed', "What. You've had a face on since the trash.", [
     ask('MUG', '"I found the grey fuzz on your mug."', 'x1_c_mug'),
     ask('MILK', '"You put the empty carton back."', 'x1_c_milk'),
-    ask('PHONE', '"You put a coaster on the machine."', 'x1_c_phone'),
     ask('CRACKERS', '"You take all the whole crackers."', 'x1_c_crackers'),
+    ask('LIST', '"I found your list."', 'x1_c_list'),
     c('"Nothing. It\'s just my face."', 'x1_lv_feet', DENY)
-  ]);
-  m('x1_c_mug', 'livingroom', 'glare', "That's off the dishrag. I rinse it. I rinse it every time.", 'x1_talk_2', SHAKE);
-  m('x1_c_milk', 'livingroom', 'annoyed', "It's not empty. Tip it. There's some in the corner.", 'x1_talk_2');
-  m('x1_c_phone', 'livingroom', 'away', "It was blinking at me.", 'x1_talk_2');
-  m('x1_c_crackers', 'livingroom', 'neutral', "They're on top. I can't help where they are.", 'x1_talk_2');
-  m('x1_talk_2', 'livingroom', 'annoyed', "Is there a list. Have you got a list.", [
-    ask('MUG', '"I found the grey fuzz on your mug."', 'x1_c_mug'),
-    ask('MILK', '"You put the empty carton back."', 'x1_c_milk'),
-    ask('PHONE', '"You put a coaster on the machine."', 'x1_c_phone'),
-    ask('CRACKERS', '"You take all the whole crackers."', 'x1_c_crackers'),
-    c('"No list."', 'x1_lv_feet')
-  ], { talk: 'x1_lv_feet' });
+  ], { stare: 'x1_stare' });
+  m('x1_stare', 'livingroom', 'glare', "Hello. I'm over here. What's the wall got.", 'x1_lv_feet', SHAKE);
+  m('x1_c_mug', 'livingroom', 'glare', "That's off the dishrag. I rinse it. I rinse it every time.", 'x1_lv_feet', SHAKE);
+  m('x1_c_milk', 'livingroom', 'annoyed', "It's not empty. Tip it. There's some in the corner.", 'x1_lv_feet');
+  m('x1_c_crackers', 'livingroom', 'neutral', "They're on top. I can't help where they are.", 'x1_lv_feet');
+  m('x1_c_list', 'livingroom', 'neutral', "That's groceries.", 'x1_c_list_2');
+  n('x1_c_list_2', 'livingroom', 'neutral', "I ask which aisle NOSE is in. She says it's an old list.", 'x1_lv_feet');
   n('x1_lv_feet', 'livingroom', 'soft', "The heat's never worked in here. She sticks her bare feet under my leg without asking. They're freezing. She needs to cut her toenails.", 'x1_lv_bottle');
   m('x1_lv_bottle', 'livingroom', 'soft', "Don't get excited. You're a hot water bottle.", 'x1_lv_numb');
   n('x1_lv_numb', 'livingroom', 'closed', "My leg goes dead during the sports. I can't reach the set from here and she's asleep, so we watch a man sell knives.", 'x1_bed');
@@ -190,18 +184,18 @@
   m('x2_q_2', 'bathroom', 'neutral', "What are we having.", 'x2_q_3');
   n('x2_q_3', 'bathroom', 'neutral', "It's ten in the morning. I say eggs. She says we had eggs, and goes to lie down.", 'x2_bath');
 
-  // hub 3
-  n('x2_bath', 'bathroom', null, "She's gone. There's nothing for me to do in here. I sit on the edge of the tub and look at the bath mat.", [
-    spot('mirror', 'Behind the mirror', 'x2_b_mirror_1', 'PILLS'),
+  // hub 2
+  n('x2_bath', 'bathroom', null, "She's gone to lie down. There's nothing for me to do in here. I sit on the edge of the tub and look at the bath mat.", [
+    spot('mirror', 'Behind the mirror', 'x2_b_mirror', 'PILLS'),
     spot('sink', 'The sink', 'x2_b_sink', 'HAIR'),
-    spot('tub', 'The tub', 'x2_b_tub', 'HAIR'),
+    spot('tub', 'The tub', 'x2_b_tub', 'SOAP'),
     spot('bucket', 'That bucket', 'x2_b_bucket_1'),
-    spot('tiles', 'The tiles', 'x2_b_tiles', 'WALL'),
-    spot('towels', 'The towels', 'x2_b_towels', 'MIRROR'),
+    spot('tiles', 'The tiles', 'x2_b_tiles'),
+    spot('towels', 'The towels', 'x2_b_towels', 'TOWEL'),
     out(c("Someone's knocking. Go and see.", 'x2_v_1'), "FRONT DOOR")
-  ], HUB);
-  n('x2_b_mirror_1', 'bathroom', null, "Aspirin. Her tweezers. Lipsticks worn down flat, all the same color. A box of hair dye with the gloves gone.", 'x2_b_mirror_2');
-  n('x2_b_mirror_2', 'bathroom', null, "There's a bottle from the drugstore with her name on it. I tip it out and count. Same as last week.", 'x2_bath');
+  ], hub(3, 'x2_b_call', "Somebody's on the stairs."));
+  n('x2_b_call', 'bathroom', null, "Three knocks, then one. That's Denise. She does the last one with her ring.", 'x2_v_1');
+  n('x2_b_mirror', 'bathroom', null, "Aspirin, her tweezers, and a bottle from the drugstore with her name on it. I tip it out and count. Thirty. It was thirty last week.", 'x2_bath');
   n('x2_b_sink', 'bathroom', null, "Her brush is on the edge of the sink. I clean it out with my fingers and it takes a while. I hide what I get in the trash, under a tissue.", 'x2_bath', P('hairbrush'));
   n('x2_b_tub', 'bathroom', null, "The apple shampoo's about where the pen mark is. I made the pen mark, in November. I told myself it was so we'd know when to buy more.", 'x2_bath');
   n('x2_b_bucket_1', 'bathroom', null, "This bucket's for the drip. It takes about four days to fill, and neither of us has ever said whose job it is.", [
@@ -210,7 +204,12 @@
   ], P('bucket'));
   n('x2_b_bucket_empty', 'bathroom', null, "It smells like pennies. I tip it down the tub and run the tap after so there won't be a ring. There's a ring.", 'x2_bath');
   n('x2_b_bucket_leave', 'bathroom', null, "It's an inch off the top. I push it back with my foot. Some of it goes in my sock.", 'x2_bath');
-  n('x2_b_tiles', 'bathroom', null, "The grout's gone black along the floor. I went at it last week with a toothbrush. Her old one. I'm fairly sure it was the old one.", 'x2_bath');
+  n('x2_b_tiles', 'bathroom', null, "The grout's gone black along the floor. I went at it last week with a toothbrush. Her old one. I'm fairly sure it was the old one.", [
+    c('Put it back in the cup.', 'x2_b_tiles_cup', DENY),
+    c('Throw it out.', 'x2_b_tiles_out', RESENT)
+  ]);
+  n('x2_b_tiles_cup', 'bathroom', null, "Bristles up, next to mine. Now I'm not sure which one's mine.", 'x2_bath');
+  n('x2_b_tiles_out', 'bathroom', null, "So there's one in the cup. She can count to one.", 'x2_bath');
   n('x2_b_towels', 'bathroom', null, "One towel's for hair and one's for the floor. I've been drying my face on the floor one since about Wednesday.", 'x2_bath');
 
   // Denise
@@ -221,10 +220,10 @@
     c('"She\'s right behind me, Denise."', 'x2_v_here', RESENT)
   ]);
   n('x2_v_dentist', 'hallway', 'away', "I tell her through the gap with the chain on. It's Sunday. Denise says oh, good, her teeth.", 'x2_v_4');
-  m('x2_v_here', 'hallway', 'glare', "I'm in my robe, Denise. Don't look over here. Talk to that one.", 'x2_v_4', SHAKE);
+  m('x2_v_here', 'hallway', 'glare', "I'm in my robe, Denise. Don't look over here. Talk to that one.", 'x2_v_4');
   n('x2_v_4', 'hallway', null, "Denise asks about the shop keys. They're on the hook behind ours, two inches from my ear.", [
     c('"We\'re turning the place upside down."', 'x2_v_5', DENY),
-    ask('KEYS', '"They\'re right here, Denise."', 'x2_c_keys')
+    c('"They\'re right here, Denise."', 'x2_c_keys', RESENT)
   ], P('keys'));
   m('x2_c_keys', 'hallway', 'glare', "They are not. Those are different keys. Everybody's got keys.", 'x2_c_keys_2', SHAKE);
   n('x2_c_keys_2', 'hallway', 'glare', "She's got her hand flat over the hook. Denise says no rush. She's been saying no rush since the fall.", 'x2_v_5');
@@ -245,7 +244,8 @@
   m('x2_r_3', 'livingroom', 'annoyed', "What. It was on sale.", [
     c('"Did I say anything."', 'x2_r_say', RESENT),
     c('"I probably counted wrong."', 'x2_r_wrong', DENY)
-  ]);
+  ], { stare: 'x2_stare' });
+  m('x2_stare', 'livingroom', 'glare', "Don't count it at the wall. Count it at me.", 'x2_r_4', SHAKE);
   m('x2_r_say', 'livingroom', 'glare', "You counted it twice.", 'x2_r_4');
   m('x2_r_wrong', 'livingroom', 'neutral', "You lose your place around sixty. You always have.", 'x2_r_4');
   n('x2_r_4', 'hallway', null, "Then the landlord's on the phone. He says the guy came, that Thursday. He knocked for ten minutes and he could hear a television.", 'x2_r_5', P('machine'));
@@ -260,48 +260,43 @@
   n('x2_talk_1', 'livingroom', 'neutral', "The heater's on its low bar. She's picking at the blanket. This is about as good as it gets.", [
     ask('PILLS', '"I counted your pills. Same number."', 'x2_c_pills'),
     ask('HAIR', '"Your hair\'s coming out."', 'x2_c_hair'),
-    ask('DAYS', '"You stopped crossing off the days."', 'x2_c_days'),
+    ask('SOAP', '"I put a pen mark on the shampoo."', 'x2_c_soap'),
     ask('RAISIN', '"There was a raisin in the toaster."', 'x2_c_raisin'),
     c('Leave her be.', 'x2_n_1', DENY)
   ]);
   m('x2_c_pills', 'livingroom', 'glare', "You counted them.", 'x2_c_pills_2', SHAKE);
-  n('x2_c_pills_2', 'livingroom', 'away', "She says they make her tongue fat. It's the first I've heard of it. I ask since when. She says since the first one.", 'x2_talk_2');
-  m('x2_c_hair', 'livingroom', 'annoyed', "Everybody sheds in winter. Look at a dog.", 'x2_talk_2');
-  m('x2_c_days', 'livingroom', 'neutral', "The pen ran out.", 'x2_c_days_2');
-  n('x2_c_days_2', 'livingroom', 'neutral', "I used that pen on Friday.", 'x2_talk_2');
+  n('x2_c_pills_2', 'livingroom', 'away', "She says they make her tongue fat. It's the first I've heard of it. I ask since when. She says since the first one.", 'x2_n_1');
+  m('x2_c_hair', 'livingroom', 'annoyed', "Everybody sheds in winter. Look at a dog.", 'x2_n_1');
+  m('x2_c_soap', 'livingroom', 'annoyed', "That was you. I've been filling it up to the line.", 'x2_n_1');
   m('x2_c_raisin', 'livingroom', 'closed', "So Denise came up. Once. She made toast and she talked.", 'x2_c_raisin_2');
-  n('x2_c_raisin_2', 'livingroom', 'away', "That was October. I ask what they talked about. Shoes, she says.", 'x2_talk_2');
-  m('x2_talk_2', 'livingroom', 'annoyed', "Go on, then. Get your money's worth.", [
-    ask('PILLS', '"I counted your pills. Same number."', 'x2_c_pills'),
-    ask('HAIR', '"Your hair\'s coming out."', 'x2_c_hair'),
-    ask('DAYS', '"You stopped crossing off the days."', 'x2_c_days'),
-    ask('RAISIN', '"There was a raisin in the toaster."', 'x2_c_raisin'),
-    c('Leave it there.', 'x2_n_1')
-  ], { talk: 'x2_n_1' });
+  n('x2_c_raisin_2', 'livingroom', 'away', "That was October. I ask what they talked about. Shoes, she says.", 'x2_n_1');
 
   // the bad night
-  n('x2_n_1', 'bedroom', null, "The clock says ten past three, so it's ten to. Mara's sitting up. She says the radiator's doing it on purpose.", 'x2_n_2', { prop: 'radiator', fx: 'flicker' });
-  n('x2_n_2', 'bedroom', 'away', "The knob's been painted stuck since before us. I kneel down and grunt at it.", 'x2_n_3');
+  n('x2_n_1', 'bedroom', null, "The clock says ten past three, so it's ten to. The radiator's banging. Mara's sitting up. She says it's doing it on purpose.", [
+    note('PILLS', c('Get down there and look.', 'x2_n_look')),
+    c('Throw a sock over it.', 'x2_n_sock', RESENT),
+    c('Let it bang.', 'x2_n_let', DENY)
+  ], { prop: 'radiator', fx: 'flicker', ring: { sound: 'bang', to: 'x2_n_let', ms: 11000 } });
+  n('x2_n_look', 'bedroom', null, "I lie with my face by the pipe. There's pills under there in the dust, nine or ten. They've gone soft on the side that's near the heat.", 'x2_n_3');
+  n('x2_n_sock', 'bedroom', 'away', "It bangs the same, only through a sock. Now the whole room smells of sock.", 'x2_n_3');
+  n('x2_n_let', 'bedroom', 'away', "It does six, then a gap, then six. She says the next one just before it comes.", 'x2_n_3');
   m('x2_n_3', 'bedroom', 'neutral', "Put the lamp on. And leave it on. I'm looking at something.", 'x2_n_4');
   n('x2_n_4', 'bedroom', 'neutral', "She's looking at the paper over the bed. It's bubbled a little. It did that last winter too. There's sweat on her lip and I can see my breath.", [
-    ask('FLOOR', '"You never sleep. I hear you."', 'x2_c_floor'),
+    ask('PILLS', '"You\'re not taking your pills."', 'x2_c_night'),
     c('"It\'s just the damp. Lie down."', 'x2_n_damp', DENY),
-    c('"I\'ve got work in the morning."', 'x2_n_work', RESENT)
+    flag('CHAIR', c('"I\'ve got work in the morning."', 'x2_n_work', RESENT))
   ]);
-  m('x2_c_floor', 'bedroom', 'neutral', "Then you're not sleeping either.", 'x2_n_5');
+  m('x2_c_night', 'bedroom', 'away', "I take them with my eyes shut. I can't help where they land.", 'x2_n_5');
   m('x2_n_damp', 'bedroom', 'annoyed', "I know it's the damp. I'm only looking.", 'x2_n_5');
   m('x2_n_work', 'bedroom', 'glare', "So go to sleep. You're so good at it.", 'x2_n_5');
   n('x2_n_5', 'bedroom', 'away', "I move the clothes off the chair and sit in it. One of the slats is gone, so you have to lean left.", [
-    { clue: 'MINT', next: 'x2_n_mint' },
-    { if: { resentment: 7 }, next: 'x2_n_nose' },
+    { flag: 'CHAIR', next: 'x2_n_nose' },
     { next: 'x2_n_smell' }
   ]);
   m('x2_n_nose', 'bedroom', 'glare', "You breathe through your nose now. All day long. In and out. Like I'm a bill that came.", 'x2_n_nose_2');
   n('x2_n_nose_2', 'bedroom', 'glare', "I tell her I've got a cold. I breathe through my mouth for a while and she listens to that.", 'x2_n_6');
   m('x2_n_smell', 'bedroom', 'neutral', "You'd tell me if I smelled.", 'x2_n_smell_2');
   n('x2_n_smell_2', 'bedroom', 'neutral', "I say sure I would. She lifts her arm and sniffs her sleeve, and looks at me the whole time she's doing it.", 'x2_n_6');
-  m('x2_n_mint', 'bedroom', 'annoyed', "Somebody ate the mint out of my good coat. They put the wrapper back.", 'x2_n_mint_2');
-  n('x2_n_mint_2', 'bedroom', 'annoyed', "I say it could've been the guy who came about the wall. She says he never came in.", 'x2_n_6');
   n('x2_n_6', 'bedroom', 'closed', "She's asleep around five, sitting up, with her mouth open. I tip her down onto the pillow a bit at a time. She's got hold of my cuff.", 'x2_n_7');
   m('x2_n_7', 'bedroom', 'soft', "I dreamed we had a car. You were driving it fine.", 's3_transition');
 
@@ -321,21 +316,26 @@
   m('x3_s_2', 'kitchen', 'annoyed', "You're getting crumbs on my side.", 'x3_s_3');
   n('x3_s_3', 'kitchen', 'away', "I get up to rinse a glass. When I turn around two more of the broken ones are gone and she's brushing off her front.", 'x3_pw_1');
 
-  // hub 4: go
+  // hub 3: go
   n('x3_st', 'stairwell', null, "The store took six minutes. I got two boxes. Now I'm at the bottom of the stairs with the bag and I haven't started up them.", [
     spot('mailboxes', 'The mailbox', 'x3_t_mail', 'BILLS'),
     spot('stairs', 'The stairs', 'x3_t_stairs', 'STAIRS'),
     spot('window', 'The window', 'x3_t_window', 'LIGHT'),
     spot('notice', 'The notice', 'x3_t_notice', 'NOTICE'),
-    spot('bulb', 'The light', 'x3_t_bulb', 'STAIRS'),
+    spot('bulb', 'The light', 'x3_t_bulb'),
     spot('bags', 'The trash', 'x3_t_bags'),
     out(c('Go up.', 'x3_up_1'), "GO UP")
-  ], { explore: true, fx: 'flicker' });
+  ], hub(3, 'x3_t_call', "The light's about to go.", { fx: 'flicker' }));
+  m('x3_t_call', 'stairwell', null, "Are you coming up, or do you live down there now.", 'x3_up_1');
   n('x3_t_mail', 'stairwell', null, "Our mailbox won't shut. There's one from Edison stamped FINAL. I push it down to the back where the flyers are.", 'x3_st', P('mail'));
   n('x3_t_stairs', 'stairwell', null, "I sit on the fourth step, because the third one's wet. Last week I did most of a crossword here. I told her it was the bus.", 'x3_st');
   n('x3_t_window', 'stairwell', null, "If you lean you can see our kitchen, and the man's across the way. He's got curtains now. Ours is the one with no light on.", 'x3_st');
   n('x3_t_notice', 'stairwell', null, "Somebody's written WHEN across the notice. That's Mara's W. She told me she hasn't been down these stairs since before the holidays.", 'x3_st', P('notice'));
-  n('x3_t_bulb', 'stairwell', null, "The landlord's put a weaker bulb in. It's still ninety seconds. I've pushed the button nine times.", 'x3_st');
+  n('x3_t_bulb', 'stairwell', null, "The landlord's put a weaker bulb in. Upstairs still have the good kind on their landing.", [
+    c('Swap them over.', 'x3_t_swap', RESENT),
+    c('Leave it. Hold the rail.', 'x3_st', DENY)
+  ]);
+  n('x3_t_swap', 'stairwell', null, "It's hot, so I use my sleeve. Now I can see the stairs. I liked them better before.", 'x3_st');
   n('x3_t_bags', 'stairwell', null, "Our bag from last week's still here. Denise's foil is sticking out of it. She'd walk right past this.", [
     c('Push the foil down.', 'x3_t_foil', DENY),
     c('Leave it sticking out.', 'x3_t_leave', RESENT)
@@ -370,16 +370,17 @@
   n('x3_lv_1', 'livingroom', 'away', "By the end of the month she's on the couch for good. It's her back. The drip bucket's on the floor by her head.", 'x3_lv_2', FLICKER);
   m('x3_lv_2', 'livingroom', 'annoyed', "I'm going to the bathroom. By myself. Don't stand outside it.", 'x3_living');
 
-  // hub 5
+  // hub 4
   n('x3_living', 'livingroom', null, "It takes her a while to get down the hall. I hear the bolt, then the tap. I stand on the rug with my hands in my pockets.", [
     spot('tv', 'The TV', 'x3_l_tv', 'WEATHER'),
     spot('couch', 'The couch', 'x3_l_couch'),
     spot('shelf', 'The shelf', 'x3_l_shelf', 'PHOTO'),
     spot('plant', 'Her plant', 'x3_l_plant', 'LEAF'),
-    spot('window', 'The window', 'x3_l_window', 'WEATHER'),
+    spot('window', 'The window', 'x3_l_window'),
     spot('ceiling', 'The ceiling', 'x3_l_ceiling', 'WALL'),
     out(c("That's the bolt. She's coming back.", 'x3_a_1'), "SHE'S BACK")
-  ], HUB);
+  ], hub(3, 'x3_l_call', "That's the tap off."));
+  n('x3_l_call', 'livingroom', null, "That's the bolt. I get back to the middle of the rug and try to look like I've been there.", 'x3_a_1');
   n('x3_l_tv', 'livingroom', null, "It's the same weatherman in the same tie. The picture rolls, so his head keeps coming up from under his feet. He's still got the little suns.", 'x3_living');
   n('x3_l_couch', 'livingroom', null, "There's a dent in the couch where she goes. I sit in it. It's damp, and warmer than I am.", [
     c('Put a towel down.', 'x3_l_towel', DENY),
@@ -387,9 +388,17 @@
   ]);
   n('x3_l_towel', 'livingroom', null, "It's got ducks on it. We're out of the other kind.", 'x3_living');
   n('x3_l_turn', 'livingroom', null, "The other side's worse. I turn it back.", 'x3_living');
-  n('x3_l_shelf', 'livingroom', null, "She's put the ferris wheel photo face down. She wouldn't go on it. We paid for the photo and said we did. The damp's gotten in on the right. That's my side.", 'x3_living', P('photo'));
+  n('x3_l_shelf', 'livingroom', null, "She's put the ferris wheel photo face down. She wouldn't go on it. We paid for the photo and said we did. The damp's got in on my side.", [
+    rub('Wipe the damp off. Hold down.', 'x3_l_shelf_2'),
+    c('Put it back face down.', 'x3_living', DENY)
+  ], P('photo'));
+  n('x3_l_shelf_2', 'livingroom', null, "The damp comes off on my thumb and so does my face. She came out fine.", 'x3_living', { prop: 'photo', rubbed: true });
   n('x3_l_plant', 'livingroom', null, "I touch one of the leaves on her plant and it comes off. I hold it up against the stem for a second. Then I put it in my pocket.", 'x3_living', P('plant'));
-  n('x3_l_window', 'livingroom', null, "There's ice on the inside of the window. She's scratched one of the weatherman's little suns in it with her nail.", 'x3_living');
+  n('x3_l_window', 'livingroom', null, "There's ice on the inside of the window. She's scratched one of the weatherman's little suns in it with her nail.", [
+    c('Scratch a cloud over it.', 'x3_l_cloud', RESENT),
+    c('Leave it up.', 'x3_living', DENY)
+  ]);
+  n('x3_l_cloud', 'livingroom', null, "It comes out more like a potato. My nail's cold for the rest of the day.", 'x3_living');
   n('x3_l_ceiling', 'livingroom', null, "There's a brown ring on the ceiling. She says upstairs let their tub run over. It could be that. I haven't asked them.", 'x3_living');
 
   // the plant
@@ -406,12 +415,13 @@
     c('"We both did."', 'x3_a_both', RESENT),
     c('Pick it up. Take it out to the trash.', 'x3_a_out', { denial: 1, resentment: 1 }),
     ask('LEAF', '"One came off in my hand."', 'x3_c_leaf')
-  ], SHAKE);
+  ], { fx: 'micro_shake', stare: 'x3_stare' });
+  m('x3_stare', 'livingroom', 'glare', "Don't you look over there. Look what you did.", 'x3_a_5', SHAKE);
   m('x3_c_leaf', 'livingroom', 'glare', "Where is it. Give it here.", 'x3_c_leaf_2');
   n('x3_c_leaf_2', 'livingroom', 'glare', "It's got pocket lint on it. She holds it up against the stem, same as I did.", 'x3_a_5');
   m('x3_a_back', 'livingroom', 'away', "It's mush. Put your finger in it. Go on.", 'x3_a_5');
   m('x3_a_both', 'livingroom', 'annoyed', "I was doing it first.", 'x3_a_5');
-  m('x3_a_out', 'livingroom', 'glare', "Put it down. Put that down. That's mine.", 'x3_a_5', SHAKE);
+  m('x3_a_out', 'livingroom', 'glare', "Put it down. Put that down. That's mine.", 'x3_a_5');
   m('x3_a_5', 'livingroom', 'soft', "That was one leaf in a yogurt cup.", 'x3_a_6');
   n('x3_a_6', 'livingroom', 'away', "She keeps the pot on her lap all through the weather. It's getting on her robe.", 'x3_talk_1');
 
@@ -423,70 +433,75 @@
     c('Turn it up.', 'x3_a_7', DENY)
   ]);
   m('x3_c_weather', 'livingroom', 'soft', "It's a tape. I like that one.", 'x3_c_weather_2');
-  n('x3_c_weather_2', 'livingroom', 'soft', "There's a little red light under the set. It's been clear all week since November.", 'x3_talk_2');
+  n('x3_c_weather_2', 'livingroom', 'soft', "There's a little red light under the set. It's been clear all week since November.", 'x3_a_7');
   m('x3_c_wall', 'livingroom', 'glare', "So call him. Call the bastard. Tell him it's purple, he'll love that.", 'x3_c_wall_2', SHAKE);
-  n('x3_c_wall_2', 'livingroom', 'away', "I don't call him. She looks up at the ceiling, then at me, to see if I've seen that one.", 'x3_talk_2');
+  n('x3_c_wall_2', 'livingroom', 'away', "I don't call him. She looks up at the ceiling, then at me, to see if I've seen that one.", 'x3_a_7');
   m('x3_c_notice', 'livingroom', 'closed', "I was only going to get the mail.", 'x3_c_notice_2');
-  n('x3_c_notice_2', 'livingroom', 'closed', "In her robe. She says she got as far as the notice and sat down for a while. She had a pen.", 'x3_talk_2');
-  m('x3_c_photo', 'livingroom', 'annoyed', "You look smug in it.", 'x3_talk_2');
-  m('x3_talk_2', 'livingroom', 'annoyed', "You've been saving these up.", [
-    ask('WEATHER', '"It\'s the same show, Mara."', 'x3_c_weather'),
-    ask('WALL', '"The purple stain spread past the toaster."', 'x3_c_wall'),
-    ask('NOTICE', '"That\'s your W on the notice."', 'x3_c_notice'),
-    ask('PHOTO', '"You turned our picture over."', 'x3_c_photo'),
-    c('"Forget it."', 'x3_a_7')
-  ], { talk: 'x3_a_7' });
+  n('x3_c_notice_2', 'livingroom', 'closed', "In her robe. She says she got as far as the notice and sat down for a while. She had a pen.", 'x3_a_7');
+  m('x3_c_photo', 'livingroom', 'annoyed', "You look smug in it.", 'x3_a_7');
   n('x3_a_7', 'livingroom', 'away', "There's sleet hitting the window. The weatherman says clear.", [
-    { if: { resentment: 11 }, next: 'x3_res_1' },
-    { if: { denial: 10 }, next: 'x3_den_1' },
+    { flag: 'FUNNEL', next: 'x3_den_1' },
     { next: 'x3_lock_1' }
   ]);
 
-  // kept score
-  n('x3_res_1', 'kitchen', null, "I go do the dishes. I'm about sixty ahead. I put every plate down harder than it needs.", 'x3_res_2');
-  m('x3_res_2', 'kitchen', null, "Why don't you just throw them.", 'x3_res_3');
-  n('x3_res_3', 'kitchen', null, "I've got her mug. I hold it out over the floor for a bit. Then I wash it twice.", [
-    { if: { denial: 10 }, next: 'x3_den_1' },
-    { next: 'x3_lock_1' }
-  ], P('mug'));
-
-  // kept lying
+  // if you went and got the funnel, back in November
   m('x3_den_1', 'livingroom', 'annoyed', "This is the cheap milk.", 'x3_den_2');
   n('x3_den_2', 'livingroom', 'neutral', "I say it's the good milk. I go get the carton and show her the label. I've been filling it out of the other one for weeks.", 'x3_den_3');
   m('x3_den_3', 'livingroom', 'neutral', "I can hear you with the funnel, you know.", 'x3_den_4');
   n('x3_den_4', 'livingroom', 'soft', "She finishes it. She holds the mug out until I take it.", 'x3_lock_1');
 
-  m('x3_lock_1', 'livingroom', 'closed', "Is the door locked.", 'x3_lock_2');
-  n('x3_lock_2', 'livingroom', 'closed', "I say yes. I don't get up. I don't think I locked it.", 's4_transition');
+  m('x3_lock_1', 'livingroom', 'closed', "Did you do the door.", 'x3_lock_2');
+  n('x3_lock_2', 'livingroom', 'closed', "I say I did it. I don't get up. I'm trying to remember if I did it.", 's4_transition');
 
   // ------------------------------------------------------------------ ACT 4. Still winter.
   decay = 3;
 
-  // hub 6
+  // hub 5
   n('x4_hall', 'hallway', null, "She's moved into the bedroom. She says the couch had a smell. It's still fourteen steps. I do them along the edge, where the nails are.", [
     spot('calendar', 'The calendar', 'x4_h_calendar', 'DAYS'),
     spot('coats', 'My coat', 'x4_h_coats', 'BILLS'),
     spot('door', 'The front door', 'x4_h_door', 'KEYS'),
-    spot('mirror', 'The mirror', 'x4_h_mirror', 'MIRROR'),
+    spot('mirror', 'The mirror', 'x4_h_mirror', 'TOWEL'),
     spot('phone', 'The machine', 'x4_h_phone', 'PHONE'),
-    spot('floor', 'The floorboards', 'x4_h_floor', 'FLOOR'),
+    spot('floor', 'The floorboards', 'x4_h_floor'),
     out(c('Go on down to the end.', 'x4_call'), "HER ROOM")
-  ], HUB);
+  ], hub(4, 'x4_call', "The bed creaks."));
   n('x4_h_calendar', 'hallway', null, "Nobody's crossed off a day since the eleventh of November. I get a pen out. I can't think how many to do.", 'x4_hall', P('calendar'));
   n('x4_h_coats', 'hallway', null, "There's eleven envelopes in the inside pocket of my coat, gas and electric. It hangs crooked. I was going to show her Friday.", 'x4_hall', P('mail'));
-  n('x4_h_door', 'hallway', null, "The key hook's coming out of the wall. Both sets have slid down to the end of it, ours and the shop's, and the plaster's wet where the screw was.", 'x4_hall', P('keys'));
-  n('x4_h_mirror', 'hallway', null, "She's hung a towel over the mirror. It's the floor towel. I straighten it.", 'x4_hall');
-  n('x4_h_phone', 'hallway', null, "The machine says 9. I play the last one. It's Denise, saying she'll just come by, then. I don't play the other eight.", 'x4_hall', P('machine'));
-  n('x4_h_floor', 'hallway', null, "The third board and the fifth board don't creak anymore. They go down and come up slow. There's water in my heel print.", 'x4_hall');
+  n('x4_h_door', 'hallway', null, "The key hook's coming out of the wall. Ours have the red tag. The shop's don't. They've slid down to one end and got mixed up.", 'x4_hall', P('keys'));
+  n('x4_h_mirror', 'hallway', null, "She's hung a towel over the mirror. It's the floor towel.", [
+    c('Straighten it.', 'x4_hall', DENY),
+    flag('TOWEL', c('Take it down.', 'x4_h_mirror_2'))
+  ]);
+  n('x4_h_mirror_2', 'hallway', null, "I get as far as my collar. I hang the towel on the coats. She doesn't need to know about it.", 'x4_hall');
+  n('x4_h_phone', 'hallway', null, "The machine says 9. The last one's Denise, saying she'll just come by, then.", [
+    { run: 1, next: 'x4_h_m_1' },
+    { next: 'x4_h_left' }
+  ], P('machine'));
+  n('x4_h_left', 'hallway', null, "I don't play the other eight.", 'x4_hall');
+  // only once you've been here before: the other eight
+  n('x4_h_m_1', 'hallway', null, "The button sticks, so it plays the others. Denise. Denise. Somebody about a sofa. Number four's got a bus going past in it.", 'x4_h_m_2', P('machine'));
+  m('x4_h_m_2', 'hallway', null, "It's me. I'm downstairs. I went out. I can't find the button for the light. Come down, will you. I've got a bag.", 'x4_h_m_3', P('machine'));
+  n('x4_h_m_3', 'hallway', null, "There's a bit where she waits. I'd have been home. The machine's never had the right day on it.", [
+    note('MESSAGE', c('Save it.', 'x4_h_m_save')),
+    c('Erase it.', 'x4_h_m_erase', DENY)
+  ]);
+  n('x4_h_m_save', 'hallway', null, "It says 9 again. It doesn't say which nine.", 'x4_hall');
+  n('x4_h_m_erase', 'hallway', null, "It says 8. The bus goes on for a second after.", 'x4_hall');
+  n('x4_h_floor', 'hallway', null, "The third board and the fifth board used to creak. Now they go down and come up slow. There's water in my heel print.", [
+    c('Put the bath mat over it.', 'x4_h_mat', DENY),
+    c('Leave it for her to find.', 'x4_hall', RESENT)
+  ]);
+  n('x4_h_mat', 'hallway', null, "It looks like we've put a bath mat in the hall.", 'x4_hall');
 
   m('x4_call', 'hallway', null, "I can hear you standing there.", [
     c('Go in.', 'x4_in'),
-    c('"I\'m taking the trash out."', 'x4_d_1', RESENT, { resentment: 18 }),
-    c('"I\'m just fixing the wallpaper."', 'x4_e_1', DENY, { denial: 17 })
+    c('"I\'m taking the trash out."', 'x4_d_1', RESENT),
+    c('"I\'m just fixing the wallpaper."', 'x4_e_1', DENY)
   ]);
   n('x4_in', 'bedroom', null, "There's a pair of my socks on the radiator. They've gone hard and they've got dust on them. I was looking for those.", [
-    { if: { denial: 12 }, next: 'x4_in_milk' },
-    { if: { resentment: 11 }, next: 'x4_in_chair' },
+    { flag: 'FUNNEL', next: 'x4_in_milk' },
+    { flag: 'CHAIR', next: 'x4_in_chair' },
     { next: 'x4_talk_1' }
   ], P('radiator'));
   n('x4_in_milk', 'bedroom', 'closed', "The good milk's by the bed with a straw in it. She's written CHEAP across the carton in eyebrow pencil.", 'x4_talk_1');
@@ -494,27 +509,28 @@
 
   n('x4_talk_1', 'bedroom', 'closed', "She's got her eyes shut. Her foot's going, under the blanket.", [
     ask('BILLS', '"There\'s eleven bills in my coat."', 'x4_c_bills'),
-    ask('MIRROR', '"That\'s the floor towel on the mirror."', 'x4_c_mirror'),
+    ask('TOWEL', '"That\'s the floor towel on the mirror."', 'x4_c_towel'),
     ask('DAYS', '"It isn\'t November, Mara."', 'x4_c_days'),
     ask('PHONE', '"The machine says nine."', 'x4_c_phone'),
-    ask('FLOOR', '"The floor\'s wet outside your door."', 'x4_c_floor'),
+    ask('MESSAGE', '"There\'s one from you on the machine."', 'x4_c_message'),
     c('Straighten the blanket.', 's4_end_1', DENY)
   ]);
-  m('x4_c_bills', 'bedroom', 'closed', "I know. I've been through your coat.", 'x4_talk_2');
-  m('x4_c_mirror', 'bedroom', 'away', "I know which towel it is.", 'x4_talk_2');
-  m('x4_c_days', 'bedroom', 'neutral', "It was when I looked.", 'x4_talk_2');
-  m('x4_c_phone', 'bedroom', 'annoyed', "They're all her. She just breathes and says it's her.", 'x4_talk_2');
-  m('x4_c_floor', 'bedroom', 'neutral', "So walk on the edges. I do.", 'x4_talk_2');
-  m('x4_talk_2', 'bedroom', 'away', "Is that everything.", [
-    ask('BILLS', '"There\'s eleven bills in my coat."', 'x4_c_bills'),
-    ask('MIRROR', '"That\'s the floor towel on the mirror."', 'x4_c_mirror'),
-    ask('DAYS', '"It isn\'t November, Mara."', 'x4_c_days'),
-    ask('PHONE', '"The machine says nine."', 'x4_c_phone'),
-    ask('FLOOR', '"The floor\'s wet outside your door."', 'x4_c_floor'),
-    c('"That\'s everything."', 's4_end_1')
-  ], { talk: 's4_end_1' });
+  m('x4_c_bills', 'bedroom', 'closed', "I know. I've been through your coat.", 's4_end_1');
+  m('x4_c_towel', 'bedroom', 'away', "I know which towel it is.", 's4_end_1');
+  m('x4_c_days', 'bedroom', 'neutral', "It was when I looked.", 's4_end_1');
+  m('x4_c_phone', 'bedroom', 'annoyed', "They're all her. She just breathes and says it's her.", 's4_end_1');
+  m('x4_c_message', 'bedroom', 'soft', "Did I get up the stairs.", 'x4_c_message_2');
+  n('x4_c_message_2', 'bedroom', 'soft', "I say she must have. She thinks about it. She asks what was in the bag.", 's4_end_1');
 
-  // ENDING D: found plenty, said little, then sat in the chair and said nothing. See gates.
+  // ENDING A: she's kept a list as well
+  n('x4_a_1', 'bedroom', 'glare', "Then she does mine. The breathing. The plates. The way I say 'mm.' She doesn't stop for air and she doesn't need the list.", 'x4_a_2');
+  m('x4_a_2', 'bedroom', 'glare', "Go on. Do another one. Do the mug.", 'x4_a_3', SHAKE);
+  n('x4_a_3', 'bedroom', 'glare', "I do the mug. It goes past my ear. The handle's still on her finger.", 'end_denial_2');
+
+  // ENDING B: you counted, and you said so
+  n('x4_b_1', 'bedroom', 'soft', "She gets the bottle out from under her pillow and holds it out to me. I don't have to count. You can hear it's thirty.", 'end_tired_2');
+
+  // ENDING D: the towel came down, you kept that to yourself, and you sat in the chair. See gates.
   const GLASS = { mirror: true };
   n('x4_m_1', 'bathroom', null, "There's grease on my collar. It's in the same place as hers.", 'x4_m_2', { mirror: true, cut: true, fx: 'flicker' });
   n('x4_m_2', 'bathroom', null, "I push my hair back and it stays where I put it.", 'x4_m_3', GLASS);
@@ -561,14 +577,16 @@
 
   BW.EXPANSION = {
     splices: {
-      s1_coffee_mara: splice('x1_milk_1'),
+      s1_coffee_mara: splice('x1_mug_1'),
       s1_sleep_2: splice('x1_dress_1'),
       s2_sunday_3: splice('x2_f_1'),
       s2_wash_2: splice('x2_w_1'),
       s2_sink_2: splice('x2_q_1'),
       s3_point_3: splice('x3_p_1'),
       s3_buy_2: splice('x3_b_1'),
-      s4_transition: splice('x4_hall')
+      s4_transition: splice('x4_hall'),
+      end_denial: splice('x4_a_1'),
+      end_tired: splice('x4_b_1')
     },
     stage: {
       s1_start: at('kitchen', null, 'stain'),
@@ -608,49 +626,59 @@
       end_tired_2: at('bedroom', 'away'),
       end_quiet: at('bedroom', null, 'radiator')
     },
-    /* the last three choices are the original ones, word for word. What you did all winter decides which are still open.
-       A choice is shut when `over` is more than the other; the line in brackets says why. `unsaid`: things found and
-       never brought up. With that many, saying nothing goes somewhere else. */
+    /* what each way out costs. Facts, never totals: a shut choice stays on the screen with the reason in brackets.
+       told: brought that up. said: brought up that many things. mute: never brought up anything. clue: found it.
+       flag: did that. unsaid: found out and kept quiet. `to` is a different place the same choice can lead. */
     gates: {
+      x4_call: {
+        x4_d_1: { need: { clue: 'KEYS' }, why: "(You haven't looked at the keys.)" },
+        x4_e_1: { need: { mute: true }, why: "(You've said things. You can't paper over that.)" }
+      },
       s4_end_3: {
-        end_denial: { over: 'resentment', why: "(You've said too much to tell her that.)" },
-        end_tired: { over: 'denial', why: "(You let too much go to say it now.)" },
-        end_quiet: { unsaid: 9, to: 'x4_m_1' }
+        end_denial: { need: { said: 4 }, why: "(That takes four things in her face. You've managed {n}.)" },
+        end_tired: { need: { told: 'PILLS' }, why: "(You never told her you know about the pills.)" },
+        end_quiet: { need: { flag: 'TOWEL', unsaid: 'TOWEL' }, to: 'x4_m_1' }
       }
     },
     /* the second winter, then every one after it. Same scenes, same choices; the lines have worn down.
        `hold` is how long somebody takes to answer, in ms. `fx: 'dip'` is the bulb going once. */
     again: {
-      s1_start: [{ text: "The stain behind the toaster got bigger again. Same shape as last time.", fx: 'dip' }, { text: "The stain's where I left it. Bigger.", fx: 'dip', hold: 700 }],
-      s1_mara_1: [{ text: "It's the pipe. You're going to say it's not the pipe. It's the pipe.", mara: 'annoyed' }, { text: "Pipe.", mara: 'away', hold: 1500 }],
-      s1_mara_2: [{ text: "You're doing the wall again. Are you making the coffee or not.", mara: 'annoyed' }, { text: "Coffee or the wall. Pick one.", mara: 'closed', hold: 900 }],
+      s1_start: [{ text: "The stain behind the toaster got bigger again. Same shape as last time.", fx: 'dip' }, { text: "The stain's where I left it. Bigger.", fx: 'dip', hold: 500 }],
+      s1_mara_1: [{ text: "It's the pipe. You're going to say it's not the pipe. It's the pipe.", mara: 'annoyed' }, { text: "Pipe.", mara: 'away', hold: 800 }],
+      s1_mara_2: [{ text: "You're doing the wall again. Are you making the coffee or not.", mara: 'annoyed' }, { text: "Coffee or the wall. Pick one.", mara: 'closed', hold: 700 }],
       s1_coffee_quiet: [{ text: "I rinse out the pot. The grey fuzz is back on her mug. I use the same thumb." }, { text: "The grey fuzz is on her mug already. I haven't touched the pot yet." }],
-      s1_coffee_mara: [{ text: "Not the cheap milk. I can hear you getting it out." }, { text: "Not that milk.", hold: 1100 }],
+      s1_coffee_mara: [{ text: "Not the cheap milk. I can hear you getting it out." }, { text: "Not that milk.", hold: 700 }],
       s1_sleep_snap: [{ text: "Don't. Don't do the eyes. I'm not a dog." }, { text: "Stop looking.", mara: 'away' }],
-      s1_sleep_2: [{ speaker: 'NARRATOR', text: "I already know what she's going to say about the radiator. She says it. I go get dressed.", mara: 'away' }, { text: "I slept. It ticks. Go get dressed.", mara: 'closed', hold: 900 }],
-      x1_milk_2: [{ text: "That's not the good one." }, { text: "Which one is that.", mara: 'closed', hold: 1200 }],
+      s1_sleep_2: [{ speaker: 'NARRATOR', text: "I already know what she's going to say about the radiator. She says it. I go get dressed.", mara: 'away' }, { text: "I slept. It ticks. Go get dressed.", mara: 'closed', hold: 700 }],
       x1_mug_2: [{ text: "It's Tuesday. I'm doing my hair. Don't move anything, you always move something.", mara: 'annoyed' }, { text: "Tuesday. Hair. Leave everything where it is.", mara: 'away', hold: 800 }],
-      x1_kitchen: [{ text: "The bathroom door sticks, then it shuts. The pipes start. Twenty minutes. I could do this in the dark." }, { text: "The door sticks. It shuts. Twenty minutes." }],
-      x1_k_stain_1: [{ text: "I put both hands on the stain. It's out past my thumbs now. The middle's cold and it comes off on the same palm." }, { text: "I put my hands up without thinking about it. There are two clean patches there already, about that size." }],
+      x1_kitchen: [{ text: "The bathroom door sticks, then it shuts. The pipes start. The middle drawer's open. I didn't do that." }, { text: "The door sticks. It shuts. The drawer's open its inch." }],
+      x1_k_stain_1: [{ text: "I put both hands on the stain. It's out past my thumbs now, and it comes off on the same palm." }, { text: "I put my hands up without thinking about it. There are two clean patches there already, about that size." }],
+      x1_k_stain_2: [{ text: "It smears the same way. The pencil goes further down than I thought. It goes behind the counter." }, { text: "I know where the pencil starts. I do that bit first. There's a pencil in the drawer now." }],
+      x1_ring_1: [{ text: "I'm already in the hall when the phone starts." }, { text: "I've got my hand on the phone. Then it rings." }],
       x1_k_toaster: [{ text: "Only the left side heats. I shake the toaster out in the sink and there's the raisin. We don't buy raisin bread." }, { text: "I shake the toaster out in the sink and wait for the raisin. There it is." }],
-      x1_k_sink_1: [{ text: "There's grey fuzz on her mug, right where the lip goes. I'd have sworn I did that mug. I'm eleven ahead, going back to Labor Day." }, { text: "Grey fuzz on her mug. The sponge is still wet from doing it. Eleven ahead." }],
+      x1_k_sink_1: [{ text: "Saturday's soup, with a skin on it. I'd have sworn I ate that. Her mug's at the bottom with the fuzz on." }, { text: "Soup. Skin. Her mug. The sponge is still wet from doing it." }],
       x1_k_window: [{ text: "The man across the way has his iron out. Undershirt. He looks up a bit before I get there." }, { text: "The man across the way is at his window with the iron up. He's not ironing anything." }],
-      x1_h_calendar: [{ text: "The calendar's free from a tire place. She quit crossing off days on the eleventh. Today's circled. I thought I'd turned the page." }, { text: "November. Nothing crossed off after the eleventh. I turn the page and it's November." }],
-      x1_h_phone: [{ text: "The machine says 1. The coaster's back on top of it." }, { text: "The machine says 1. The coaster's warm." }],
-      x1_msg_3: [{ text: "Was that him or was it Denise.", mara: 'annoyed' }, { text: "Go on. Who was it.", mara: 'closed', hold: 1100 }]
+      x2_b_mirror: [{ text: "Aspirin, tweezers, her bottle. I count them into my hand. Thirty. I count them back. Thirty." }, { text: "I shake the bottle and put it back. Thirty." }],
+      x3_l_shelf: [{ text: "The ferris wheel photo's face down again. The damp's got in on my side. I don't remember it being that far across." }, { text: "The photo's face down. I know what's on it. It's her and some damp." }],
+      x4_h_calendar: [{ text: "Nothing crossed off since the eleventh of November. I get a pen out. Somebody's already tried it on the margin." }, { text: "November. I turn the page and it's November." }]
     },
     /* places worth going back to, once you've been there */
     marks: [
-      ['s1_mara_2', 'November. The coffee.'], ['s2_hair_3', 'December. Her hair.'], ['s3_soup_3', 'January. The saltines.'],
-      ['x4_call', 'Outside her door.'], ['s4_end_3', 'The last thing you say.']
+      ['s1_mara_2', 'Act 1. The coffee.'], ['s2_hair_3', 'Act 2. Her hair.'], ['s3_soup_3', 'Act 3. The saltines.'],
+      ['x4_hall', 'Act 4. The hall.'], ['s4_end_3', 'The last thing you say.']
     ],
-    how: {
-      A: "Let more go than you bring up. Then tell her she's staying.",
-      B: "Look around. Bring up what you find. Then say you're tired.",
-      C: "Don't save anything up. At the end, don't say a word.",
-      D: "Find things and keep them to yourself. At the end, don't say a word.",
-      E: "Bring up everything. Then take the trash out.",
-      F: "Let everything go. Then fix the wallpaper."
+    /* clues that aren't there the first winter, so the first count can still come out even */
+    late: ['LIST', 'MESSAGE'],
+    /* a save from before a scene was cut goes on from the start of the nearest thing that's still here */
+    moved: { x1: 'x1_ring_1', x2: 'x2_bath', x3: 'x3_living', x4: 'x4_hall' },
+    /* the ending card: one line each, and it has to be enough to do it */
+    hints: {
+      A: "Throw four things in her face. Then tell her she's staying.",
+      B: "Count her pills. Tell her you did. Then say you're tired.",
+      C: "Go in. Sit down. Keep your mouth shut.",
+      D: "Take the towel off the mirror. Don't tell her. Then sit down.",
+      E: "Look at the keys. Then take the trash out.",
+      F: "Never bring anything up. Then fix the wallpaper."
     },
     scenes
   };
