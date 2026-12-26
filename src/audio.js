@@ -252,6 +252,24 @@
     loudness(d, .27, .8);
   });
 
+  /* both of them on the same word: the desk-key one and the nose, an octave and a half down, a few cycles apart. Neither one on top */
+  const makeBoth = () => buffer(.17, 1, (d, n, sr) => {
+    let held = 0, next = 0, y = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / sr;
+      if (i >= next) {
+        next += sr / 3300; let s = 0;
+        for (const [f0, at, tint] of [[83, 0, 700], [87.6, .021, 1050]]) {
+          const u = t - at; if (u < 0) continue; const e = Math.min(1, u / .008) * Math.exp(-u * 21);
+          for (let h = 1; h < 13; h++) s += e * Math.sin(TAU * f0 * h * u * (1 - u * .5)) * (.6 / h + .4 * Math.exp(-(((f0 * h - tint * .55) / 190) ** 2)));
+        }
+        held = Math.round(Math.tanh(s * 1.1) * 7) / 7;
+      }
+      y += .3 * (held - y); d[i] = y * Math.min(1, (n - i) / (sr * .02));
+    }
+    loudness(d, .3, .85);
+  });
+
   /* ---- graph ---- */
   function build() {
     const g = group(null);
@@ -264,7 +282,7 @@
         tile: makeIR(.55, .004, 11, .75, [7, 11, 17, 23, 31]),
         cold: makeIR(2.6, .028, 2.1, .3, [41, 67, 103]),
         ticks: [0, 1, 2, 3, 4].map(makeTick),
-        self: makeSelf(), clickBuf: makeClick(), hoverBuf: makeHover(),
+        self: makeSelf(), both: makeBoth(), clickBuf: makeClick(), hoverBuf: makeHover(),
         blips: [0, 1].map(m => [0, 1, 2, 3].map(d => [0, 1, 2].map(k => makeBlip(m, d, k)))),
       };
     }
@@ -286,6 +304,7 @@
     G.tone = filt(g, 'lowpass', 9000, .3); G.tone.connect(G.still);
     G.fx = gain(g, 1); G.fx.connect(G.gullet);
     G.ui = gain(g, 1); G.ui.connect(G.mix);
+    G.pulse = gain(g, 1); G.pulseLp = filt(g, 'lowpass', 300, .5); wire(G.pulse, G.pulseLp, G.fx);
     G.narr = gain(g, .46); G.narr.connect(G.ui);
     G.mara = gain(g, .42); G.mara.connect(G.ui);
     G.tick = gain(g, 0); G.tickStill = gain(g, 1); wire(G.tick, G.tickStill, G.mix);
@@ -322,6 +341,7 @@
     to(bed.out.gain, D(BED), 1.2);                                // the building fades up, it does not switch on
     loop(g, tickWait, tickFire, .2);
     if (room) enter(room);
+    if (sunk) sink(.3);
   }
 
   /* ---- decay ---- */
@@ -677,6 +697,7 @@
       });
     },
     /* wet cloth */
+    heart1() { beat(.16); }, heart2() { beat(.5); }, heart3() { beat(.85); },
     scrub() {
       const t = ctx.currentTime + .005, v = group(G.g), f = filt(v, 'bandpass', rnd(900, 1500), 1.1), a = gain(v, 0);
       wire(noise(v, 1, t), f, a, G.fx); f.frequency.linearRampToValueAtTime(rnd(600, 1900), t + .17);
@@ -684,6 +705,26 @@
     },
   };
 
+  /* two knocks, heard from inside it. The third voice is what a phone speaker has to work with */
+  function beat(k) {
+    const t = ctx.currentTime + .01;
+    for (const [d, q] of [[.06, 1], [.34, .62]]) {
+      thud(G.g, G.pulse, t + d, k * q, 62, .30, .7); thud(G.g, G.pulse, t + d + .012, k * q * .55, 128, .17, .9);
+    }
+  }
+  /* 1: only the heart. 2: a drone under it, and the kitchen backing off. 3: hardly any kitchen */
+  let sunk = 0;
+  function sink(tau) {
+    if (sunk > 1 && !G.deep) {
+      const v = G.deep = group(G.g); v.out = gain(v, 0); const lp = filt(v, 'lowpass', 210, .7), up = filt(v, 'lowpass', 430, .6);
+      [['triangle', 41.2, .55], ['triangle', 42.6, .55], ['sine', 61.9, .3]].forEach(([w, f, q]) => wire(osc(v, w, f), gain(v, q), lp));
+      [['sawtooth', 164.8, .10], ['sawtooth', 170.2, .10], ['triangle', 247, .07]].forEach(([w, f, q]) => wire(osc(v, w, f), gain(v, q), up));
+      const wet = gain(v, 1); lp.connect(wet); up.connect(wet); lfo(v, .19, .3, wet.gain); lfo(v, .47, .14, wet.gain); wire(wet, v.out, G.still);
+    }
+    if (G.deep) to(G.deep.out.gain, [0, 0, .066, .10][sunk], tau);
+    if (G.layer) to(G.layer.out.gain, LEVEL[room] * [1, .85, .42, .1][sunk], tau);
+    if (!sunk && G.deep) { const v = G.deep; G.deep = null; until(v, ctx.currentTime + tau * 6 + .05); }
+  }
   /* Three notes that nearly make a tune. Each pass is flatter, slower and further away; then only the tick. */
   function motif() {
     const M = G.motif = group(G.g), bus = gain(M, 1), lp = filt(M, 'lowpass', 1300, .4);
@@ -747,9 +788,10 @@
       const c = char ? String(char) : 'e';
       if (/[\s'"`]/.test(c[0])) return;
       const now = ctx.currentTime, quiet = now - G.lastBlip;
-      if (quiet < .018 || G.g.kids.size > 24) return;             // text being skipped, not typed
+      if (quiet < (speaker === 'BOTH' ? .115 : .018) || G.g.kids.size > 24) return;             // text being skipped, not typed
       if (!G.ended && quiet > .9 && movedOn(4)) release();
       G.lastBlip = now;
+      if (speaker === 'BOTH') { play(G.g, G.both, G.narr, now, rnd(.95, 1.03)); return; }
       if (chance(D([0, .02, .06, .13]))) return;
       if (speaker === 'SELF') { play(G.g, G.self, G.narr, now, 1); return; }
       const mara = speaker === 'MARA' ? 1 : 0, code = c.toLowerCase().charCodeAt(0);
@@ -789,6 +831,12 @@
     /* 0..1: what part of the room the camera is on */
     look(x) { ear = clampTo(+x || 0, 0, 1); if (G && G.layer) aim(G.layer, .12); },
     setWear(n) { n = Math.max(0, n | 0); const same = n === wear; wear = n; if (G && !same) applyDecay(1.4); },
+    /* n 0..3: how far in. cut: everything belonging to it stops on the spot */
+    spiral(n, cut) {
+      n = Math.max(0, Math.min(3, n | 0)); if (n === sunk && !cut) return; sunk = n; if (!G) return;
+      if (cut) { G.pulse.disconnect(); G.pulse = gain(G.g, 1); wire(G.pulse, G.pulseLp); calm(.9, .4); }
+      sink(cut ? .008 : n ? 1.1 : .25);
+    },
     ending() {
       if (!G || G.ended) return;
       G.ended = true;

@@ -11,7 +11,7 @@
   const O = BW.STORY, E = BW.EXPANSION, SCENES = {};
   for (const id in O.scenes) SCENES[id] = Object.assign({}, O.scenes[id], E.splices[id], E.stage[id]);
   for (const id in E.scenes) SCENES[id] = E.scenes[id];
-  const ENDINGS = ['A', 'B', 'C', 'D', 'E', 'F'], NAMES = {};
+  const ENDINGS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'], NAMES = {};
   for (const n of Object.values(SCENES)) if (n.ending) NAMES[n.ending[7]] = n.ending.slice(10);
   const CHOICES = Object.values(SCENES).flatMap(n => n.choices || []);
   const NOTES = [...new Set(CHOICES.map(c => c.note).filter(Boolean))];
@@ -20,9 +20,9 @@
   /* ------------------------------------------------------------------ save */
   const KEY = 'badwinter.v1';
   const disk = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
-  /* THE SAME ROOM took the letter D; what used to be D and E are now E and F */
-  const letters = r => { const l = Array.isArray(r.endings) ? r.endings : []; return r.v === 2 ? l : l.map(x => ({ D: 'E', E: 'F' })[x] || x); };
-  disk.endings = letters(disk); disk.v = 2;
+  /* letters have moved twice: THE SAME ROOM took D, then UNIGNORABLE took E. NINETY SECONDS was D, then E, now G */
+  const letters = r => { const l = Array.isArray(r.endings) ? r.endings : [], to = r.v >= 3 ? {} : r.v === 2 ? { E: 'G' } : { D: 'G', E: 'F' }; return l.map(x => to[x] || x); };
+  disk.endings = letters(disk); disk.v = 3;
   disk.read = disk.read && typeof disk.read === 'object' ? disk.read : {};     // lines already seen, for the fast restart
   /* how many winters. Counted when an ending has been seen and a new one is started */
   disk.playthroughs = Math.max(0, disk.playthroughs | 0); if (disk.finished === undefined) disk.finished = disk.endings.length > 0;
@@ -68,7 +68,7 @@
     async flush() {
       if (!this.doc || !this.dirty || this.busy) return;
       this.busy = true; this.dirty = false;
-      try { await this.doc.set({ v: 2, playthroughs: disk.playthroughs, finished: !!disk.finished, read: Object.keys(disk.read).join(' '), at: disk.at || 0, endings: disk.endings.slice(), save: disk.save ? JSON.stringify(disk.save) : '' }); this.fails = 0; }
+      try { await this.doc.set({ v: 3, playthroughs: disk.playthroughs, finished: !!disk.finished, read: Object.keys(disk.read).join(' '), at: disk.at || 0, endings: disk.endings.slice(), save: disk.save ? JSON.stringify(disk.save) : '' }); this.fails = 0; }
       catch (e) { this.dirty = true; this.fails = (this.fails || 0) + 1; }
       this.busy = false; if (this.dirty && this.fails < 4) this.push();
     }
@@ -292,10 +292,11 @@
   function drawBox(t) {
     const d = S.decay, { w, h } = box; let { x, y } = box;
     const [sx, sy] = shakeAt(t, .5); x += sx; y += sy;
-    const b = boxSkin(w, h, d);
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) pset(x + i, y + j, b[j * w + i]);
+    if (S.node.spiral && bare()) { fragments(t, sx, sy); return; }
+    if (S.node.spiral) BW.spiral.box(w, h, clamp((S.sp - 1) / 2), t, disk.calm, (i, j, c) => pset(x + i, y + j, c));
+    else { const b = boxSkin(w, h, d); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) pset(x + i, y + j, b[j * w + i]); }
     /* speaker tag */
-    const who = S.node.speaker, tw = F.width(who) + 9, tx = x + 9, ty = y - 7, m = who === 'MARA';
+    const who = S.node.tag ? 'MARA / ME' : S.node.speaker, tw = F.width(who) + 9, tx = x + 9, ty = y - 7, m = who === 'MARA';
     fill(tx, ty, tw, 13, m ? BONE : BLACK); frame(tx, ty, tw, 13, BONE);
     if (d > 1) for (let i = 0; i < tw; i++) if (hash(i, d, 9) > (d === 3 ? .7 : .85)) pset(tx + i, ty + 12, m ? VIOLET : BLACK);
     text(who, tx + 5, ty + 3, m ? BLACK : BONE);
@@ -318,6 +319,13 @@
     }
     if (S.done && !S.node.explore) S.items.forEach((it, i) => button(it, i === S.sel, t, sx, sy));
     if (S.done && (!S.node.choices || S.node.explore) && ((t - S.doneAt) / 450 | 0) % 2 === 0) for (let i = 0; i < 4; i++) fill(x + w - 16 + i, y + h - 10 + i, 7 - i * 2, 1, BONE);
+  }
+  /* a line with nothing round it. The name over it doesn't stay the same person */
+  function fragments(t, sx, sy) {
+    const s = S.text.slice(0, S.shown), [x, y, w] = wordsAt(), put = (q, X, Y) => { for (const [a, b] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, 1], [-1, 1], [1, -1]]) text(q, X + a, Y + b, BLACK); text(q, X, Y, BONE); };
+    if (S.node.tag === 'both') { const q = t / 390 | 0, r = hash(q, 77), who = disk.calm ? 'MARA / ME' : r < .42 ? 'MARA' : r < .84 ? 'ME' : 'MARA / ME'; put(who, ((VW - F.width(who)) >> 1) + sx, y - 6 + sy); }
+    put(s, x + sx, y + 10 + sy);
+    if (S.done && !S.node.hard && ((t - S.doneAt) / 450 | 0) % 2 === 0) for (let i = 0; i < 4; i++) fill((VW >> 1) - 3 + i, y + 26 + i, 7 - i * 2, 1, BONE);
   }
   function button(it, on, t, sx = 0, sy = 0) {
     if (it.why) { let ty = it.y + sy + 3; for (const l of it.wr) { text(l.text, it.x + sx + 2, ty, BONE); ty += 10; } return; }   // a shut door, and why
@@ -368,7 +376,7 @@
   function options(n) {
     const out = [], asks = n.choices.filter(c => c.clue);
     for (const ch of n.choices) {
-      if (!meets(ch.if) || (ch.clue && !canSay(ch)) || (ch.run || 0) > S.loop) continue;
+      if (!meets(ch.if) || (ch.clue && !canSay(ch)) || (ch.run || 0) > S.loop || (ch.have && !S.clues.includes(ch.have))) continue;
       const g = gate(ch); out.push(g.why && !open(g) ? { why: g.why.replace('{n}', ['none', 'one', 'two', 'three'][S.said.length] || S.said.length) } : { ch });
     }
     if (asks.length > 2 && !asks.some(c => S.clues.includes(c.clue))) out.unshift({ why: '(Nothing to bring up. Look around the room first.)' });
@@ -388,13 +396,14 @@
     for (let q = 0; q < 200; q++) {
       n = SCENES[id]; if (!n) throw new Error('missing scene ' + id);
       if (n.explore && looked(id) >= n.limit) { id = n.call; S.spot = null; }                              // that's all the time there was
-      else if (S.fast && !S.spot && disk.read[readKey(id)] && n.next && !n.mirror) id = follow(n.next);                  // fast restart: straight to the next choice or new line
+      else if (S.fast && !S.spot && disk.read[readKey(id)] && n.next && !n.mirror && !(n.spiral >= 3)) id = follow(n.next);                  // fast restart: straight to the next choice or new line
       else break;
     }
     n = Object.assign({}, n, worn(id));
     if (n.explore) S.spot = null;
     const was = near; const moved = S.room !== n.room || S.decay !== n.decay || S.mode !== 'play';
-    const hadMara = S.node && S.node.mara;
+    const hadMara = S.node && S.node.mara, stuck = !moved && S.node && S.node.spiral;
+    S.sp = n.spiral ? S.sp || (S.mode === 'play' && S.room ? 1 : n.spiral) : 0; S.at = t;
     S.mode = 'play'; S.id = id; S.node = n; S.vars.decay = n.decay; S.decay = n.decay; S.room = n.room;
     S.text = n.text; S.shown = 0; S.shut = !!n.explore && (n.choices.some(c => c.spot && S.seen[id + '>' + c.spot]) || (S.fast && !!disk.read[readKey(id)])); S.done = false; S.nextAt = t + (moved ? 520 : 90); S.sel = -1; S.picked = null; S.ending = null; fadeAt = 0;
     S.rub = 0; S.rung = 0; S.ringAt = 0; S.away = 0; S.held = 0; S.turnable = false;
@@ -402,7 +411,7 @@
     mara.x = c.r.maraX || 340;
     if (n.cut) { S.cutAt = t; S.cutFrame = scr.slice(); }
     if (E.marks.some(m => m[0] === id) && !(n.explore && looked(id))) S.marks[id] = copy({ vars: S.vars, seen: S.seen, clues: S.clues, said: S.said });
-    if (n.mara && (!hadMara || moved)) S.maraIn = t + (moved ? 260 : 0); else if (!n.mara) S.maraIn = 0;
+    if (n.mara && (!hadMara || moved)) S.maraIn = stuck ? 1 : t + (moved ? 260 : 0); else if (!n.mara) S.maraIn = 0;
     if (n.mirror) { wipe = null; placeAt = -1e9; if (n.cut) S.nextAt = t + 1350; }
     else if (moved) { wipe = { at: t }; placeAt = t; audio('setRoom', n.room); audio('setDecay', n.decay); }
     fx = { name: n.fx || 'none', at: t + (moved && n.fx === 'flicker' ? 380 : 0) };
@@ -412,8 +421,9 @@
     else if (fx.name !== 'none' && fx.name !== 'fade_out' && fx.name !== 'dip') audio('fx', fx.name);
     if (n.hold) S.nextAt += n.hold;
     if (n.mirror) audio('mirror', true);
+    audio('spiral', n.spiral ? Math.floor(n.spiral) : 0);
     if (n.mara) mara.expr = n.mara;
-    live.textContent = (n.speaker === 'MARA' ? 'Mara: ' : '') + n.text;
+    live.textContent = (n.speaker === 'MARA' && !n.tag ? 'Mara: ' : '') + n.text;
     disk.save = record(id); persist();
     layout();
     if (near !== was && !n.mirror) { wipe = { at: t }; S.nextAt = Math.max(S.nextAt, t + 420); if (near) { cam = aim.x = (480 - VW) / 2; pan = aim.y = 0; } }      // stepping in or out: cover the change of distance
@@ -437,7 +447,7 @@
     S.loop = ok && save.loop !== undefined ? save.loop : ok ? 0 : disk.playthroughs; audio('setWear', S.loop);
     S.room = null; S.ear = -1; go(ok ? save.id : START);
   }
-  function complete(t) { S.shown = S.text.length; S.done = true; S.doneAt = t; disk.read[readKey(S.id)] = 1; if (S.node.ending) { fadeAt = t + 300; if (S.node.fx === 'fade_out') audio('fx', 'fade_out'); } mirror(); }
+  function complete(t) { S.shown = S.text.length; S.done = true; S.doneAt = t; disk.read[readKey(S.id)] = 1; if (S.node.ending && !S.node.hard) { fadeAt = t + 300; if (S.node.fx === 'fade_out') audio('fx', 'fade_out'); } mirror(); }
   function advance() {
     const t = now(); if (S.mode !== 'play' || S.picked || dark(t)) return;
     if (!S.done) { land(); complete(t); return; }              // first tap: the whole line. Second tap: the next one
@@ -483,10 +493,10 @@
   function card() {
     const [a, b] = S.node.ending.split(/:\s*/); S.ending = { tag: a, name: b, letter: a.slice(-1) };
     disk.finished = true; if (!disk.endings.includes(S.ending.letter)) disk.endings.push(S.ending.letter);
-    delete disk.save; disk.last = copy(S.marks); persist(); S.mode = 'card'; S.cardAt = now(); S.sel = 0; audio('ending');
+    delete disk.save; disk.last = copy(S.marks); persist(); S.mode = 'card'; S.cardAt = S.node.hard ? -1e9 : now(); S.sel = 0; if (S.node.hard) audio('spiral', 0, true); S.sp = 0; audio('ending');
     live.textContent = `${S.node.ending}. Endings seen: ${disk.endings.length} of ${ENDINGS.length}. Clues found: ${S.clues.length} of ${findable()}. ${ENDINGS.map(l => disk.endings.includes(l) ? NAMES[l] : 'Locked: ' + E.hints[l]).join('. ')}`; menu(); mirror();
   }
-  function title() { clearTimeout(going); S.mode = 'title'; S.node = null; S.spot = null; S.shut = false; S.loop = 0; S.titleAt = now(); S.sel = 0; S.sure = false; S.decay = 0; menu(); mirror(); }
+  function title() { clearTimeout(going); S.mode = 'title'; S.sp = 0; audio('spiral', 0); S.node = null; S.spot = null; S.shut = false; S.loop = 0; S.titleAt = now(); S.sel = 0; S.sure = false; S.decay = 0; menu(); mirror(); }
   const findable = () => NOTES.length - (S.loop ? 0 : E.late.length);
   const jumps = () => E.marks.filter(([id]) => (disk.last || {})[id]);
   const carried = id => { const n = (disk.last[id].said || []).length; return n ? `You'd brought up ${['', 'one thing', 'two things', 'three things', 'four things'][n] || n + ' things'}.` : "You hadn't said anything."; };
@@ -527,8 +537,8 @@
     while (!S.done && t >= S.nextAt) {
       const i = S.shown, ch = S.text[i], nx = S.text[i + 1], d = S.decay;
       S.shown++;
-      if (/[A-Za-z0-9]/.test(ch)) audio('blip', S.node.mirror && S.node.speaker === 'NARRATOR' ? 'SELF' : S.node.speaker, ch);
-      let w = S.node.speaker === 'MARA' ? 30 : 27;
+      if (/[A-Za-z0-9]/.test(ch)) audio('blip', S.node.spiral >= 2 ? 'BOTH' : S.node.mirror && S.node.speaker === 'NARRATOR' ? 'SELF' : S.node.speaker, ch);
+      let w = S.node.spiral >= 3 ? 78 : S.node.speaker === 'MARA' ? 30 : 27;
       if (ch === '.' && (nx === '.' || S.text[i - 1] === '.')) w = 230;
       else if (/[.?!]/.test(ch) && nx) w = 300;
       else if (ch === ',' || ch === ':') w = 140;
@@ -583,13 +593,28 @@
       drawMara(f, Math.round(mara.x - f.w / 2) - cx, 206 - f.h + sy, disk.calm ? 1 : (t - S.maraIn) / 320, gain, 270 + lift);
     }
     if (staring()) arrows(t);
-    grime(S.decay); S.inset = null;
+    if (S.sp) {
+      const taken = BW.spiral.take(S.sp); if (taken < .7) BW.spiral.drawVeins(BW.spiral.onHer(), clamp((S.sp - 1) / .7), t, disk.calm, (x, y, c2) => pset(x - cx, y + sy, c2));
+      grime(taken > .6 ? 1 : S.decay); const m = taken > 0 ? mass() : null; if (m) BW.spiral.paint(m, scr, n.spiral >= 3 && S.sp > 2.99 ? 1 : taken, t, disk.calm, wordsAt(), clamp(Math.round(pan), 0, 99));
+    } else grime(S.decay);
+    S.inset = null;
     if (n.prop && BW.props[n.prop]) {
       const j = n.ring && t - S.ringing < 900 && !disk.calm ? ((t / 45 | 0) % 2) : 0, k = n.rubbed ? 1 : S.rub;
       inset(k > 0 ? rubbed(n.prop, k) : prop(n.prop, S.decay), n.mara, sx + j, sy, t);
     }
+    if (n.spiral && S.inset) { const [ix, iy] = S.inset; BW.spiral.drawVeins(BW.spiral.onMug(), clamp((t - S.at - 700) / 2600), t, disk.calm, (x, y, c2) => { if (x >= 0 && y >= 0 && x < 112 && y < 112) pset(ix + x, iy + y, c2); }); }
     if (n.explore) { marks(cx, t, sy); arrows(t); const i = S.items.length - 1; if (S.items[i].out) button(S.items[i], i === S.sel || ((looked(S.id) >= n.limit - 1 || S.items.every(q => q.used || q.out)) && ((t / 700 | 0) & 1)), t); }
   }
+  /* the coffee again. S.sp runs after the node's own number, so nothing on the way from the wall to them ever jumps */
+  let sunkAt = 0;
+  function sink(t) {
+    const dt = Math.min(.1, (t - sunkAt) / 1000), to = S.node.spiral; sunkAt = t; S.sp += clamp((to - S.sp) * dt * 1.1, 0, dt * .5) + (to - S.sp > .002 ? dt * .03 : 0); if (S.sp > to) S.sp = to;
+    if (S.sp > 1.75) mass(); else BW.spiral.build(...massAt(), 5);                       // a few ms a frame, long before it is needed
+    BW.spiral.pump(t, to, k => audio('fx', k >= 3 ? 'heart3' : k >= 2 ? 'heart2' : 'heart1'));
+  }
+  const massAt = () => { const c = clamp((BW.rooms.kitchen.maraX || 340) - (VW >> 1), 0, 480 - VW); return [VW, VH, (BW.rooms.kitchen.maraX || 340) - 100 - Math.round(c), 6 + lift, tall]; }, mass = () => BW.spiral.build(...massAt());
+  const bare = () => S.node.spiral >= 3 && S.sp > 2.97;                                  // no box left
+  const wordsAt = () => { if (!bare()) return null; const w = F.width(S.text); return [(VW - w) >> 1, box.y + PAD - 8, w, 19]; };
   /* dirt on the edges of the picture itself. Nobody is wiping this down either */
   let dirt = null;
   function grime(d) {
@@ -615,10 +640,12 @@
     if (t > self.blinkAt + 170) self.blinkAt = t + 2600 + Math.random() * 6000;
     if (t > self.twitchAt + 120) { self.twice = !self.twice && Math.random() < .4; self.twitchAt = t + (self.twice ? 110 : 900 + Math.random() * 4600); }
     const f = BW.narrator.frame({ breath, blink: t > self.blinkAt, twitch: t > self.twitchAt && !disk.calm ? 1 : 0, mouth: 0 });
-    const gain = gainAt(t), X = (VW - f.w) >> 1, top = tall ? Math.max(0, lift - 6) : -4, Y = top - clamp(top + 194 - box.y + 9, 0, 40);
+    const gain = gainAt(t), X = (VW - f.w) >> 1, top = tall ? Math.max(0, lift - 6) : -4, Y = top - (S.node.self ? clamp(top + 238 - box.y + 9, 0, 58) : clamp(top + 194 - box.y + 9, 0, 40));      // in the toaster you can see down to the collar
+    if (S.node.self) { const c = Math.round(clamp(200 - VW / 2, 0, 480 - VW)); if (roomIdx.length) for (let y = 0; y < VH; y++) for (let x = 0; x < VW; x++) { const v = roomIdx[clamp(y - Y, 0, 269) * 480 + 479 - x - c]; if (bayer(x, y) < .4) scr[y * VW + x] = v === BONE ? VIOLET : v; } }
     /* what the glass shows behind: tile, no colour, and the spots nobody has wiped off */
-    for (let y = 0; y < VH; y++) for (let x = 0; x < VW; x++) if ((x + 8) % 34 === 0 || (y + 6) % 26 === 0) { if (bayer(x, y) < .3 - Math.abs(x - VW / 2) / VW * .35) scr[y * VW + x] = PLUM; }
+    else for (let y = 0; y < VH; y++) for (let x = 0; x < VW; x++) if ((x + 8) % 34 === 0 || (y + 6) % 26 === 0) { if (bayer(x, y) < .3 - Math.abs(x - VW / 2) / VW * .35) scr[y * VW + x] = PLUM; }
     drawMara(f, X, Y, 1, gain, VH);
+    if (S.node.self) BW.spiral.drawVeins(BW.spiral.onMe(), clamp((t - S.at) / 3600, .15), t, disk.calm, (x, y, c) => pset(X + x, Y + y, c));
     for (let i = 0; i < 26; i++) { const x = hash(i, 71) * VW | 0, y = 20 + hash(i, 72) * 190 | 0; pset(x, y, i % 5 ? VIOLET : BONE); if (i % 4 === 0) pset(x, y + 1, VIOLET); }
     grime(3);
     if (!tall) for (const [x, d] of [[VW / 2 - 152, -1], [VW / 2 + 152, 1]]) { fill(x, 0, 2, VH, VIOLET); fill(x + d * 2, 0, 1, VH, BONE); fill(d < 0 ? 0 : x + 3, 0, d < 0 ? x - 2 : VW, VH, BLACK); }
@@ -824,12 +851,12 @@
     if (S.mode === 'title') drawTitle(t, art);
     else if (S.mode === 'card') drawCard(t); else if (S.mode === 'jump') drawJump(t);
     else {
-      if (S.node.mirror) drawSelf(t); else drawScene(t, art);
+      if (S.node.spiral) sink(t); if (S.node.mirror || S.node.self) drawSelf(t); else drawScene(t, art);
       drawPlace(t);
       if (fadeAt && t > fadeAt) dissolve(1 - (t - fadeAt) / (disk.calm ? 1200 : 3000));
       if (wipe) { const k = (t - wipe.at) / 520; dissolve(k); if (k >= 1) wipe = null; }
       if (!dark(t)) { if (!S.shut) drawBox(t); drawPulse(t); }
-      if (S.node.ending && S.done && t - S.doneAt > 7000) card();
+      if (S.node.ending && S.done && t - S.doneAt > (S.node.hard ? 1000 : 7000)) card();
     }
     if (glide && ptr && !ptr.touch && !ptr.down) hover(hudAt(ptr.x, ptr.y) ? -1 : itemAt(ptr.x, ptr.y));     // the room moved under a still mouse
     drawHud(); present(tick);

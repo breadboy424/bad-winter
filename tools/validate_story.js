@@ -27,9 +27,9 @@ for (const r in SPOTS) SPOTS[r] = SPOTS[r].split(' ');
 const EXPR = 'neutral annoyed glare away closed soft'.split(' ');
 const PROPS = 'mug stain calendar photo mail machine hairbrush bucket plant saltines notice radiator keys toaster'.split(' ');
 const FX = 'none flicker micro_shake fade_out'.split(' ');
-const KEYS = 'speaker text decay fx next choices ending room mara prop explore mirror cut limit call warn stare ring rubbed'.split(' ');
+const KEYS = 'speaker text decay fx next choices ending room mara prop explore mirror cut limit call warn stare ring rubbed spiral tag self hard'.split(' ');
 const VARS = ['denial', 'resentment'];
-const ENDINGS = ['A', 'B', 'C', 'D', 'E', 'F'];
+const ENDINGS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 const NEEDS = 'told said mute clue flag unsaid'.split(' ');
 const DAY = 1400;                  // ms anybody may be kept waiting for a line, outside the quiet before she snaps
 const BANNED = [
@@ -97,10 +97,14 @@ for (const id in scenes) {
   if (s.prop !== undefined && !PROPS.includes(s.prop)) fail(id, `prop ${s.prop}`);
   if (!FX.includes(s.fx)) fail(id, `fx ${s.fx}`);
   if (![0, 1, 2, 3].includes(s.decay)) fail(id, `decay ${s.decay}`);
-  if (!!s.ending !== (s.fx === 'fade_out')) fail(id, 'fade_out goes with endings, only');
-  if (s.ending && !/^ENDING [A-F]: [A-Z ]+$/.test(s.ending)) fail(id, `ending title ${s.ending}`);
+  if (!!s.ending !== (s.fx === 'fade_out' || !!s.hard)) fail(id, 'an ending fades out or is cut, and nothing else does');
+  if (s.spiral && (s.room !== 'kitchen' || s.decay !== 3 || !(s.spiral > 1 && s.spiral <= 3) || (s.spiral >= 2 && (s.mara !== 'neutral' || s.prop)))) fail(id, 'spiral is the kitchen, at the end, with her in it');
+  if ((s.tag || s.self || s.hard) && !s.spiral) fail(id, 'tag / self / hard belong to the spiral');
+  if (s.tag && (!['both', 'none'].includes(s.tag) || s.text.length > 24)) fail(id, 'fragments are short, and nobody owns them');
+  for (const t of targets(s)) if (s.spiral && scenes[t] && scenes[t].spiral < s.spiral) fail(id, 'the spiral only goes one way');
+  if (s.ending && !/^ENDING [A-G]: [A-Z ]+$/.test(s.ending)) fail(id, `ending title ${s.ending}`);
   if (!s.text || s.text.length > 170) fail(id, `text is ${(s.text || '').length} chars`);
-  ascii(id, s.text);
+  ascii(id, s.tag ? s.text.replace('\u2014', '') : s.text);
   const bs = branches(s);
   bs.forEach((b, i) => {
     if (b.if) fail(id, 'a branch on a total. Use something the player did');
@@ -109,9 +113,10 @@ for (const id in scenes) {
   });
   for (const t of targets(s)) if (scenes[t] && scenes[t].decay < s.decay) fail(id, `decay drops going to ${t}`);
   const ch = s.choices || [];
-  if (ch.length && !ch.some((c) => !c.run && !c.clue && !((X.gates[id] || {})[c.next] || {}).why)) fail(id, 'no unconditional choice');
+  if (ch.length && !ch.some((c) => !c.run && !c.clue && !c.have && !((X.gates[id] || {})[c.next] || {}).why)) fail(id, 'no unconditional choice');
   for (const c of ch) {
     if (c.if) fail(id, 'a choice on a total');
+    if (c.have && c.clue) fail(id, 'have is for choices nobody says a clue in');
     if (c.scrub && (s.explore || !s.prop)) fail(id, 'nothing to scrub');
     ascii(id, c.label);
     if (c.label.length > (c.spot ? 26 : 58)) fail(id, `label too long: ${c.label}`);
@@ -153,7 +158,7 @@ for (const id in scenes) {
 }
 const all = Object.values(scenes), choicesOf = (f) => all.flatMap((s) => (s.choices || []).filter(f));
 const NOTES = [...new Set(choicesOf((c) => c.note).map((c) => c.note))];
-const USED = new Set(choicesOf((c) => c.clue).map((c) => c.clue).concat(all.flatMap((s) => Array.isArray(s.next) ? s.next.map((b) => b.clue) : [])));
+const USED = new Set(choicesOf((c) => c.clue).map((c) => c.clue).concat(choicesOf((c) => c.have).map((c) => c.have), all.flatMap((s) => Array.isArray(s.next) ? s.next.map((b) => b.clue) : [])));
 const SAYABLE = new Set(choicesOf((c) => c.clue).map((c) => c.clue));
 for (const id in X.gates) for (const nx in X.gates[id]) {
   const g = X.gates[id][nx];
@@ -179,6 +184,7 @@ function moves(id, mask, k, run) {
   if (s.stare) out.push({ kind: 's', i: 0, id: s.stare, mask: 0, stare: true });
   if (s.choices) s.choices.forEach((c, i) => {
     if ((c.spot && mask & (1 << i)) || (c.run || 0) > run) return;
+    if (k && c.have && !k.notes.has(c.have)) return;
     if (k && c.clue && !(k.notes.has(c.clue) && (c.again || !k.said.has(c.clue)))) return;
     const g = (X.gates[id] || {})[c.next], open = !g || !k || passes(g.need, k), ids = [];
     if (g && g.to) { if (!k || open) ids.push(g.to); if (!k || !open) ids.push(c.next); } else if (open) ids.push(c.next);
@@ -241,7 +247,8 @@ const HINTED = {
   B: (ms, s, id, k) => last(ms, 'end_tired') || goIn(ms, id) || by(ms, (c) => c.clue === 'PILLS') || by(ms, (c) => c.note === 'PILLS') || (id === 'x2_talk_1' || id === 'x2_n_4' ? quiet(ms) : null),
   C: (ms, s, id) => last(ms, 'end_quiet') || goIn(ms, id) || by(ms, (c) => c.next === 'x4_hall' && c.label === 'Straighten it.') || (s.explore ? by(ms, (c) => !c.spot) : quiet(ms)),
   D: (ms, s, id) => last(ms, 'end_quiet') || goIn(ms, id) || by(ms, (c) => c.flag === 'TOWEL') || (id === 'x4_hall' && by(ms, (c) => c.spot === 'mirror')) || (id === 'x4_talk_1' ? quiet(ms) : null),
-  E: (ms, s, id) => last(ms, 'x4_d_1') || last(ms, 'x4_d_3') || (id === 'x4_hall' && by(ms, (c) => c.spot === 'door')) || null,
+  E: (ms, s, id) => last(ms, 'x4_f_1') || last(ms, 'x4_g_1') || last(ms, 'x4_h_1') || (id === 'x4_hall' && by(ms, (c) => c.spot === 'calendar')) || null,
+  G: (ms, s, id) => last(ms, 'x4_d_1') || last(ms, 'x4_d_3') || (id === 'x4_hall' && by(ms, (c) => c.spot === 'door')) || null,
   F: (ms, s, id) => last(ms, 'x4_e_1') || last(ms, 'x4_e_3') || quiet(ms),
 };
 const PROOF = {}, SHORT = {};

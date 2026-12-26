@@ -104,6 +104,19 @@ BW.EXPANSION = {
 - `BW.act(surface, light, decay, room)` lays the act's damp, light and wallpaper over the wall behind Mara.
 - `BW.audio.mirror(on)` swaps the room for the sub-hum; speaker `'SELF'` is the narrator's flat blip.
 
+## The coffee again (ending E)
+
+- `src/spiral.js`, nodes `x4_f_*`, `x4_g_*`, `x4_h_*`. `spiral: 1..3` on a node is where the merging should have got to. `S.sp` eases after it, so
+  nothing jumps. Up to 2: veins from the wall onto her, the narrator (`self: true`) and the mug. 2 to 3: the mass takes the picture by
+  `cov`, her right eye and mouth last. 3: no room, no portrait, no box.
+- `build()` makes the mass once per screen size, in slices of a few ms during the first pot. `paint()` only moves it: 64-entry tables for the
+  beat, the breath and the bruise bands, and a 0 to 3 pixel swell away from the middle. FLICKER OFF keeps the breath and drops the rest.
+- `tag: 'both'` flickers MARA / ME (never faster than 3 a second), `tag: 'none'` shows nobody. `hard: true` cuts to the card with no fade.
+- `have: 'DAYS'` on a choice: it isn't there at all until that clue is held.
+- `audio.spiral(0..3, cut)` sets the drone and backs the kitchen off. Speaker `'BOTH'` is the one voice. `fx('heart1'..'heart3')` is called by the
+  same pump that moves the picture, so they stay together.
+- Ending letters are stored in saves. If one is ever given to another ending, raise `v` and extend `letters()` in `engine.js`.
+
 ## Repeat winters
 
 - `localStorage` record `badwinter.v1` holds `playthroughs` (0 on a fresh device) and `finished`. An ending sets `finished`; the next new

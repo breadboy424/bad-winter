@@ -31,6 +31,7 @@
   /* a room you can search, but not all of it: after `limit` things it is over and `call` happens. `warn` shows one look before that */
   const hub = (limit, call, warn, extra) => Object.assign({ explore: true, limit, call, warn }, extra);
   const flag = (name, choice) => Object.assign(choice, { flag: name });            // remembered for later, never shown
+  const have = (clue, choice) => Object.assign(choice, { have: clue });            // not there at all until you've found the thing
   const late = (choice) => Object.assign(choice, { run: 1 });                      // not there the first winter
   const rub = (label, next) => ({ label, effects: {}, next, scrub: true });        // hold it down, or keep tapping
   const SHAKE = { fx: 'micro_shake' }, FLICKER = { fx: 'flicker' };
@@ -497,7 +498,8 @@
   m('x4_call', 'hallway', null, "I can hear you standing there.", [
     c('Go in.', 'x4_in'),
     c('"I\'m taking the trash out."', 'x4_d_1', RESENT),
-    c('"I\'m just fixing the wallpaper."', 'x4_e_1', DENY)
+    c('"I\'m just fixing the wallpaper."', 'x4_e_1', DENY),
+    have('DAYS', c('"I\'m making the coffee."', 'x4_f_1', DENY))
   ]);
   n('x4_in', 'bedroom', null, "My socks are still on the radiator. They've gone hard and there's dust on them. Neither of us has moved them.", [
     { flag: 'FUNNEL', next: 'x4_in_milk' },
@@ -538,7 +540,7 @@
   m('x4_m_4', 'bathroom', null, "Are you done in there.", 'x4_m_5', GLASS);
   n('x4_m_5', 'bathroom', null, "I say nearly. I'm not doing anything.", null, { mirror: true, fx: 'fade_out', ending: 'ENDING D: THE SAME ROOM' });
 
-  // ENDING E
+  // ENDING G
   m('x4_d_1', 'hallway', null, "What trash. I haven't eaten since Sunday.", 'x4_d_2');
   n('x4_d_2', 'hallway', null, "I've already got my coat on. I take the keys off the hook by feel.", [
     c('Hang the coat back up. Go in.', 'x4_in'),
@@ -556,7 +558,7 @@
   n('x4_d_okay', 'stairwell', null, "I say okay. I don't tell her about the keys. I hear her put her hand on the wall and start back.", 'x4_d_7');
   n('x4_d_wait', 'stairwell', null, "She says it again, louder. It takes her a long time to go back. I count it. I get to fourteen twice.", 'x4_d_7');
   n('x4_d_7', 'stairwell', null, "There's a sleeve of saltines in my coat. They're hers. I bought them Monday and I kept not mentioning it.", 'x4_d_8', P('saltines'));
-  n('x4_d_8', 'stairwell', null, "I sit on the fourth step and eat the broken ones. The light goes off. I reach up and push the button and start on the whole ones.", null, { fx: 'fade_out', ending: 'ENDING E: NINETY SECONDS' });
+  n('x4_d_8', 'stairwell', null, "I sit on the fourth step and eat the broken ones. The light goes off. I reach up and push the button and start on the whole ones.", null, { fx: 'fade_out', ending: 'ENDING G: NINETY SECONDS' });
 
   // ENDING F
   n('x4_e_1', 'hallway', null, "There's most of a roll of wallpaper behind the coats, from whoever was here before us. I mix flour and water in the clean bucket.", 'x4_e_2');
@@ -570,6 +572,32 @@
   n('x4_e_6', 'hallway', null, "I say that's the television. Denise looks at my hands. They're all flour. She says the hall looks nice. I give her back her dish.", 'x4_e_7');
   n('x4_e_7', 'kitchen', null, "I wash Mara's mug after and the handle comes off in my hand. There's one in a catalog that's nearly the same. I call the number.", 'x4_e_8', P('mug'));
   n('x4_e_8', 'hallway', null, "The catalog lady says four to six weeks. I say that's no trouble. The top corner of the wallpaper's coming away, so I hold it flat while I spell the street.", null, { fx: 'fade_out', ending: 'ENDING F: FOUR TO SIX WEEKS' });
+
+  // ENDING E. The first morning, made to happen again until it takes. `spiral`: 1 to 2 the wall gets onto them, 2 to 3 they
+  // stick to it, 3 there's one of everything. `tag`: whose line it is, once that stops being clear.
+  const SP = (spiral, extra) => Object.assign({ spiral }, extra);
+  n('x4_f_1', 'kitchen', null, "I go in the kitchen instead and get the pot out. Water, two scoops. It's a Tuesday. We're having coffee.", 'x4_f_2', SP(1.2, FLICKER));
+  m('x4_f_2', 'kitchen', 'neutral', "Are you making it or are you staring at the wall.", 'x4_f_3', SP(1.35));
+  n('x4_f_3', 'kitchen', 'neutral', "I'm making it. The veins have come off the wall and gone in under her collar. She doesn't brush them off.", 'x4_f_4', SP(1.55));
+  n('x4_f_4', 'kitchen', null, "I can see my face in the side of the toaster. They're in my collar too. I pull one and the wall moves.", 'x4_f_5', SP(1.6, { self: true }));
+  n('x4_f_5', 'kitchen', null, "I get her mug down. It's in the handle. The handle's warm and I haven't poured anything yet.", 'x4_f_6', SP(1.65, P('mug')));
+  m('x4_f_6', 'kitchen', 'neutral', "That's the cheap milk. I can taste it.", [
+    c('Leave the pot. Take her back to bed.', 'x4_in'),
+    c('Pour it out. Make it again, normal.', 'x4_g_1', DENY)
+  ], SP(1.75));
+  n('x4_g_1', 'kitchen', 'neutral', "I pour it out and start again. Water, two scoops. It's a Tuesday. I can't turn my head to see the clock.", 'x4_g_2', SP(2.15));
+  m('x4_g_2', 'kitchen', 'neutral', "You're leaning on me.", 'x4_g_3', SP(2.35));
+  n('x4_g_3', 'kitchen', 'neutral', "I'm not. My shoulder's stuck to the wall behind her. When I pull, the paper comes off with it, and some of the plaster.", 'x4_g_4', SP(2.5));
+  m('x4_g_4', 'kitchen', 'neutral', "Stop pulling. That's my arm.", 'x4_g_5', SP(2.62, SHAKE));
+  n('x4_g_5', 'kitchen', 'neutral', "There's one mug and we've both got hold of it. I can't tell which fingers to open.", [
+    c('Let go of the mug.', 'x4_g_let'),
+    c('Make it again. Normal.', 'x4_h_1', DENY)
+  ], SP(2.72));
+  n('x4_g_let', 'kitchen', 'neutral', "I let go. It stays where it is. One of us says ow.", 'x4_h_1', SP(2.85));
+  n('x4_h_1', 'kitchen', 'neutral', "It's Tuesday.", 'x4_h_2', SP(3, { tag: 'both' }));
+  m('x4_h_2', 'kitchen', 'neutral', "Still warm.", 'x4_h_3', SP(3, { tag: 'both' }));
+  n('x4_h_3', 'kitchen', 'neutral', "Same mug.", 'x4_h_4', SP(3, { tag: 'none' }));
+  m('x4_h_4', 'kitchen', 'neutral', "Don't open the\u2014", null, SP(3, { tag: 'none', hard: true, ending: 'ENDING E: UNIGNORABLE' }));
 
   // ------------------------------------------------------------------ seams and staging for the originals
   const splice = (next) => ({ next });
@@ -677,8 +705,9 @@
       B: "Count her pills. Tell her you did. Then say you're tired.",
       C: "Go in. Sit down. Keep your mouth shut.",
       D: "Take the towel off the mirror. Don't tell her. Then sit down.",
-      E: "Look at the keys. Then take the trash out.",
-      F: "Never bring anything up. Then fix the wallpaper."
+      E: "Check the hall calendar. Make the coffee. Keep making it.",
+      F: "Never bring anything up. Then fix the wallpaper.",
+      G: "Look at the keys. Then take the trash out."
     },
     scenes
   };

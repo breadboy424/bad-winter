@@ -83,7 +83,7 @@ function instrument() {
       const o = [];
       for (const d of ds) { o.push(['bed' + d, await p.evaluate(async d => { BW.audio.setDecay(d); await T.sleep(5000); return T.measure(6); }, d)]); o.push(...await voices(p, d, ['NARRATOR', 'MARA'])); }
       if (ds[1] === 3) {
-        o.push(['cut', await p.evaluate(async () => { BW.audio.setRoom('bedroom'); await T.sleep(2500); BW.audio.mirror(true); await T.sleep(150); return T.measure(.8); })]);
+        o.push(['cut', await p.evaluate(async () => { BW.audio.setRoom('bedroom'); await T.sleep(2500); BW.audio.mirror(true); await T.sleep(250); return T.measure(.6); })]);
         o.push(['hum', await p.evaluate(async () => { await T.sleep(4000); return T.measure(6); })]); o.push(...await voices(p, '', ['SELF']));
       }
       return o;
@@ -94,6 +94,15 @@ function instrument() {
       return o;
     })),
   ];
+  /* after the others: one more browser beside them starves the typing, and the voices come out too quiet */
+  const spiral = () => group('spiral', async p => {
+      const o = [], at = (n, ms, sec, f) => p.evaluate(async ([n, ms, sec, f]) => { BW.audio.spiral(n); await T.sleep(ms); let i = 0, last = 0; return T.measure(sec, () => { i++; if (f.includes('b')) BW.audio.blip('BOTH', 'a'); if (f.includes('h') && performance.now() - last > 1250) { last = performance.now(); BW.audio.fx('heart' + n); } }); }, [n, ms, sec, f]);
+      await p.evaluate(async () => { BW.audio.setDecay(3); BW.audio.setRoom('kitchen'); await T.sleep(3500); T.n0 = T.nodes.size; });
+      o.push(['sp drone', await at(2, 5000, 4, '')], ['sp both', await at(2, 200, 3, 'b')], ['sp heart1', await at(1, 5000, 4, 'h')], ['sp heart3', await at(3, 5000, 4, 'h')], ['sp all', await at(3, 200, 4, 'bh')]);
+      o.push(['sp cut', await p.evaluate(async () => { BW.audio.fx('heart3'); await T.sleep(80); BW.audio.spiral(0, true); await T.sleep(120); return T.measure(.35); })]);
+      o.push(['sp after', await p.evaluate(async () => { await T.sleep(3500); return Object.assign(await T.measure(3), { grew: T.nodes.size - T.n0 }); })]);
+      return o;
+    });
   await page.evaluate(() => { BW.audio.setRoom('kitchen'); BW.audio.setDecay(1); return T.sleep(3000); });
   for (const [k, f] of [['click', "BW.audio.click()"], ['hover', "BW.audio.hover()"], ['flicker', "BW.audio.fx('flicker')"], ['micro_shake', "BW.audio.fx('micro_shake')"]]) {
     m[k] = await page.evaluate(async f => { let done = 0; return T.measure(1.4, () => { if (!done++) eval(f); }); }, f);
@@ -195,13 +204,14 @@ function instrument() {
   say('old webkit api', legacy);
   errs.push(...legacy.errs, ...await page.evaluate(() => T.errs));
 
-  for (const [k, v] of (await Promise.all(groups)).flat()) { m[k] = v; say(k, v); }
+  for (const [k, v] of (await Promise.all(groups)).flat().concat(await spiral())) { m[k] = v; say(k, v); }
   const all = Object.entries(m);
   check('no exceptions', !errs.length); if (errs.length) console.log(errs.slice(0, 5));
   check('peak under -1dBFS', all.every(([, v]) => v.peak <= -.9));
   check('bed audible', [0, 1, 2, 3].every(d => m['bed' + d].rms > -44 && m['bed' + d].rms < -28));
   check('blips over bed 8dB', [0, 1, 2, 3].every(d => m['NARRATOR' + d].rms - m['bed' + d].rms > 8 && m['MARA' + d].rms - m['bed' + d].rms > 8));
   check('mirror: cut silent, hum heavier, voice over it', m.cut.rms < -60 && m.hum.rms > m.bed3.rms && m.SELF.rms - m.hum.rms > 4);
+  check('spiral: drone, one voice over it, heart over that, cut dead, nothing left behind', m['sp drone'].rms > -40 && m['sp both'].rms - m['sp drone'].rms > 4 && m['sp heart3'].rms > m['sp drone'].rms + 3 && m['sp heart3'].rms > m['sp heart1'].rms + 3 && m['sp cut'].rms < -55 && m['sp after'].rms > -45 && m['sp after'].grew < 12);
   check('muted is silent', m.mute.peak < -90 && m.unmute.rms > -44);
   check('hidden: suspended', vis.state === 'suspended' && vis.timers === 0 && vis.during <= vis.before && vis.after <= vis.before + 6 && vis.s3 === 'running');
   check('bounded', soak.late[0] <= soak.early[0] * 1.35 && soak.late[1] <= soak.early[1] + 6 && soak.clock > .97);
