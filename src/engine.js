@@ -27,7 +27,8 @@
   /* how many winters. Counted when an ending has been seen and a new one is started */
   disk.playthroughs = Math.max(0, disk.playthroughs | 0); if (disk.finished === undefined) disk.finished = disk.endings.length > 0;
   /* scenes get cut. A save that was standing in one goes on from the nearest thing that is still there */
-  const mend = v => { if (v && typeof v === 'object' && typeof v.id === 'string' && !Object.hasOwn(SCENES, v.id)) { const to = E.moved[v.id.slice(0, 2)]; if (to) v.id = to; v.spot = null; } return v; };
+  const mend = v => { for (const k of ['clues', 'said']) if (v && Array.isArray(v[k])) v[k] = v[k].map(c => E.renamed[c] || c); return settle(v); };
+  const settle = v => { if (v && typeof v === 'object' && typeof v.id === 'string' && !Object.hasOwn(SCENES, v.id)) { const to = E.moved[v.id.slice(0, 2)]; if (to) v.id = to; v.spot = null; } return v; };
   mend(disk.save); mend(disk.other);
   const isSave = v => !!(v && typeof v === 'object' && Object.hasOwn(SCENES, v.id) && v.vars && v.seen);
   if (!isSave(disk.save)) delete disk.save;
