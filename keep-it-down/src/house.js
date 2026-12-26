@@ -1,8 +1,8 @@
 /* KEEP IT DOWN :: house.js
-   Four rooms, 640x270 each. A room is: paint (walls and fixed things), over (whoever is there and whatever stands in front of
-   them), light, veins, spots. The hallway is not drawn by hand: it is the same ray-cast corridor the walks go through. */
+   The kitchen, the living room and the bathroom, 640x270 each (the bedrooms are in rooms.js, the hallway in hall.js). A room is: paint (walls and fixed things), over (whoever is there and whatever stands in front of
+   them), light, veins, spots. */
 (function () {
-  const KD = globalThis.KD, { T, C, hash, vnoise, fbm, clamp, lerp, smooth, Surface, Light } = KD, { P, R, B, K, V, X, M, S, F, L, D, U, W, Q } = KD.R;
+  const KD = globalThis.KD, { T, C, hash, vnoise, fbm, clamp, lerp, smooth, Surface, Light } = KD, { abs } = Math, { P, R, B, K, V, X, M, S, F, L, D, U, W, Q } = KD.R;
   const { INK, BONE, SAGE, MUST, SCAB, ART } = KD, RW = 640, RH = 270;
 
   /* -------------------------------------------------------------------- kit */
@@ -56,87 +56,11 @@
     light(l, d) { l.ambient([1.12, 1.02, .84, .66][d]); l.point(300, 20, 360, 260, .5); l.point(300, 14, 150, 60, .35); l.point(470, 196, 190, 90, .22); l.vignette(.36 + d * .1); },
   };
 
-  /* ------------------------------------------------------------- the corridor */
-  /* half-width 1, height 2.4, eye at 1.45. Kitchen opening, bathroom on the left; front door, my door, the spare room on the right */
-  const HL = 4.4, EYE = 1.45, FOC = 232;
-  const DOORS = { L: [['kitchen', .7, 1.14], ['bathroom', 1.55, 2.2]], R: [['front', .74, 1.24], ['mine', 1.62, 2.22], ['spare', 2.9, 3.6]] };
-  const papr = (z, h, d, side) => { const u = z * 13, n = Math.floor(u), f = u - n; let t = f < .5 ? .6 : .5; if (f < .06 || (f > .44 && f < .52)) t = .36; const v = (h * 7 + (n & 1) * .5) % 1; if (f > .66 && f < .84 && v > .35 && v < .6) t = .3; return t + (vnoise(z * 6, h * 7, 5 + side) - .5) * .2 - d * .02; };
-  function wallTex(side, z, h, d, o) {
-    const list = side < 0 ? DOORS.L : DOORS.R;
-    for (const [id, a, b] of list) {
-      if (z < a - .07 || z > b + .07 || h > 2.12) continue; if (z < a || z > b || h > 2.05) return [h > 2.1 || z < a - .05 || z > b + .05 ? .15 : .62, P];
-      const u = (z - a) / (b - a);
-      if (id === 'kitchen') return o.lit.kitchen ? (h > 1.42 && h < 1.92 && z > a + .1 && z < a + .34 ? [(h < 1.44 || h > 1.9 || z < a + .11 || z > a + .33 || Math.abs(z - a - .22) < .006) ? 0 : .5, P] : h > 1.18 && h < 1.4 ? [((h * 22) % 1 < .12 || (z * 22) % 1 < .12) ? .4 : .85, B] : [h < .1 ? .7 : h < .95 ? .5 : h < 1 ? .95 : clamp(.66 + (Math.floor(z * 26) & 1) * .12), P]) : [.1, P];
-      const open = o.open === id ? o.ajar : 0; if (open && u < open) return id === 'bathroom' ? [clamp(.95 - Math.abs(h - 1.5) * .25), B] : [0, P];
-      const uu = open ? (u - open) / (1 - open) : u; if (h < .04) return [0, P];
-      let t = id === 'front' ? .42 : .54, r = id === 'front' ? U : P; const px = Math.abs(uu - .5), rows = [[.22, .92], [1.08, 1.86]];
-      for (const [p, q] of rows) if (h > p && h < q && px < .36) { const e = Math.min(h - p, q - h, (.36 - px) * .6); t += e < .035 ? -.3 : e < .06 ? .22 : -.05; }
-      if (id === 'front' && h > 1.3 && h < 1.8 && px < .24) { t = h > 1.5 ? .5 : .3; r = L; if (px < .02 || Math.abs(h - 1.55) < .02) t = 0; }
-      if (Math.abs(uu - (side < 0 ? .1 : .12)) < .045 && h > .96 && h < 1.05) return [1, K]; if (Math.abs(uu - (side < 0 ? .1 : .12)) < .055 && h > .92 && h < .97) return [0, K];
-      return [t + (vnoise(u * 3, h * 22, 9) - .5) * .12, r];
-    }
-    if (h < .13) return [h > .115 ? .7 : .28, P]; if (h > .84 && h < .9) return [h > .885 ? .85 : h < .85 ? .08 : .5, P];
-    if (h < .84) { const f = (z * 4.6) % 1; return [(f < .06 ? .12 : f < .11 ? .62 : .4) + (vnoise(z * 8, h * 3, 6) - .5) * .1, P]; }
-    if (h > 2.3) return [h < 2.32 ? .1 : .6, P];
-    if (side < 0 && z > 2.62 && z < 2.74 && h > 1.42 && h < 1.6) return [z < 2.64 || h < 1.44 ? 0 : .9, B];
-    if (side > 0 && z > 1.3 && z < 1.56 && h > 1.62 && h < 1.68) return [h < 1.635 ? 0 : .8, U];
-    return [papr(z, h, d, side), P];
-  }
-  /* how wet this bit of the hall is: up from the skirting, down from the ceiling, out from each casing. One patch by the thermostat first */
-  let BR = 1;
-  function wet(hit, side, z, h, X_, d) {
-    if (hit === 3) return 0; const R = [0, .3, .5, .6][d] * BR, G = [1, .52, .5, .49][d], pt = (u, q) => clamp((fbm(u * 2.4, q * 3.7, 9) - G) * 4.2); if (hit === 2) { const e = 1 - Math.abs(X_), q = R * .6 * pt(z, 8 + side); return q > .02 ? 1 - e / q : 0; }
-    const rag = .5 + 1 * fbm(z * 9, h * 5, 5 + side); let a = 0; const add = (out, u, q, g) => { const v = R * g * pt(u, q) * rag; if (out >= 0 && v > .02) a = Math.max(a, 1 - out / v); };
-    if (h > .13) add(h - .13, z, 1 + side, .9); let n = 2 + side * 5; for (const [, a0, b0] of side < 0 ? DOORS.L : DOORS.R) { n += 3; if (z < a0 - .06 && h < 2.2) add(a0 - .06 - z, h, n, .8); if (z > b0 + .06 && h < 2.2) add(z - b0 - .06, h, n + 1, .8); }
-    if (side < 0) { const e = Math.hypot((z - 2.5) / .26, (h - 1.78) / (h < 1.78 ? .7 : .26)); a = Math.max(a, 1 - e + (fbm(z * 7, h * 5, 3) - .5) * .5); } for (const [, a0, b0] of side < 0 ? DOORS.L : DOORS.R) if (z > a0 - .06 && z < b0 + .06 && h < 2.12) return 0; return a;
-  }
-  /* camera {x, z, yaw, bob}. -> fills idx-ready Surface tone/ramp. back: walking the other way */
-  function cast(s, cam, d, o) {
-    BR = 1 + .1 * (o.br || 0); if (!s.wet) s.wet = new Uint8Array(s.w * s.h); const { w, h } = s, cy = o.cy || 112, cx = o.cx || w / 2, sn = Math.sin(cam.yaw), cs = Math.cos(cam.yaw), eye = EYE + (cam.bob || 0);
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      const a = (i - cx) / FOC, v = -(j - cy) / FOC, dx = cs * a + sn, dz = cs - sn * a; let t = 1e9, hit = 0;
-      const tx = dx > 1e-5 ? (1 - cam.x) / dx : dx < -1e-5 ? (-1 - cam.x) / dx : 1e9; if (tx < t) { t = tx; hit = dx > 0 ? 1 : -1; }
-      const ty = v > 1e-5 ? (2.4 - eye) / v : v < -1e-5 ? -eye / v : 1e9; if (ty < t) { t = ty; hit = v > 0 ? 3 : 2; }
-      const te = dz > 1e-5 ? (HL - cam.z) / dz : dz < -1e-5 ? (-1.2 - cam.z) / dz : 1e9; if (te < t) { t = te; hit = dz > 0 ? 4 : 5; }
-      const X_ = cam.x + dx * t, Y_ = eye + v * t; let Z_ = cam.z + dz * t; let q;
-      const zt = o.back ? HL - .5 - Z_ : Z_;
-      if (hit === 1 || hit === -1) q = wallTex(o.back ? -hit : hit, zt, Y_, d, o);
-      else if (hit === 2) { const e = Math.abs(X_); if (e < .56) { const b = e > .47 && e < .51, k = (Math.floor(zt * 7) + Math.floor((X_ + 5) * 7)) & 1; q = [b ? .7 : .34 + k * .1 + (vnoise(X_ * 20, zt * 20, 4) - .5) * .2, P]; } else { const f = (X_ * 6 + 30) % 1; q = [(f < .07 ? .08 : .56) + (vnoise(X_ * 30, zt * 3, 6) - .5) * .3, U]; } }
-      else if (hit === 3) { const lamp = Math.hypot(X_, (zt - 1.9) * 1.0); q = lamp < .2 ? [1, K] : lamp < .24 ? [0, K] : [.62 + (vnoise(X_ * 4, zt * 4, 3) - .5) * .16, P]; }
-      else {                                              // the end: the living room, or the kitchen if we're walking back
-        const e = Math.abs(X_); if (e > .8 || Y_ > 2.08) q = e < .86 && Y_ < 2.14 ? [.7, P] : [papr(X_ + 3, Y_, d, 0), P];
-        else if (o.back) q = [clamp(.98 - Math.abs(Y_ - 1.5) * .2 - (Y_ < .9 ? .35 : 0)), L];
-        else { const g = o.tv === undefined ? .7 : o.tv, c = Math.hypot(X_ - .4, (Y_ - 1) * .9); const tvv = X_ > .38 && Y_ > .62 && Y_ < 1.1, head = Math.hypot((X_ + .2) / .1, (Y_ - 1.16) / .13) < 1; q = Y_ < .14 ? [.3 + .3 * g, U] : tvv ? (X_ < .42 || Y_ < .66 || Y_ > 1.06 ? [0, P] : [g > .75 ? 1 : .7, K]) : head ? [.9 * g, S] : Y_ < .98 && X_ < .3 && X_ > -.7 ? [Y_ > .95 ? .1 : .34 * g + (((X_ + Y_) * 26 | 0) & 1) * .08, V] : Y_ > 1.36 && Y_ < 1.86 && X_ > -.45 && X_ < .1 ? [.3 + .2 * Math.sin(X_ * 90), P] : [clamp((.8 - c * .3) * g), P]; }
-      }
-      const dl = Math.hypot(zt - 1.9, X_), lit = (o.gain || 1) * (.52 + .82 / (1 + dl * dl * .55) + (o.lit.kitchen && !o.back && zt < 1.6 ? .22 : 0)) * (hit === 4 && !o.back && Math.abs(X_) < .8 ? 1.25 : 1) * clamp(1.15 - t * .045), far = hit === 4 && !o.back && Math.abs(X_) < .8 && Y_ < 2.08, dk = !d ? 1 : far ? [1, 1, .85, .7][d] : d === 1 ? .88 : [0, 0, .56, .46][d] + [0, 0, .34, .34][d] * smooth(2.2, 0, HL - zt) + (o.back ? .2 * smooth(1.8, 0, zt) : 0);
-      const k = j * w + i, r = q[1]; s.hard[k] = 255; s.ramp[k] = r; s.tone[k] = r === K ? q[0] * (hit === 3 && d > 1 ? .55 : 1) : q[0] * lit;
-      if (d) { if (d > 1) { if (d > 2 && r !== K && r !== B) { s.ramp[k] = V; s.tone[k] *= .94; } } const a = far || r === K ? 0 : wet(hit, o.back ? -hit : hit, zt, Y_, X_, d); s.tone[k] *= dk; if (a > .02) { const w0 = s.ramp[k], w1 = clamp((.3 + .42 * clamp(q[0])) * (1 - .8 * smooth(.55, 1, a))); KD.rot.soak(s, k, i, j, clamp(a)); if (s.ramp[k] === Q && w0 !== Q) s.tone[k] = Math.max(s.tone[k], w1 * [1, .9, .8, .8][d]); } }
-    }
-  }
-  const at = (X_, Y_, Z_) => [330 + FOC * X_ / Z_, 112 - FOC * (Y_ - EYE) / Z_];
-  const door = (sd, a, b) => { const p = at(sd, 2.05, a), q = at(sd, 2.05, b), x0 = Math.max(0, Math.min(p[0], q[0])), x1 = Math.min(RW, Math.max(p[0], q[0])), y = Math.max(16, Math.max(p[1], q[1])); return [Math.round(x0), Math.round(y), Math.round(x1 - x0), Math.round(Math.min(262, at(sd, 0, b)[1]) - y)]; };
-  const coats = (s, d) => {
-      /* coats between the front door and mine */
-      const peg = [[484, 71, 9, 96, .62, P], [494, 68, 10, 118, .8, D], [507, 64, 12, 108, .5, U]]; for (const [x, y, w, h, t, r] of peg) {
-        const out = [[x - 1, y], [x + 3, y], [x + w * .7, y + 13], [x + w * .95, y + 40], [x + w * .8, y + h * .72], [x + w * .62, y + h], [x - w * .35, y + h - 7], [x - w * .55, y + h * .66], [x - w * .8, y + 38], [x - w * .5, y + 11]];
-        s.poly(out, (a, b) => T(clamp(t - .3 * smooth(.45, .75, vnoise(a * .28, b * .02, x)) - (b - y) / 500 + (a - x > w * .5 ? .16 : 0)), r)); s.path([...out, out[0]], C(INK)); s.line(x + w * .38, y + 16, x + w * .3, y + h * .7, C(INK)); s.line(x - w * .3, y + 16, x - w * .28, y + h * .66, C(INK)); s.line(x + 1, y + 6, x + 1, y + h - 5, C(INK)); s.px(x + 1, y - 2, C(BONE)); s.px(x + 1, y - 1, C(BONE)); }
-      if (d > 1) s.tones(462, 60, 60, 130, (x, y, t) => t * [1, 1, .7, .55][d]);
-  };
-  const hallway = {
-    name: 'HALLWAY', start: 150,
-    spots: { kitchen: door(-1, .7, 1.14), bathroom: door(-1, 1.55, 2.2), front: door(1, .74, 1.24), mine: door(1, 1.62, 2.22), spare: door(1, 2.9, 3.6), living: [290, 80, 84, 104], coats: [476, 70, 34, 74], stain: [232, 60, 28, 60], dale: [4, 12, 186, 250] },
-    paint(s, d) {
-      cast(s, { x: 0, z: 0, yaw: 0 }, d, { cx: 330, lit: { kitchen: 1 }, tv: .8 });
-      coats(s, 0);
-    },
-    light(l, d) { l.ambient(1); l.mul((x, y) => 1 - .35 * smooth(60, 0, Math.min(x + 60, RW - x + 20))); },
-  };
-
   /* ------------------------------------------------------------- LIVING ROOM */
   const livingroom = {
     name: 'LIVING ROOM', start: 170,
     spots: { hall: [2, 34, 66, 176], dale: [48, 20, 182, 200], greg: [284, 28, 132, 196], couch: [250, 96, 326, 150], tv: [538, 92, 100, 100], window: [404, 24, 40, 74], photos: [240, 38, 64, 50] },
-    paint(s, d) {
+    paint(s, d, o = {}) {
       s.rect(0, 0, RW, 16, (x, y) => T(.5 - y * .012, P)); s.rect(0, 16, RW, 5, T(.34, U)); s.rect(0, 20, RW, 1, C(INK)); s.rect(0, 21, RW, 175, (x, y) => paper(x + 7, y + 4, d, 41)); s.rect(0, 140, RW, 56, (x, y) => T(.42 + (vnoise(x * .4, y * .02, 6) - .5) * .3 - (x % 32 < 2 ? .28 : 0), U)); s.rect(0, 137, RW, 4, T(.75, U)); s.rect(0, 141, RW, 1, C(INK));
       for (let y = 196; y < RH; y++) for (let x = 0; x < RW; x++) { const z = 74 / (y - 126), u = (x - 320) * z / 9, v = z * 26, k = hash(x, y, 2); s.px(x, y, T(clamp(.34 + ((Math.floor(u) + Math.floor(v)) % 3 === 0 ? .1 : 0) + (k - .5) * .22 + (vnoise(x * .02, y * .05, 8) - .5) * .2), P)); } s.rect(0, 186, RW, 10, T(.3, U)); s.rect(0, 186, RW, 1, T(.8, U)); s.rect(0, 195, RW, 1, C(INK));
       /* opening to the hall */
@@ -148,10 +72,11 @@
       /* lamp */
       s.rect(262, 130, 32, 4, T(.6, U)); s.rect(262, 134, 32, 1, C(INK)); s.rect(265, 135, 3, 60, C(INK)); s.rect(288, 135, 3, 60, C(INK)); s.rect(276, 108, 4, 22, C(MUST)); s.poly([[266, 108], [290, 108], [284, 88], [272, 88]], T(.96, L)); s.path([[266, 108], [290, 108], [284, 88], [272, 88], [266, 108]], C(INK));
       /* television on its stand, side on to us */
-      s.rect(528, 192, 112, 40, T(.5, U)); s.rect(528, 190, 112, 3, T(.8, U)); s.frame(527, 189, 114, 44, C(INK)); s.poly([[536, 104], [566, 96], [640, 96], [640, 190], [566, 190], [536, 180]], T(.34, U)); s.path([[536, 180], [536, 104], [566, 96], [640, 96]], C(INK), 2); s.line(566, 96, 566, 190, C(INK)); s.poly([[540, 112], [562, 107], [562, 176], [540, 172]], C(BONE)); s.curve([[590, 96], [572, 66], [560, 44]], C(MUST), 2); s.curve([[594, 96], [614, 64], [630, 46]], C(MUST), 2);
+      s.rect(528, 192, 112, 40, T(.5, U)); s.rect(528, 190, 112, 3, T(.8, U)); s.frame(527, 189, 114, 44, C(INK)); s.poly([[536, 104], [566, 96], [640, 96], [640, 190], [566, 190], [536, 180]], T(.34, U)); s.path([[536, 180], [536, 104], [566, 96], [640, 96]], C(INK), 2); s.line(566, 96, 566, 190, C(INK)); s.poly([[540, 112], [562, 107], [562, 176], [540, 172]], o.off ? (x, y) => T(clamp(.2 + (abs(y - 118 - (x - 540) * .5) < 5 ? .16 : 0)), B) : C(BONE)); s.curve([[590, 96], [572, 66], [560, 44]], C(MUST), 2); s.curve([[594, 96], [614, 64], [630, 46]], C(MUST), 2);
       for (let q = 0; q < 7; q++) s.rect(576, 110 + q * 9, 54, 4, C(INK));
     },
-    light(l, d) { l.ambient([.84, .78, .62, .5][d]); l.point(278, 98, 170, 130, .62); l.point(540, 140, 380, 190, .62); l.point(540, 140, 80, 70, .4); l.point(180, 120, 120, 120, .22); l.vignette(.42 + d * .09); },
+    /* o.off: the television is off and there is only the lamp */
+    light(l, d, o = {}) { l.ambient([.84, .78, .62, .5][d] * (o.off ? .74 : 1)); l.point(278, 98, 170, 130, .62); if (o.off) l.point(278, 98, 330, 200, .34); else { l.point(540, 140, 380, 190, .62); l.point(540, 140, 80, 70, .4); } l.point(180, 120, 120, 120, .22); l.vignette(.42 + d * .09); },
   };
 
   /* ---------------------------------------------------------------- BATHROOM */
@@ -162,7 +87,7 @@
       s.rect(0, 0, RW, 20, (x, y) => T(.6 - y * .014, P)); s.rect(0, 20, RW, 2, C(INK)); s.rect(0, 22, RW, 94, (x, y) => T(.6 + (vnoise(x * .05, y * .05, 71) - .5) * .16, P));
       s.rect(0, 92, RW, 112, (x, y) => { const gx = x % 15 === 0, gy = (y - 92) % 15 === 0, h = hash(x / 15 | 0, (y - 92) / 15 | 0, 5); return gx || gy ? T(d > 1 && hash(x >> 2, y >> 2, 6) > .5 ? .5 : .4, d > 1 ? W : B) : T(.8 + (h - .5) * .16 + (x % 15 === 1 || (y - 92) % 15 === 1 ? .2 : 0), B); }); s.rect(0, 89, RW, 4, T(.4, P)); s.rect(0, 93, RW, 1, C(INK));
       for (let y = 204; y < RH; y++) for (let x = 0; x < RW; x++) { const z = 74 / (y - 126), u = (x - 320) * z / 8, v = z * 28, c = (Math.floor(u) + Math.floor(v)) & 1; s.px(x, y, T(c ? .86 : .22 + (vnoise(x * .1, y * .1, 4) - .5) * .2, B)); } s.rect(0, 203, RW, 1, C(INK));
-      /* the door, and the only lock in the house */
+      /* the door, and its lock */
       slab(s, 8, 26, 102, 204, .66, P); s.rect(15, 33, 88, 197, C(INK)); slab(s, 16, 34, 86, 196, .6, P, { grain: 3 }); for (const [y, h] of [[44, 70], [148, 72]]) { s.frame(28, y, 58, h, T(.25, P)); s.frame(29, y + 1, 58, h, T(.85, P)); }
       s.rect(88, 124, 12, 18, T(.7, U)); s.frame(87, 123, 14, 20, C(INK)); s.ellipse(94, 150, 5, 5, C(MUST)); s.ellipse(93, 149, 2, 2, C(BONE)); s.rect(90, 129, 16, 4, C(BONE)); s.rect(90, 133, 16, 1, C(INK)); s.rect(103, 126, 6, 11, C(MUST)); s.rect(103, 126, 1, 11, C(INK)); for (const [x, y] of [[92, 126], [97, 139], [105, 128]]) s.px(x, y, C(INK)); for (let q = 0; q < 14; q++) s.px(100 + hash(q, 1) * 5, 118 + hash(q, 2) * 28, C(q % 3 ? INK : BONE));
       /* towels */
@@ -180,8 +105,6 @@
     light(l, d) { l.ambient([1.04, .94, .74, .58][d]); l.point(292, 28, 300, 240, .5); l.point(292, 28, 80, 50, .4); l.vignette(.5 + d * .1); },
   };
 
-  KD.rooms = { kitchen, hallway, livingroom, bathroom };
-  /* the hallway as a painted room, wet to stage d */
-  const damp = (s, d, br = 0) => { cast(s, { x: 0, z: 0, yaw: 0 }, d, { cx: 330, lit: { kitchen: 1 }, tv: .8, br }); coats(s, d); };
-  KD.hall = { damp, cast, HL, FOC, EYE };
+  KD.rooms = { kitchen, livingroom, bathroom };
+  KD.kit = { paper, text, slab, cab, lino, skirting, shade };   // rooms.js paints with the same things
 })();

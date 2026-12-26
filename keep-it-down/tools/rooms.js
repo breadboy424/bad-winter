@@ -1,15 +1,26 @@
 /* node tools/rooms.js out name ... : paint a room, let the damp in, light it, cut it to six colours, then lay the drawn people and furniture on it */
 const fs = require('fs'), png = require('./png.js'); require('./load.js'); const KD = globalThis.KD, W = 640, H = 270;
-/* name: [room, how far gone, scene, its options, how far the damp reaches]. b* : nobody in it, for behind a close-up */
-const R = { kitchen0: ['kitchen', 0, 'kitchen'], dinner1: ['kitchen', 1, 'dinner'], broke: ['kitchen', 3, 'dinner', { broke: 1 }, .62], hall0: ['hallway', 0], hall0s: ['hallway', 1], living0: ['livingroom', 0, 'living'], living1: ['livingroom', 1, 'living', { empty: 1 }], bath0: ['bathroom', 0], bk0: ['kitchen', 0], bk1: ['kitchen', 1], bk2: ['kitchen', 2], bk3: ['kitchen', 3, , , .62], bh1: ['hallway', 1], bh3: ['hallway', 3], bl0: ['livingroom', 0] };
-for (const f of 'abc') { R['hall1' + f] = ['hallway', 1, 'block']; R['hall3' + f] = ['hallway', 3]; R['bath1' + f] = ['bathroom', 2]; R['dinner2' + f] = ['kitchen', 2, 'dinner', , .8]; R['dinner3' + f] = ['kitchen', 3, 'dinner', , .7]; R['living3' + f] = ['livingroom', 3, 'living']; }
+/* name: [room, how far gone, scene, its options, how far the damp reaches]. The options go to the room's paint and light as well as to the scene.
+   b* : nobody in it and darker, for behind a close-up. a b c : three places in one breath */
+const who = (...l) => ({ who: l }), R = {
+  /* the first afternoon. _x: who is in there */
+  kitchen0: ['kitchen', 0, 'kitchen', who('diane')], kitchen0_e: ['kitchen', 0, 'kitchen', who()], kitchen0_dx: ['kitchen', 0, 'kitchen', who('diane', 'dale')], kitchen1_d: ['kitchen', 1, 'kitchen', who('diane')], kitchen1_dx: ['kitchen', 1, 'kitchen', who('diane', 'dale')],
+  living0: ['livingroom', 0, 'living', who('greg', 'dale')], living0_g: ['livingroom', 0, 'living', who('greg')], living0_goff: ['livingroom', 0, 'living', { who: ['greg'], off: 1 }], living0_e: ['livingroom', 0, 'living', who()], living0_eoff: ['livingroom', 0, 'living', { who: [], off: 1 }], living1_g: ['livingroom', 1, 'living', { who: ['greg'], asleep: 1 }], living1_gx: ['livingroom', 1, 'living', who('greg', 'dale')],
+  mine0: ['mine', 0, 'mine', who()], mine0_d: ['mine', 0, 'mine', who('diane')], mine0_off: ['mine', 0, 'mine', { who: [], off: 1 }], theirs0: ['theirs', 0, 'theirs', who()], theirs0_d: ['theirs', 0, 'theirs', who('diane')], spare0: ['spare', 0, 'spare', who()], spare0_x: ['spare', 0, 'spare', who('dale')],
+  mine0_shut: ['mine', 0, 'mine', { who: [], shut: 1 }],
+  bath0: ['bathroom', 0], bk0: ['kitchen', 0], bk1: ['kitchen', 1], bl0: ['livingroom', 0], bm0: ['mine', 0], bt0: ['theirs', 0], bs0: ['spare', 0],
+  /* dinner, and after */
+  dinner1: ['kitchen', 1, 'dinner'], broke: ['kitchen', 3, 'dinner', { broke: 1 }, .62], living1: ['livingroom', 1, 'living', { empty: 1 }], bk2: ['kitchen', 2], bk3: ['kitchen', 3, , , .62] };
+for (const f of 'abc') { R['bath1' + f] = ['bathroom', 2]; R['dinner2' + f] = ['kitchen', 2, 'dinner', , .8]; R['dinner3' + f] = ['kitchen', 3, 'dinner', , .7]; R['living3' + f] = ['livingroom', 3, 'living']; }
+/* people on their feet, for the hallway: [who, stage], 200x400, clear all round, feet on the bottom row, 200 px to the metre and a bit */
+const STAND = { st_x0: ['dale', 0], st_x1: ['dale', 1], st_d0: ['diane', 0], st_d1: ['diane', 1], st_g0: ['greg', 0], st_g1: ['greg', 1] }, SW = 200, SH = 400; for (const k in STAND) R[k] = ['stand', ...STAND[k]];
+const size = k => R[k][0] === 'stand' ? [SW, SH] : [W, H];
 R.out = ['street'];
-module.exports = R; if (require.main === module) { const [,, out, ...names] = process.argv; for (const name of names) bake(name, out); }
+module.exports = R; Object.defineProperty(R, 'size', { value: size }); if (require.main === module) { const [,, out, ...names] = process.argv; for (const name of names) bake(name, out); }
 function bake(name, out) {
-  if (name === 'out') return street(out);
-  const [id, d, scene, opt, reach = 1] = R[name], room = KD.rooms[id], s = new KD.Surface(W, H), l = new KD.Light(W, H), br = { a: -1, b: 0, c: 1 }[name.slice(-1)] || 0; room.paint(s, 0); room.light(l, 0);
-  /* the hall is damp in its own geometry, so its joins stay in perspective */
-  if (id === 'hallway') { if (d) KD.hall.damp(s, d, br); } else KD.rot.room(s, l, id, d, br, reach); if (/^b[khl]\d/.test(name)) for (let q = 0; q < l.v.length; q++) l.v[q] *= .66;
+  if (name === 'out') return street(out); if (R[name][0] === 'stand') { const d = KD.draw.stand(R[name][1], R[name][2], SW, SH); fs.writeFileSync(`${out}/${name}.idx`, d); if (process.env.PNG) fs.writeFileSync(`${out}/${name}.png`, png(KD, SW, SH, d, 1)); return; }
+  const [id, d, scene, opt, reach = 1] = R[name], room = KD.rooms[id], s = new KD.Surface(W, H), l = new KD.Light(W, H), br = { a: -1, b: 0, c: 1 }[name.slice(-1)] || 0, o = opt || {}; room.paint(s, 0, o); room.light(l, 0, o);
+  KD.rot.room(s, l, id, d, br, reach); if (/^b[klmts]\d/.test(name)) for (let q = 0; q < l.v.length; q++) l.v[q] *= .66;
   if (scene === 'dinner') s.tones(180, 206, 460, 64, (x, y, t) => t * .4); if (scene === 'kitchen') s.tones(326, 206, 292, 64, (x, y, t) => t * .4); if (scene === 'living') s.tones(0, 200, 590, 70, (x, y, t) => t * .45);
   const idx = s.resolve(l); if (scene) { const top = KD.draw.scene(scene, d, br, opt); for (let q = 0; q < idx.length; q++) if (top[q] !== 255) idx[q] = top[q]; }
   fs.writeFileSync(`${out}/${name}.idx`, idx); if (process.env.PNG) fs.writeFileSync(`${out}/${name}.png`, png(KD, W, H, idx, 1));

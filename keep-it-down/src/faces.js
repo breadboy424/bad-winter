@@ -92,10 +92,10 @@
   /* put somebody on a board: eyes at x, y. What a stage does to a head or a pair of shoulders belongs to that person, not to this.
      Optional on a person: tilt[st], up[st], head[st], body[st] = (x, y) => [x, y], fray[st] = { px, side(u, v) }, sink[st], late(I, st, e, H, BODY) after everything */
   KD.draw.put = (I, who, st, ex, o) => {
-    const p = PPL[who], e = Object.assign({}, p.ex[ex] || Object.values(p.ex)[0]), s = o.s, f = o.f || p.flip || 1; if (o.open) e.mo = 1; if (o.shut) e.op = 0; I.rough = o.small ? .5 : .8; I.small = !!o.small; I.hi = !o.small && s > 2.2;
+    const p = PPL[who], e = Object.assign({}, p.ex[ex] || Object.values(p.ex)[0]), s = o.s, f = o.f || p.flip || 1; if (o.open) e.mo = 1; if (o.shut) e.op = 0; I.rough = o.small ? .5 : .8; I.small = !!o.small; I.bare = !!o.bare; I.hi = !o.small && s > 2.2;
     const rot = ((e.tilt || 0) + (o.tilt === undefined ? p.tilt[st] : o.tilt)) * Math.PI / 180, H = () => { I.bend = p.head[st]; I.at(o.x, o.y, s, rot * f, f); }, px = -Math.sin(rot) * 40 * s * f, Bd = () => { I.bend = p.body[st]; I.at(o.x + (p.neck || 0) * s * f + px * .4, o.y - 13 * s - p.up[st] * s, s, 0, f); };
     p.draw(I, st, e, H, Bd); const sn = p.sink && p.sink[st] !== undefined ? p.sink[st] : 1; if (I.hi && sn) I.sink(8.5 * s * sn, (x, y) => { const u = (x - o.x) * f / s, v = (y - o.y) / s; return lerp(lerp(.22, 1.25, smooth(-24, 34, u)), 1.5, smooth(34, 84, v)); });
-    const fr = p.fray && p.fray[st]; if (fr) I.erode(fr.px * s * .5, (x, y) => fr.side((x - o.x) * f / s, (y - o.y) / s)); if (p.late) p.late(I, st, e, H, Bd, o); I.bend = null; I.small = false; if (o.small) I.hi = false; I.at(0, 0, 1); return I;
+    const fr = p.fray && p.fray[st]; if (fr) I.erode(fr.px * s * .5, (x, y) => fr.side((x - o.x) * f / s, (y - o.y) / s)); if (p.late) p.late(I, st, e, H, Bd, o); I.bend = null; I.small = I.bare = false; if (o.small) I.hi = false; I.at(0, 0, 1); return I;
   };
   /* one close-up: 480x270 of palette indices, clear where there is nobody */
   KD.draw.portrait = (who, st, ex, o) => { const I = KD.draw.put(new KD.Ink(o.w || 480, o.h || 270), who, st, ex, o); if (I.hi) I.halo(44); else I.outline(0); return I.d; };

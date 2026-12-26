@@ -23,28 +23,53 @@
     I.ink = false;
   }
   /* coming apart: nothing is torn, there is just less and less of it. keep(u, v, x, y) 1 whole, 0 gone. It dims before it goes */
-  function thin(I, keep) { const { w, h, d } = I, at = where(I); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (d[i] === 255) continue; const [u, v] = at(x, y), z = keep(u, v); if (z < (I.small ? .4 : .03)) { d[i] = 255; continue; } const k = z + (vnoise(u * .11, v * .07, 61) - .5) * .5 + (vnoise(u * .4, v * .22, 62) - .5) * .22; if (k >= 1) continue; const q = hash(x, y, 63) * .5 + by(I, x, y) * .5; if (q > k * 1.25) d[i] = 255; else if (hash(x, y, 64) > k * 1.1 + .05) d[i] = K; } }
+  function thin(I, keep, but) { const { w, h, d } = I, at = where(I); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (d[i] === 255 || but && but[i]) continue; const [u, v] = at(x, y), z = keep(u, v); if (z < (I.small ? .4 : .03)) { d[i] = 255; continue; } const k = z + (vnoise(u * .11, v * .07, 61) - .5) * .5 + (vnoise(u * .4, v * .22, 62) - .5) * .22; if (k >= 1) continue; const q = hash(x, y, 63) * .5 + by(I, x, y) * .5; if (q > k * 1.25) d[i] = 255; else if (hash(x, y, 64) > k * 1.1 + .05) d[i] = K; } }
 
   /* how far the outline comes in, at the cheeks and at the temples. The hair further out hangs straighter */
   const pinch = (x, y, a, b) => { const s = Math.sign(x), q = Math.abs(x); return -s * (a * bell((q - 35 + .55 * Math.max(0, y - 27)) / 17) * bell((y - 27) / (y > 27 ? 27 : 16)) + b * bell((q - 37) / 13) * bell((y + 17) / 12)) * (1 - .75 * smooth(38, 54, q)); };
+
+  /* ------------------------------------------------------------------ clothes: a jumper that is too big for her over a T-shirt. Wool, heavy, the shoulders of it
+     halfway down her arms and the sleeves over her hands. It loses its colour when she does */
+  const GM = KD.garment, WOOL = st => [[K, G, M, B], [K, G, G, M], COLD, COLD][st], TEE = st => st > 1 ? COLD : GM.LINEN, TJ = [[.62, .5], [.7, .56], [.56, .45], [.54, .42]];
+  const BAND = [[-25, 74], [-31, 82], [-22, 99], [4, 111.5], [30, 98], [40, 80], [35, 71]], BACK = [[-32, 82], [-24, 74], [4, 69], [32, 71], [41, 81]];
+  const behind = (I, st) => { /* the inside of it, behind her neck */ const c = GM.panel(I, [[-28, 80], [-20, 74], [4, 70], [30, 73], [40, 80], [30, 98], [4, 110], [-20, 98]], { C: WOOL(st), t: [.32, .3, .3, .3][st], mat: 'knit', seed: 20 }); c.sh([[-30, 74], [40, 74], [30, 92], [-20, 92]], -.08, 8); c.cut(); GM.strip(I, BACK, 9, { C: WOOL(st), t: [.38, .3, .33, .3][st], pitch: 2.6, dep: .8, cast: 0, seed: 21 }); };
+  function clothes(I, st) {
+    const all = [], X = m => (x, y, c) => [m < 0 ? 4 - x : 4 + x, y, c], C = WOOL(st);
+    { const c = GM.panel(I, [[-25, 82, 1], [-16, 94], [4, 100.6], [24, 93], [33.6, 80, 1], [36, 116, 1], [-28, 116, 1]], { C: TEE(st), t: st > 1 ? .66 : .82, mat: 'cotton', cast: 1.4, seed: 22 }); c.fold([[-23, 84], [-15, 95.8], [4, 102.4], [23, 94.8], [32, 82]], 1, 1.5, { a: 1, b: 1, hard: 0 }); c.seam([[-22, 87], [-14, 99], [4, 105.4], [22, 97.8], [31, 86]], { pucker: .1 }); c.sh([[12, 80], [50, 70], [50, 120], [12, 120]], -.12, 6); all.push(c.cut()); }
+    for (const m of [1, -1]) {
+      const x = X(m), t = TJ[st][m < 0 ? 0 : 1], top = m < 0 ? BAND[1] : BAND[5];
+      const c = GM.panel(I, [[top[0], top[1] + 2, 1], x(54, 95), x(76, 106), x(86, 146), x(88, 210, 1), [4 - m * 4, 210, 1], [4 - m * 4, 108, 1], m < 0 ? [-22, 97] : [30, 96]], { C, t, mat: 'knit', wear: st, seed: 24 + m });
+      c.limb([4, 60], [4, 210], 92, 98, .45); c.dome(...x(36, 140), 34, 34, 6); c.pull(x(80, 158), [x(24, 132), x(24, 180)], 5, 1.8 + .2 * st, 4); c.pull(x(58, 97), [x(20, 142), x(46, 152)], 3, 1.6 + .2 * st, 4.4); c.fold([x(66, 101), x(62, 122), x(68, 150)], 1.6, 5); c.pull(m < 0 ? [-20, 104] : [28, 103], [x(4, 134), x(30, 152)], 3, 1.2, 4.6); all.push(c.cut());
+      all.push(GM.hang(I, { top: x(68, 101), under: x(80, 162), out: x(101, 136), end: x(100, 220), r: 21, C, t, mat: 'knit', seed: 28 + m, st }));
+    }
+    all.push(GM.strip(I, BAND, 9.6, { C, t: TJ[st][0], pitch: 2.6, seed: 23, cast: 2.4, more: c => { c.sh([[10, 70], [60, 70], [60, 130], [14, 130]], -.1, 8); } })); return all;
+  }
+  /* she has hold of the neck of it. The sleeve comes up over the knuckles. In front of her hair, so it is drawn last */
+  function hold(I, st) {
+    const C = WOOL(st), was = I.d.slice(), t = TJ[st][0], S = [GM.hand(I, { at: [-19, 122], dir: -52, side: -1, pose: 'hold', view: 90, size: 62, C: st ? COLD : GM.SKIN, age: .3, t: st ? .04 : 0 }), GM.sleeve(I, { a: [-58, 172], b: [-18, 121], ra: 21, rb: 16, C, t, mat: 'knit', st, seed: 33, cuff: 'rib', cw: 11 })];
+    for (let i = 0; i < was.length; i++) if (was[i] !== I.d[i] || S.some(s => s && s.m[i])) I.cloth[i] = I.d[i];
+  }
+  /* wool coming apart. The loops go first, a few threads are left hanging across, and those go too. keep(u, v) 1 whole, 0 gone */
+  function ravel(I, W, keep) {
+    const { w, h, d } = I, at = where(I); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (!W[i] || d[i] === 255) continue; const [u, v] = at(x, y), k = keep(u, v) + (vnoise(u * .09, v * .07, 71) - .5) * .5; if (k >= 1) continue;
+      const sag = 2.4 * Math.sin(u * .13 + 5 * vnoise(u * .03, v * .02, 72)) + 3 * vnoise(u * .06, 3, 73), row = (v + sag - 13 * smooth(30, 96, u) ** 2) / 3.6, n = Math.floor(row), th = !I.small && row - n < .2 && k > .05 + .75 * hash(n, 5, 74) - .25, q = hash(x, y, 63) * .3 + by(I, x, y) * .7; if (q < k * 1.1) { if (q > k * .72 && d[i] === B) d[i] = G; continue; } if (th) d[i] = vnoise(u * .2, n * 3, 75) > .3 ? G : K; else d[i] = q < k * 1.1 + .16 ? K : 255; }
+  }
 
   D.people.me = {
     /* the sheet: look, eyes x, eyes y, scale, for each stage, in a 240 cell */
     sheet: ['neutral', 'neutral', 'neutral', 'wide'].map(ex => [ex, 118, 92, 1.2]),
     /* per stage: how the head leans, how far the shoulders ride up toward it (units), and how each is pulled out of shape */
-    tilt: [0, 0, 0, 0], up: [0, 0, 0, 0], sink: [1, 1.1, 1.2, .8],
+    tilt: [0, 0, 0, 0], up: [0, 0, 0, 0], sink: [0, 0, 0, 0],
     /* the cheeks go in from both sides and take the hair with them; by the end the temples have gone too and what is left leans in on the middle */
     head: [null, null, (x, y) => [x + pinch(x, y, 10, 3), y], (x, y) => { const c = push(x, y, -3, 14, 24, 26); return [x + pinch(x, y, 10.5, 7) - (x + 3) * .1 * c, y - (y - 14) * .1 * c]; }], body: [null, null, null, null],
-    lean: .8, ex: { neutral: { op: .74, br: [-.6, 0, .4], c: 1.2, gx: .1, tilt: 1 }, down: { op: .3, br: [-1.4, -.4, 1], c: 1.4, gx: -.1, gy: .9, tilt: 4 }, wide: { op: 1, br: [-3, -2.4, -.6], c: 1.6, gx: .2, pup: .72, thin: .7, tilt: -2 } },
+    lean: .8, ex: { neutral: { hand: [0, 0, 1, 0], op: .74, br: [-.6, 0, .4], c: 1.2, gx: .1, tilt: 1 }, down: { hand: [1, 1, 1, 1], op: .3, br: [-1.4, -.4, 1], c: 1.4, gx: -.1, gy: .9, tilt: 4 }, wide: { op: 1, br: [-3, -2.4, -.6], c: 1.6, gx: .2, pup: .72, thin: .7, tilt: -2 } },
     draw(I, st, e, H, BODY) {
-      const g = 0, dk = st > 1, hC = dk ? [K, K, G, G] : st ? [K, G, G, G, M] : [K, G, G, M], cC = dk ? [K, K, G, G] : st ? [K, G, G, M] : [K, G, M], px = -5;
+      const g = 0, dk = st > 1, hC = dk ? [K, K, G, G] : st ? [K, G, G, G, M] : [K, G, G, M], px = -5;
       /* from the first time on her skin is cut without the mustard in it */
       let dim = 0; if (st) I.cut = (C, o) => { if (dim && !I.mute) I.T.v = I.T.v.map(v => v - dim); return KD.Ink.prototype.cut.call(I, C === SKIN ? COLD : C, o); };
       H(); I.fill([[-34, -44], [-46, -8], [-47, 40], [-49, 96], [-45, 150], [50, 150], [57, 96], [54, 30], [52, -20], [34, -58], [-10, -62]], K);
-      BODY(); throat(I, [[-14, 40], [-15, 74], [-24, 90], [2, 106], [34, 92], [32, 66], [33, 32]], st, { shade: [[8, 44], [42, 30], [44, 98], [16, 104], [10, 80]], chin: [[-20, 40], [42, 32], [42, 56], [18, 68], [0, 63], [-18, 58]], cords: [[[22, 60], [14, 80], [2, 96]], [[-18, 92], [-6, 93], [0, 98]], [[-9, 58], [-7, 80]]], collar: [[4, 102], [18, 96], [34, 80]] });
-      const S = wear(I, [[-26, 84], [-52, 98], [-78, 114], [-96, 144], [-108, 300], [120, 300], [108, 142], [90, 112], [62, 96], [36, 84], [24, 100], [2, 110], [-16, 100]], dk ? .56 : .74, cC, () => { I.sh([[18, 90], [70, 90], [140, 130], [140, 300], [34, 300], [22, 150]], -.36, 14); I.fold([[-76, 142], [-66, 180], [-70, 300]], -.4, 9); I.fold([[-30, 122], [-20, 150], [-26, 190]], -.3, 8); I.fold([[40, 122], [28, 150], [34, 190]], -.3, 8); I.fold([[88, 142], [78, 180], [82, 300]], -.3, 9); }, { w: 2.4 }); crease(I, [[[[-76, 146], [-66, 180], [-70, 300]], [.4, 2.8, 1]], [[[88, 144], [78, 180], [82, 300]], [.4, 3, 1]], [[[-30, 124], [-20, 150], [-26, 190]], [0, 2, 0]], [[[40, 124], [28, 150], [34, 190]], [0, 2.2, 0]]], S); hatch(I, [-90, 124], [-100, 200], 10, [8, 3], K, { in: S });
-      if (st) this.nape(I, st);
-      for (const c of [[[-24, 76, 1], [-34, 88], [-38, 108], [-22, 122], [2, 128, 1], [2, 110, 1], [-14, 98]], [[36, 74, 1], [48, 88], [52, 110], [32, 124], [2, 128, 1], [2, 110, 1], [24, 98]]]) { const l = c[0][0] < 0; wear(I, c, (l ? .84 : .5) - (dk ? .2 : 0), cC, () => { I.fold([[c[2][0], c[2][1] + 4], [c[3][0], c[3][1] + 2], [2, 126]], -.34, 6); I.fold([[c[0][0], 80], [c[6][0], 98], [2, 110]], -.3, 5); }, { w: 1.9 }); I.line(l ? [[-28, 84], [-32, 104], [-20, 117], [0, 123]] : [[40, 84], [46, 106], [30, 119], [4, 124]], .9, dk ? G : K, { rough: 1 }); } for (const [x, y] of [[-8, 176], [12, 166]]) { I.line([[x, 126], [x - 1, 150], [x + 1, y]], 2.8, K); I.line([[x, 128], [x - 1, 150], [x + 1, y - 2]], 1, dk ? M : B, { rough: .3 }); }
+      BODY(); if (!I.bare) behind(I, st); const nk = throat(I, [[-14, 40], [-15, 74], [-24, 90], [2, 106], [34, 92], [32, 66], [33, 32]], st, { shade: [[8, 44], [42, 30], [44, 98], [16, 104], [10, 80]], chin: [[-20, 40], [42, 32], [42, 56], [18, 68], [0, 63], [-18, 58]], cords: [[[22, 60], [14, 80], [2, 96]], [[-18, 92], [-6, 93], [0, 98]], [[-9, 58], [-7, 80]]], collar: [[4, 102], [18, 96], [34, 80]] });
+      if (!I.bare) { if (st) this.nape(I, st, nk); const l = clothes(I, st); I.no = I.small ? 10 : 17; I.cloth = I.d.map((c, i) => l.some(S => S.m[i]) ? c : 255); }
       H(); const face = I.begin(I.shape([[-24, -52], [-31, -36], [-33.5, -20], [-31, -8], [-34.4, 4], [-33.6, 17], [-29, 30], [-21, 42], [-12, 50], [-4, 52.6], [5, 50.6], [17, 43], [27, 32], [34, 18], [37, 2], [38, -22], [31, -46], [8, -60]]), .7 - .03 * g), f = { e1: [-19.6, 0, 17.4], e2: [12.6, 0, 20.4], n: [-4.4, -7.4, 22, 5.4], m: [-16.6, 7, 34], chin: 52, hollow: 1, sock: [1, 1.15, 1.15, 1.3][st] };
       I.sh([[27, -64], [28, -34], [24, -16], [28, -3], [30, 8], [23, 18], [16, 26], [14, 36], [8, 45], [2, 60], [58, 62], [58, -64]], -.34, 5); I.sh([[35, -54], [34, -10], [36, 10], [29, 26], [16, 40], [7, 49], [8, 64], [60, 62], [60, -54]], I.small ? -.14 : -.36, 7); I.sh([[-29, -40], [-30, -16], [-21, -11], [-8, -11], [6, -13], [15, -19], [16, -34], [4, -46], [-14, -48]], .22, 9); I.sh([[-46, 6], [-27, 9], [-16, 11], [-13, 17], [-17, 27], [-28, 29], [-46, 23]], .19, 5); I.sh(el(17, 12.6, 9, 3.6, -.1), .17, 3); I.sh([[-50, -80], [-50, 40], [-33, 34], [-28.4, 2], [-26, -22], [-18, -36], [-6, -45], [8, -40], [18, -28], [24, -14], [44, -10], [44, -84]], -.34, 5); mould(I, f, st, e); if (st > 1) this.gaunt(I, st); skin(I, face, f, st);
       I.line([[-10, -2], [-10.4, 6], [-12.6, 14]], [0, 1, 1], G); if (!I.hi) { I.line([[-12.8, 15], [-14, 18.4], [-12.2, 21.4], [-9.2, 21]], [1, 1.4, 1.1], K); I.line([[-9.2, 22.6], [-6.2, 21.6]], 1.7, K); I.line([[-1.8, 22.4], [2.2, 21.2]], 2, K); I.line([[3, 14.2], [5.2, 17.4], [4, 21.2]], [.5, 1.4, 1], K); } I.line([[7, 22], [11, 28]], [.4, .9, 0], K, { in: face }); if (st === 1) { I.line([[-15, 22], [-19, 29], [-20, 34]], [.3, .8 + .4 * g, 0], K, { in: face }); hatch(I, [29, 4], [17, 36], 7 + st * 3, [-5, 3], K, { in: face }); }
@@ -55,12 +80,12 @@
       if (st === 3 && !I.small) this.hush(I, face, e); I.trace(face.p.slice(0, Math.floor(face.p.length * .7)), [1.3, 2.3, 1.6], K); if (st) this.fade(I, face, st, e);
       const L = { base: dk ? .36 : .46, clump: .7, shine: [.5, .4, .3, .24][st], at: .24, wd: .08, under: .3, low: .12 }, fl = [0, 0, 3, 4][st]; mass(I, [[px, -60], [-20, -50], [-30, -28], [-33, 0], [-33, 40], [-35, 84], [-32, 140]], [[px - 1, -65 + fl], [-32 + fl, -60 + fl], [-46 + fl, -30], [-49 + fl, 6], [-50 + fl, 46], [-54 + fl * 1.6, 90], [-52 + fl * 2, 146]], 24, hC, 2, L, st); mass(I, [[px, -60], [12, -54], [26, -36], [32, -8], [32, 30], [36, 80], [34, 136]], [[px + 1, -66 + fl], [22, -66 + fl * 1.3], [46 - fl, -44 + fl], [55 - fl * 1.5, -10], [56 - fl * 1.6, 34], [60 - fl * 2, 86], [58 - fl * 2, 142]], 34, hC, 6, { ...L, at: .2 }, st);
       I.line([[px, -65], [px + 1, -56]], 1.8, K); loose(I, [[[px, -61], [-20, -44], [-26, -18], [-30, 14]], [[px + 1, -61], [20, -44], [26, -18], [28, 12]], [[px, -61], [-23, -40], [-28, 0], [-31, 42]], [[px + 1, -61], [22, -40], [29, 4], [31, 46]], [[px + 1, -60], [8, -50], [14, -34], [12, -14]]], [5, 9, 9, 6][st], st, K, hC[2]);
-      if (st > 1) this.wet(I, st); if (st) delete I.cut;
+      if (st > 1) this.wet(I, st); if (!I.bare && e.hand && e.hand[st]) { BODY(); hold(I, st); H(); } if (st) delete I.cut;
     },
     /* where the neck goes into the collar. The first time the cold has only come down as far as her throat; after that there is just shade */
-    nape(I, st) {
-      const at = where(I), d = I.d; for (let y = 0; y < I.h; y++) for (let x = 0; x < I.w; x++) { const i = y * I.w + x, c = d[i]; if (c === 255 || c === K) continue; const [u, v] = at(x, y); if (Math.abs(u - 4) > 34 || v < 56 || v > 111) continue; const low = v - 98 + ((u - 3) / 6.4) ** 2 + (vnoise(u * .14, v * .14, 75) - .5) * 10; if (low > 22) continue; const q = by(I, x + 2, y + 5);
-        if (st === 1) { const k = smooth(-46, -4, low); if (c === B && q < k * 1.05) d[i] = M; else if (c === G && q < k * .5) d[i] = M; } if (c === B && by(I, x + 6, y + 1) < smooth(st === 1 ? -13 : -20, st === 1 ? 6 : 2, low)) d[i] = st === 1 && q < .7 ? M : G; if (by(I, x + 5, y + 7) < smooth(-7, 5, low) * .85) d[i] = K; }
+    nape(I, st, S) {
+      const at = where(I), d = I.d; for (let y = 0; y < I.h; y++) for (let x = 0; x < I.w; x++) { const i = y * I.w + x, c = d[i]; if (!S.m[i] || c === 255 || c === K) continue; const [u, v] = at(x, y); if (Math.abs(u - 4) > 34 || v < 56 || v > 111) continue; const low = v - 98 + ((u - 3) / 6.4) ** 2 + (vnoise(u * .14, v * .14, 75) - .5) * 10; if (low > 22) continue; const q = by(I, x + 2, y + 5);
+        if (st === 1) { const k = smooth(-46, -4, low); if (c === B && q < k * 1.05) d[i] = M; else if (c === G && q < k * .5) d[i] = M; } if (c === B && by(I, x + 6, y + 1) < smooth(st === 1 ? -13 : -20, st === 1 ? 6 : 2, low)) d[i] = st === 1 && q < .7 ? M : G; if (by(I, x + 5, y + 7) < smooth(-7, 9, low) * .4) d[i] = K; }
     },
     /* no more fat under the skin: the bone over the cheek stands, everything below it drops away */
     gaunt(I, st) {
@@ -93,10 +118,15 @@
         [2.2, [[-30, -8], [-31, 6], [-29, 18], [-23, 28], [-18, 32]]], [1.6, [[32, -6], [32, 8], [29, 20], [22, 30]]]];
       L.forEach(([k, p], i) => lock(I, p, k * (st > 2 ? .85 : 1), i * 5 + st));
     },
-    late(I, st, e, H) {
-      if (st < 2) return; H(); cool(I, { m: I.d.map(c => c === M ? 1 : 0), y0: 0, y1: I.h - 1 }); if (st === 2) return thin(I, (u, v) => 1.7 - 1.5 * smooth(46, 78, u) * smooth(40, 90, v) - .9 * smooth(38, 56, u) - .9 * smooth(-60, -90, u));
-      /* the side away from the lamp has gone, from the crown to the shoulder: face, hair and all. The other side is going */
-      thin(I, (u, v) => { const edge = 13 - 6 * smooth(-14, -44, v) + 5 * bell((v + 2) / 9) - 7 * bell((v - 22) / 16) + 5 * smooth(40, 60, v); return 1.75 - 1.75 * smooth(edge - 10, edge + 15, u) - 1.7 * smooth(66, 100, v + .25 * Math.max(0, -u - 20)) - 1.5 * smooth(-37, -52, u - 5 * bell((v + 10) / 22)) - .8 * smooth(-46, -66, v); });
+    late(I, st, e, H, BODY, o) {
+      const { w, h, d } = I, C = I.cloth; I.cloth = null; if (I.hi) { const s = o.s, f = o.f || 1; I.sink(8.5 * s * [1, 1.1, 1.2, .8][st], (x, y) => { const i = y * w + x, u = (x - o.x) * f / s, v = (y - o.y) / s; return C && C[i] === d[i] ? 0 : lerp(lerp(.22, 1.25, smooth(-24, 34, u)), 1.5, smooth(34, 84, v)); }); }
+      if (st < 2) return; H(); cool(I, { m: d.map(c => c === M ? 1 : 0), y0: 0, y1: h - 1 });
+      /* what is cloth stays cloth: where her hair goes, there is the jumper under it */ const W = new Uint8Array(w * h), wool = C && C.map((c, i) => c === M ? (KD.hash(i, 3, 5) < .3 ? B : G) : c); if (C) for (let i = 0; i < d.length; i++) W[i] = C[i] !== 255 && d[i] === wool[i] ? 1 : 0;
+      const hair = keep => { thin(I, keep, W); if (C) for (let i = 0; i < d.length; i++) if (!W[i] && C[i] !== 255 && d[i] === 255) { d[i] = wool[i]; W[i] = 1; } };
+      if (st === 2) { hair((u, v) => 1.7 - 1.5 * smooth(46, 78, u) * smooth(40, 90, v) - .9 * smooth(38, 56, u) - .9 * smooth(-60, -90, u)); return ravel(I, W, (u, v) => 1.5 - 1.3 * smooth(64, 112, u)); }
+      /* the side away from the lamp has gone, from the crown to the shoulder: face, hair and all, and the wool after it. The other side is going */
+      hair((u, v) => { const edge = 13 - 6 * smooth(-14, -44, v) + 5 * bell((v + 2) / 9) - 7 * bell((v - 22) / 16) + 5 * smooth(40, 60, v); return 1.75 - 1.75 * smooth(edge - 10, edge + 15, u) - (C ? 0 : 1.7) * smooth(66, 100, v + .25 * Math.max(0, -u - 20)) - 1.5 * smooth(-37, -52, u - 5 * bell((v + 10) / 22)) - .8 * smooth(-46, -66, v); });
+      ravel(I, W, (u, v) => 1.35 - 1.3 * smooth(6, 118, u + (110 - v) * .8 + 26 * (vnoise(u * .16, v * .13, 77) - .5)) - .9 * smooth(20, 36, u) * smooth(90, 76, v));
     }
   };
 })();
