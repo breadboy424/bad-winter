@@ -27,10 +27,10 @@ for (const r in SPOTS) SPOTS[r] = SPOTS[r].split(' ');
 const EXPR = 'neutral annoyed glare away closed soft'.split(' ');
 const PROPS = 'mug stain calendar photo mail machine hairbrush bucket plant saltines notice radiator keys toaster'.split(' ');
 const FX = 'none flicker micro_shake fade_out'.split(' ');
-const KEYS = 'speaker text decay fx next choices ending room mara prop explore'.split(' ');
+const KEYS = 'speaker text decay fx next choices ending room mara prop explore talk mirror cut'.split(' ');
 const VARS = ['denial', 'resentment'];
-const ENDINGS = ['A', 'B', 'C', 'D', 'E'];
-const HARD = ['D', 'E'];           // must be rare under random play
+const ENDINGS = ['A', 'B', 'C', 'D', 'E', 'F'];
+const HARD = ['E', 'F'];           // must be rare under random play
 const HARD_MAX = 0.05;
 const BANNED = [
   /\b(silen(ce|t)|darkness|void|echo\w*|shatter\w*|whisper\w*|ghost\w*|hollow\w*|abyss|haunt\w*|linger\w*|fragile|ache|aching)\b/i,
@@ -69,6 +69,17 @@ for (const id in X.scenes) {
   scenes[id] = X.scenes[id];
 }
 const newIds = Object.keys(X.scenes);
+/* worn-down lines for later runs: same limits, nothing but how it is said may change, and nobody mentions a game */
+for (const id in X.again) {
+  if (!scenes[id]) { fail(id, 'worn line for a missing node'); continue; }
+  if (X.again[id].length !== 2) fail(id, 'needs a second and a third winter');
+  for (const v of X.again[id]) {
+    for (const k in v) if (!['text', 'mara', 'hold', 'fx', 'speaker'].includes(k)) fail(id, `worn line changes ${k}`);
+    if (!v.text || v.text.length > 170 || /[^\x20-\x7e]/.test(v.text)) fail(id, 'bad worn text');
+    if (/\b(play|player|game|loop|replay|restart|ending|welcome)\b/i.test(v.text)) fail(id, `worn line gives it away: ${v.text}`);
+    if (v.hold && v.hold > 1600) fail(id, 'holds too long');
+  }
+}
 
 // ---- per node
 const branches = (s) => Array.isArray(s.next) ? s.next : s.next ? [{ next: s.next }] : [];
@@ -89,18 +100,18 @@ for (const id in scenes) {
   if (!FX.includes(s.fx)) fail(id, `fx ${s.fx}`);
   if (![0, 1, 2, 3].includes(s.decay)) fail(id, `decay ${s.decay}`);
   if (!!s.ending !== (s.fx === 'fade_out')) fail(id, 'fade_out goes with endings, only');
-  if (s.ending && !/^ENDING [A-E]: [A-Z ]+$/.test(s.ending)) fail(id, `ending title ${s.ending}`);
+  if (s.ending && !/^ENDING [A-F]: [A-Z ]+$/.test(s.ending)) fail(id, `ending title ${s.ending}`);
   if (!s.text || s.text.length > 170) fail(id, `text is ${(s.text || '').length} chars`);
   ascii(id, s.text);
   const bs = branches(s);
   bs.forEach((b, i) => {
     checkIf(id, b.if);
-    if (i < bs.length - 1 && !b.if) fail(id, 'unconditional branch before the last one');
-    if (i === bs.length - 1 && b.if) fail(id, 'last branch must be unconditional');
+    if (i < bs.length - 1 && !b.if && !b.clue) fail(id, 'unconditional branch before the last one');
+    if (i === bs.length - 1 && (b.if || b.clue)) fail(id, 'last branch must be unconditional');
   });
   for (const t of targets(s)) if (scenes[t] && scenes[t].decay < s.decay) fail(id, `decay drops going to ${t}`);
   const ch = s.choices || [];
-  if (ch.length && !ch.some((c) => !c.if)) fail(id, 'no unconditional choice');
+  if (ch.length && !ch.some((c) => !c.if && !c.clue)) fail(id, 'no unconditional choice');
   for (const c of ch) {
     checkIf(id, c.if);
     ascii(id, c.label);
@@ -110,7 +121,11 @@ for (const id in scenes) {
     for (const k in c.effects || {})
       if (!VARS.includes(k) || ![0, 1, 2].includes(c.effects[k])) fail(id, `effect ${k}=${c.effects[k]}`);
   }
+  if (ch.filter((c) => c.clue).length > 5) fail(id, 'more than 5 things to bring up will not fit a phone');
+  if (s.talk && !scenes[s.talk]) fail(id, `talk points at missing node ${s.talk}`);
   if (s.explore) {
+    // everything you can look at must leave something behind: a note, or a decision that counts
+    for (const c of ch.filter((c) => c.spot)) if (!c.note && !(scenes[c.next].choices || []).some((q) => Object.keys(q.effects || {}).length)) fail(id, `${c.spot} does nothing`);
     if (ch.filter((c) => !c.spot).length !== 1) fail(id, 'explore needs exactly one spotless choice');
     const sp = ch.filter((c) => c.spot).map((c) => c.spot);
     if (new Set(sp).size !== sp.length) fail(id, 'same spot twice');
@@ -135,23 +150,48 @@ for (const id in scenes) {
       for (const re of BANNED) if (re.test(t)) fail(id, `banned: "${t.match(re)[0]}"`);
   }
 }
+const all = Object.values(scenes), choicesOf = (f) => all.flatMap((s) => (s.choices || []).filter(f));
+const NOTES = [...new Set(choicesOf((c) => c.note).map((c) => c.note))];
+const USED = new Set(choicesOf((c) => c.clue).map((c) => c.clue).concat(all.flatMap((s) => Array.isArray(s.next) ? s.next.map((b) => b.clue) : [])));
+const SAYABLE = new Set(choicesOf((c) => c.clue).map((c) => c.clue));
+for (const n of NOTES) if (!USED.has(n)) fail(n, 'can be found but never matters');
+for (const n of USED) if (n && !NOTES.includes(n)) fail(n, 'can be brought up but never found');
+for (const e of ENDINGS) if (!X.how[e]) fail(`ENDING ${e}`, 'no line saying how to reach it');
+for (const [m] of X.marks) if (!scenes[m]) fail(m, 'jump mark on a missing node');
 if (errors.length) report();
 
 // ---- simulate every state: node x denial x resentment x spots already visited in the current hub
 const meets = (cond, v) => Object.keys(cond || {}).every((k) => v[k] >= cond[k]);
 const used = new Set();            // "id|n|index" of every branch or choice actually taken
+/* unknown clue state would let her be asked forever; past this no threshold in the story can tell the difference */
+const cap = (v, k) => k ? v : Math.min(v, 26);
+/* st.k = { notes, said } in a random run. Without it the clue state is unknown, so every clue counts as both found and not found. */
 function moves(st) {
-  const s = scenes[st.id], out = [];
+  const s = scenes[st.id], out = [], k = st.k, base = { denial: st.denial, resentment: st.resentment, mask: st.mask, k };
+  if (s.talk) {
+    const left = k && s.choices.some((c) => c.clue && k.notes.has(c.clue) && !k.said.has(c.clue));
+    if (!k) out.push(Object.assign({}, base, { i: 0, kind: 't', id: s.talk }));
+    else if (!left || k.talked.has(st.id)) return [Object.assign({}, base, { i: 0, kind: 't', id: s.talk })];
+  }
   if (s.choices) {
     s.choices.forEach((c, i) => {
       if (!meets(c.if, st) || (c.spot && st.mask & (1 << i))) return;
-      const e = c.effects || {};
-      out.push({ i, spot: c.spot, kind: 'c', id: c.next, denial: st.denial + (e.denial || 0), resentment: st.resentment + (e.resentment || 0),
+      if (k && c.clue && !(k.notes.has(c.clue) && (c.again || !k.said.has(c.clue)))) return;
+      const e = c.effects || {}, g = (X.gates[st.id] || {})[c.next], ids = [];
+      if (g && g.over && st[g.over] > st[g.over === 'denial' ? 'resentment' : 'denial']) return;
+      if (g && g.to) { if (!k) ids.push(g.to, c.next); else ids.push([...k.notes].filter((n) => SAYABLE.has(n) && !k.said.has(n)).length >= g.unsaid ? g.to : c.next); }
+      else ids.push(c.next);
+      // walking out of a room you hardly looked at is a way of not knowing
+      const skip = s.explore && !c.spot && st.mask.toString(2).replace(/0/g, '').length < 2 ? 1 : 0;
+      for (const id of ids) out.push({ i, spot: c.spot, clue: c.clue, note: c.note, kind: 'c', id, k, denial: cap(st.denial + (e.denial || 0) + skip, k), resentment: cap(st.resentment + (e.resentment || 0), k),
         mask: s.explore ? (c.spot ? st.mask | (1 << i) : 0) : st.mask });
     });
   } else {
-    const bs = branches(s), i = bs.findIndex((b) => meets(b.if, st));
-    if (i >= 0) out.push({ i, kind: 'n', id: bs[i].next, denial: st.denial, resentment: st.resentment, mask: st.mask });
+    const bs = branches(s);
+    for (let i = 0; i < bs.length; i++) {
+      const b = bs[i], hit = meets(b.if, st) && (!b.clue || !k || k.notes.has(b.clue)); if (!hit) continue;
+      out.push(Object.assign({}, base, { i, kind: 'n', id: b.next })); if (k || !b.clue) break;
+    }
   }
   return out;
 }
@@ -183,28 +223,40 @@ while (back.length) for (const p of states.get(back.pop()).prev) if (!canEnd.has
 for (const [k, x] of states) if (!canEnd.has(k)) fail(x.st.id, `no ending from state ${k}`);
 for (const e of ENDINGS) if (!endingStates[e]) fail(`ENDING ${e}`, 'unreachable');
 
-// ---- random players: any choice equally likely, each hub spot clicked with probability 0.8
+// ---- random players. any: every choice equally likely. soft: never looks, never says. blunt: finds and says everything. quiet: finds everything, says nothing
 let seed = 20;
 const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-const RUNS = 20000, tally = {}, lens = [], chars = [], rooms = new Set();
-const offered = { D: 0, E: 0 };
-for (let r = 0; r < RUNS; r++) {
-  let st = start, len = 0, ch = 0, skip = new Set(), hub = null;
-  while (true) {
-    const s = scenes[st.id];
-    len++; ch += s.text.length; rooms.add(s.room);
-    if (s.ending) { tally[s.ending[7]] = (tally[s.ending[7]] || 0) + 1; break; }
-    let ms = moves(st);
-    if (st.id === 'x4_call') { if (ms.some((x) => x.id === 'x4_d_1')) offered.D++; if (ms.some((x) => x.id === 'x4_e_1')) offered.E++; }
-    if (s.explore) {
-      if (hub !== st.id) { hub = st.id; skip = new Set(ms.filter((x) => x.spot && rnd() > 0.8).map((x) => x.i)); }
-      const left = ms.filter((x) => x.spot && !skip.has(x.i));
-      ms = left.length ? left : ms.filter((x) => !x.spot);
+const RUNS = 12000, lens = [], chars = [], rooms = new Set(), found = [], styles = {};
+const STYLE = { any: [.8, () => 1], soft: [.1, (m, e) => e.denial ? 9 : e.resentment ? .2 : 1], blunt: [1, (m, e) => m.clue ? 40 : e.resentment ? 6 : .3], quiet: [1, (m, e) => m.clue ? .02 : e.denial ? 2 : 1] };
+for (const style in STYLE) {
+  const [look, weigh] = STYLE[style], tally = styles[style] = { gate: {}, end: {} };
+  for (let r = 0; r < RUNS; r++) {
+    let st = Object.assign({ k: { notes: new Set(), said: new Set(), talked: new Set() } }, start), len = 0, ch = 0, skip = new Set(), hub = null;
+    for (;;) {
+      const s = scenes[st.id];
+      if (++len > 600) { fail(st.id, 'a run that never ends'); break; }
+      if (s.ending) { tally.end[s.ending[7]] = (tally.end[s.ending[7]] || 0) + 1; ch += s.text.length; break; }
+      let ms = moves(st);
+      if (!ms.length) { fail(st.id, 'stuck in play'); break; }
+      if (ms[0].kind === 't') { st = ms[0]; len--; continue; }
+      if (s.talk) st.k.talked.add(st.id);
+      ch += s.text.length; rooms.add(s.room);
+      if (st.id === 'x4_call' || st.id === 's4_end_3') for (const m of ms) tally.gate[m.id] = (tally.gate[m.id] || 0) + 1;
+      if (s.explore) {
+        if (hub !== st.id) { hub = st.id; skip = new Set(ms.filter((x) => x.spot && rnd() > look).map((x) => x.i)); }
+        const left = ms.filter((x) => x.spot && !skip.has(x.i));
+        ms = left.length ? left : ms.filter((x) => !x.spot);
+      }
+      const w = ms.map((m) => weigh(m, (s.choices && s.choices[m.i].effects) || {})); let q = rnd() * w.reduce((a, b) => a + b, 0), i = 0;
+      while (i < ms.length - 1 && (q -= w[i]) > 0) i++;
+      const m = ms[i]; if (m.note) m.k.notes.add(m.note); if (m.clue) m.k.said.add(m.clue);
+      st = m;
     }
-    st = ms[Math.floor(rnd() * ms.length)];
+    if (style === 'any') { lens.push(len); chars.push(ch); }
+    if (style === 'blunt') found.push(st.k.notes.size);
   }
-  lens.push(len); chars.push(ch);
 }
+const tally = styles.any.end;
 for (const e of HARD) if ((tally[e] || 0) / RUNS > HARD_MAX) fail(`ENDING ${e}`, 'too easy to hit by accident');
 
 // ---- similes and shape
@@ -234,8 +286,8 @@ function report() {
     console.log(`choices    ${newIds.filter((id) => X.scenes[id].choices && !X.scenes[id].explore).length} new choice nodes, ${newIds.filter((id) => Array.isArray(X.scenes[id].next)).length} conditional branches`);
     console.log(`playthrough ${avg(lens).toFixed(0)} nodes on average (${pct(0.05)} to ${pct(0.95)}, hubs count each return), about ${mins(38, 1.5)} min quick, ${mins(30, 5)} min slow`);
     console.log(`states     ${states.size} simulated, max denial ${max.denial}, max resentment ${max.resentment}`);
-    console.log(`endings    ${ENDINGS.map((e) => `${e} ${share(tally[e])}`).join('  ')} (random play)`);
-    console.log(`offered    D in ${share(offered.D)}, E in ${share(offered.E)} of random runs`);
+    for (const st in styles) console.log(`${(st + ' player').padEnd(13)} ${ENDINGS.map((e) => `${e} ${share(styles[st].end[e])}`).join('  ')}   | offered: ${Object.entries(styles[st].gate).map(([k, v]) => k + ' ' + share(v)).join(', ')}`);
+    console.log(`clues      ${NOTES.length} to find, ${SAYABLE.size} can be said to her, a thorough run finds up to ${Math.max(...found)}`);
     console.log(`similes    ${similes.length} (${similes.join(', ')})`);
   }
   if (errors.length) { console.log(`\nFAIL, ${errors.length} problem(s)`); errors.forEach((e) => console.log('  ' + e)); process.exit(1); }

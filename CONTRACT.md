@@ -92,3 +92,28 @@ BW.EXPANSION = {
   room. Each spot's nodes finally `next` back to the explore node. Visited spots are dimmed by the engine. Exactly one
   choice has no `spot`: the way out.
 - text <= 170 characters. labels <= 58 characters (<= 26 for spot labels). Plain ASCII, straight quotes, "..." for ellipsis.
+
+## Clues, gates and the mirror
+- A `spot` choice may carry `"note": "MUG"`: picking it grants that clue once and shows `[NOTED: MUG]`.
+- A choice with `"clue": "MUG"` appears only when that clue is held and unsaid (`"again": true` keeps it). A node with `"talk": "<id>"` forwards to `<id>` once visited or when there is nothing left to say.
+- A `next` branch may test `{ "clue": "MINT", "next": "..." }`.
+- `gates[node][next]`: `{ over, why }` shuts a choice while that counter leads; `{ to, unsaid }` diverts it when that many clues were kept quiet.
+- `marks` lists the jump points, `how` one hint per ending. `mirror: true` nodes draw `BW.narrator` instead of the room; `cut: true` holds a silent black screen first.
+- `BW.act(surface, light, decay, room)` lays the act's damp, light and wallpaper over the wall behind Mara.
+- `BW.audio.mirror(on)` swaps the room for the sub-hum; speaker `'SELF'` is the narrator's flat blip.
+
+## Repeat winters
+
+- `localStorage` record `badwinter.v1` holds `playthroughs` (0 on a fresh device) and `finished`. An ending sets `finished`; the next new
+  game adds one to `playthroughs`. Abandoned runs do not count. A run keeps its number in its save as `loop`.
+- `E.again[id] = [second winter, third and later]` in `story_expansion.js` replaces `text`, `mara`, `speaker`, `fx`, or adds `hold` (ms of
+  silence before the line). Nothing else may change, so choices, effects and clues are the same every time. Run 0 is never touched.
+  Lines never mention a game, a loop or having been here before. The validator checks all of this.
+- `BW.wear(s, room, n)` / `BW.wearProp(s, prop, n)` in `acts.js` paint what the kitchen has picked up at decay 0. `audio.setWear(n)` lowers the hum.
+
+## Looking round, sound, dirt
+
+- `spots` are in room coordinates (480x270). The engine only ever converts them with the camera, so panning cannot separate a hitbox from its object.
+- `audio.look(x)` gets the view centre, 0..1. In `audio.js`, `place(L, x, dest, near, far)` puts a source at x. Put it where the thing is drawn.
+- `audio.hush(sec)` stops everything that hums. It is called before any `micro_shake` line of Mara's and before a node with `cut`.
+- `BW.minutes` is how many things have been looked at; the kitchen clock reads 3:14 plus that. Nobody mentions it.

@@ -284,8 +284,6 @@
     s.ellipse(x, y, 10, 10, BLK); s.ellipse(x, y, 9, 9, T(.55, B)); s.ellipse(x, y, 7.5, 7.5, BLK); s.ellipse(x, y, 7, 7, T(1, B));
     const tilt = d >= 3 ? .5 : 0;
     for (let i = 0; i < 12; i++) { const a = i / 6 * Math.PI + tilt; s.px(x + Math.sin(a) * 6, y - Math.cos(a) * 6, BLK); }
-    const h = [[-1.6, .9], [2.4, .4], [1.0, 3.6], [1.0, 3.6]][d];
-    s.line(x, y, x + Math.sin(h[0] + tilt) * 5, y - Math.cos(h[0] + tilt) * 5, BLK); s.line(x, y, x + Math.sin(h[1] + tilt) * 3, y - Math.cos(h[1] + tilt) * 3, BLK); s.px(x, y, C(5));
     if (d >= 1) s.stain(x - 9, y - 9, 19, 19, BW.R.F, (i, j) => j > y + 1 && vnoise(i / 3, j / 3, 2) > .5);
     if (d >= 2) { s.line(x - 5, y - 5, x + 2, y + 1, BLK); s.line(x + 2, y + 1, x + 6, y + 2, BLK); }
   }
@@ -680,8 +678,10 @@
         for (let i = 0; i < 9; i++) { const q = fr(t * .22 + i / 9), y = 107 - q * 26, x = 171 + Math.sin(q * 7 + t * .8) * (1 + q * 3); if (hash(i, 9) > q * .9) s.px(x, y, d ? C(3) : BONE); }
       }
       s.px(311, 91, fr(t / 2) < .5 ? C(d < 3 ? 5 : 4) : BLK); s.px(312, 91, fr(t / 2) < .5 ? C(d < 3 ? 5 : 4) : BLK);
-      if (d < 3) {                                   // clock: twitching second hand, stuck from decay 2
-        const a = d === 2 ? 3.9 + (fr(t) < .12 ? .12 : 0) : Math.floor(t) * Math.PI / 30; s.line(170, 44, 170 + Math.sin(a) * 6, 44 - Math.cos(a) * 6, C(5));
+      {                                              // clock: 3:14, give or take. Goes on a minute when nobody's looking; slips back one now and then
+        const slip = fr(t / 9.7) < .035 || (d > 1 && fr(t / 4.3) < .03), min = 194 + (BW.minutes || 0) - (slip ? 1 : 0), y = d >= 3 ? 47 : 44, tilt = d >= 3 ? .5 : 0;
+        const hand = (a, r, c) => s.line(170, y, 170 + Math.sin(a + tilt) * r, y - Math.cos(a + tilt) * r, c), sec = d ? 3.9 : 5.76;
+        hand(min / 720 * 2 * Math.PI, 3.4, BLK); hand((min % 60) / 30 * Math.PI, 6, BLK); hand(sec - (slip ? .2 : fr(t) < .12 ? -.1 : 0), 6, C(5)); s.px(170, y, C(5));
       }
       // flies
       for (let i = 0; i < [0, 1, 3, 2][d]; i++) {

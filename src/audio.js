@@ -8,7 +8,7 @@
      radiator tick -----------------> tick ----+
      ending motif ------------------> fin -----+
 
-   fx('fade_out') closes `gullet`/`world`/`ui`; the tick has its own way out on purpose.
+   fx('fade_out') muffles `gullet`/`world`/`ui` down to the drone; the tick has its own way out on purpose.
    Persistent params only ever move with setTargetAtTime, which picks up from wherever the
    param is, so overlapping changes never jump. */
 (function () {
@@ -185,9 +185,9 @@
       const t = i / sr; let s = 0;
       for (const [at, a, hz] of [[0, 1, 165], [.048, .6, 122]]) {
         const u = t - at; if (u < 0) continue;
-        s += a * Math.min(1, u / .0015) * (Math.sin(TAU * hz * u) * Math.exp(-u * 55) + (Math.random() - .5) * 1.5 * Math.exp(-u * 230));
+        s += a * Math.min(1, u / .0015) * (Math.sin(TAU * hz * u) * Math.exp(-u * 55) + .9 * Math.sin(TAU * hz * 8.3 * u) * Math.exp(-u * 210) + (Math.random() - .5) * 2.6 * Math.exp(-u * 320));
       }
-      y += .22 * (s - y);
+      y += .45 * (s - y);
       d[i] = Math.round(y * 14) / 14 * Math.min(1, (n - i) / (sr * .02));
     }
     loudness(d, 1, .5);
@@ -195,7 +195,7 @@
   const makeHover = () => buffer(.022, 1, (d, n, sr) => {
     for (let i = 0; i < n; i++) {
       const t = i / sr;
-      d[i] = Math.sin(TAU * 520 * t) * Math.exp(-t * 210) * Math.min(1, t / .002) * Math.min(1, (n - i) / (sr * .004));
+      d[i] = (Math.sin(TAU * 1150 * t) + .5 * Math.sin(TAU * 2070 * t)) * Math.exp(-t * 260) * Math.min(1, t / .002) * Math.min(1, (n - i) / (sr * .004));
     }
     loudness(d, 1, .5);
   });
@@ -204,20 +204,20 @@
      handful of levels, so the crunch is baked in and a blip costs one buffer source at run time.
      kind: 0 vowel, 1 consonant, 2 punctuation. */
   function makeBlip(mara, d, kind) {
-    const hold = (mara ? [9000, 7200, 5400, 3900] : [5200, 4300, 3300, 2500])[d];
+    const hold = (mara ? [9000, 7200, 5400, 3900] : [7600, 6400, 5200, 4300])[d];
     const steps = (mara ? [11, 8, 6, 4] : [9, 7, 5, 4])[d];
-    const f0 = (mara ? 318 : 122) * [1, .93, .7][kind];
-    const dur = (mara ? .040 : .048) * (kind === 2 ? .7 : 1) + d * .005;
+    const f0 = (mara ? 318 : 186) * [1, .93, .7][kind];
+    const dur = (mara ? .040 : .030) * (kind === 2 ? .7 : 1) + d * (mara ? .005 : .002);
     const partial = [];
-    for (let h = 1; h <= (mara ? 11 : 6); h++) {
+    for (let h = 1; h <= (mara ? 11 : 9); h++) {
       const hz = f0 * h, bump = (c, w) => Math.exp(-(((hz - c) / w) ** 2));
       partial.push(mara
         ? .22 / h + bump(kind ? 1250 : 1000, 330) * .55 + bump(2350, 380) * .3 - bump(620, 120) * .08  // honk in the nose
-        : 1 / h ** 1.35);
+        : .5 / h + bump(kind ? 1080 : 820, 300) * .62);              // felt over metal: the body of a key, not a voice
     }
     return buffer(dur, 1, (out, n, sr) => {
       let ph = 0, held = 0, next = 0, y = 0;
-      const soft = 1 - Math.exp(-TAU * (mara ? 4200 : 1500) / sr);
+      const soft = 1 - Math.exp(-TAU * (mara ? 4200 : 2300) / sr);
       for (let i = 0; i < n; i++) {
         const t = i / sr, u = t / dur;
         ph += TAU * f0 * (1 - u * (.04 + d * .06)) / sr;
@@ -226,9 +226,9 @@
           const p = ph + d * .55 * Math.sin(ph * 1.414);
           let s = 0;
           for (let h = 0; h < partial.length; h++) s += partial[h] * Math.sin(p * (h + 1));
-          if (kind) s += (Math.random() * 2 - 1) * (mara ? .8 : .55) * Math.exp(-t * 260);
+          if (kind) s += (Math.random() * 2 - 1) * (mara ? .8 : 1.5) * Math.exp(-t * (mara ? 260 : 420));
           s = Math.tanh(s * (.8 + d * .75));
-          s *= Math.min(1, t / .002) * Math.exp(-u * 2.4);
+          s *= Math.min(1, t / .002) * Math.exp(-u * (mara ? 2.4 : 4.2));
           if (d === 3 && u > .42 && u < .56) s *= .1;             // the word catching
           held = Math.round(s * steps) / steps;
         }
@@ -240,6 +240,17 @@
       loudness(out, kind === 2 ? .1 : .19, .6);
     });
   }
+
+  /* The narrator, heard from outside: one pitch, three levels, nothing in it. */
+  const makeSelf = () => buffer(.052, 1, (d, n, sr) => {
+    let held = 0, next = 0, y = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / sr;
+      if (i >= next) { next += sr / 3100; held = Math.round((Math.sin(TAU * 148 * t) + .7 * Math.sin(TAU * 740 * t)) * Math.exp(-t * 26) * 1.5) / 3; }
+      y += .5 * (held - y); d[i] = y * Math.min(1, t / .002) * Math.min(1, (n - i) / (sr * .005));
+    }
+    loudness(d, .27, .8);
+  });
 
   /* ---- graph ---- */
   function build() {
@@ -253,7 +264,7 @@
         tile: makeIR(.55, .004, 11, .75, [7, 11, 17, 23, 31]),
         cold: makeIR(2.6, .028, 2.1, .3, [41, 67, 103]),
         ticks: [0, 1, 2, 3, 4].map(makeTick),
-        clickBuf: makeClick(), hoverBuf: makeHover(),
+        self: makeSelf(), clickBuf: makeClick(), hoverBuf: makeHover(),
         blips: [0, 1].map(m => [0, 1, 2, 3].map(d => [0, 1, 2].map(k => makeBlip(m, d, k)))),
       };
     }
@@ -271,16 +282,17 @@
     G.world = gain(g, 1);
     G.gullet = filt(g, 'lowpass', 16000, .3);
     wire(G.gullet, G.world, G.mix);
-    G.tone = filt(g, 'lowpass', 9000, .3); G.tone.connect(G.gullet);
+    G.still = gain(g, 1); G.still.connect(G.gullet);              // everything that hums goes through here, so it can all stop at once
+    G.tone = filt(g, 'lowpass', 9000, .3); G.tone.connect(G.still);
     G.fx = gain(g, 1); G.fx.connect(G.gullet);
     G.ui = gain(g, 1); G.ui.connect(G.mix);
-    G.narr = gain(g, .30); G.narr.connect(G.ui);
-    G.mara = gain(g, .37); G.mara.connect(G.ui);
-    G.tick = gain(g, 0); G.tick.connect(G.mix);
+    G.narr = gain(g, .46); G.narr.connect(G.ui);
+    G.mara = gain(g, .42); G.mara.connect(G.ui);
+    G.tick = gain(g, 0); G.tickStill = gain(g, 1); wire(G.tick, G.tickStill, G.mix);
     G.fin = gain(g, 1); G.fin.connect(G.mix);
 
     /* bed: two mistuned mains hums either side of the head, a low fifth, and a sour partial that decay lets in */
-    G.power = gain(g, 1); G.power.connect(G.gullet);
+    G.power = gain(g, 1); G.power.connect(G.still);
     const bed = G.bed = { out: gain(g, 0), lp: filt(g, 'lowpass', 190, .6), voices: [] };
     wire(bed.lp, bed.out, G.power);
     bed.cents = steady(g);                                        // one detune for the whole hum
@@ -288,6 +300,14 @@
       .forEach(([type, f, a, side]) => {
         const o = osc(g, type, f), v = gain(g, a), p = pan(g, 0);
         wire(o, v, p, bed.lp); bed.cents.out.connect(o.detune);
+        bed.voices.push({ o, v, p, side });
+      });
+    /* the same hum one storey up: 220-440Hz behind its own low-pass, so a phone speaker has something to move */
+    bed.upLp = filt(g, 'lowpass', 520, .5); bed.up = gain(g, .8); wire(bed.upLp, bed.up, bed.out);
+    [['sawtooth', 220, .34, -.5], ['sawtooth', 220.9, .34, .5], ['triangle', 330.4, .30, .2], ['triangle', 311.1, 0, -.7], ['sine', 440.6, .14, .1]]
+      .forEach(([type, f, a, side]) => {
+        const o = osc(g, type, f), v = gain(g, a), p = pan(g, 0);
+        wire(o, v, p, bed.upLp); bed.cents.out.connect(o.detune);
         bed.voices.push({ o, v, p, side });
       });
     bed.sway = lfo(g, .071, 4, bed.cents.level);
@@ -305,22 +325,36 @@
   }
 
   /* ---- decay ---- */
+  let wear = 0;                                                  // later winters hum a little lower
+  const CENTS = () => D([0, -90, -230, -430]) - 45 * Math.min(wear, 2);
   const BED = [.092, .102, .115, .132];
   function applyDecay(tau) {
     const b = G.bed;
     to(b.out.gain, D(BED), tau);
     to(b.lp.frequency, D([185, 170, 152, 138]), tau);
-    to(b.cents.level, D([0, -90, -230, -430]), tau);             // ~55 -> 52 -> 48 -> 43Hz
+    to(b.cents.level, CENTS(), tau);             // ~55 -> 52 -> 48 -> 43Hz
     const spread = D([4, 11, 21, 36]), wide = D([.2, .45, .7, .95]);
     b.voices.forEach(v => { to(v.o.detune, v.side * spread, tau); to(v.p.pan || v.p.gain, v.p.pan ? v.side * wide : 1, tau); });
     to(b.voices[3].v.gain, D([0, .05, .16, .30]), tau);
+    to(b.voices[8].v.gain, D([0, .10, .24, .40]), tau);          // a minor second under the fifth: it sours as she does
+    to(b.voices[7].v.gain, D([.30, .26, .18, .12]), tau);
+    to(b.upLp.frequency, D([520, 470, 430, 400]), tau);
     to(b.sway.gain, D([4, 11, 26, 52]), tau);
     to(b.swayRate, D([.071, .085, .11, .147]), tau);
     to(b.drift.gain, D([14, 20, 28, 38]), tau);
     to(b.air.gain, D([.036, .042, .05, .06]), tau);
     to(b.airLp.frequency, D([620, 500, 380, 270]), tau);
+    to(b.up.gain, D([.53, .42, .31, .20]), tau);
     to(b.breath.gain, D([.006, .011, .018, .028]), tau);
     to(G.tone.frequency, D([9000, 5600, 3600, 2300]), tau);       // rooms heard through wetter and wetter plaster
+    if (G.sub) under(tau);
+  }
+
+  /* the mirror: the same hum an octave down and nearly twice the weight, with the air let out of it */
+  function under(tau) {
+    const b = G.bed;
+    to(b.out.gain, .2, tau); to(b.lp.frequency, 120, tau); to(b.cents.level, -1150, tau);
+    to(b.up.gain, .6, tau); to(b.upLp.frequency, 330, tau); to(b.air.gain, .008, tau); to(b.sway.gain, 14, tau);
   }
 
   /* ---- radiator tick ---- */
@@ -367,37 +401,54 @@
     lfo(L, .31, level * .25, a.gain); lfo(L, 7.3, level * .12, a.gain);
   }
 
+  /* ---- where things are: a source sits at x (0..1 across the painted room) and is heard from wherever the camera is ---- */
+  let ear = .5;
+  function place(L, x, dest, near = 1.3, far = .55) {
+    const a = gain(L, 1), p = pan(L, 0); wire(a, p, dest); (L.places = L.places || []).push({ a, p, x, near, far }); return a;
+  }
+  function aim(L, tau) {
+    (L.places || []).forEach(q => { const d = clampTo(q.x - ear, -.5, .5) * 2; to(q.a.gain, q.near + (q.far - q.near) * Math.abs(d), tau); if (q.p.pan) to(q.p.pan, d * .75, tau); });
+  }
+  const clampTo = (v, a, b) => Math.max(a, Math.min(b, v));
+  /* radiator: a thin hiss that swells, and a tick of cooling iron */
+  function hiss(L, dest, level) {
+    const a = gain(L, level); wire(noise(L, 1), filt(L, 'bandpass', 2600, .7), a, dest); lfo(L, .13, level * .45, a.gain);
+    loop(L, () => rnd(1.6, 5.5), t => { play(L, G.ticks[Math.floor(rnd(0, 5))], dest, t, rnd(.9, 1.1), level * 3.2); if (chance(.3)) play(L, G.ticks[1], dest, t + rnd(.14, .3), .95, level * 2); }, 2);
+  }
+
   /* ---- rooms: each fills layer L; mains-powered things go through L.elec so a flicker takes them too ---- */
   const ROOMS = {
-    kitchen(L) {
+    kitchen(L) {                                                 // fridge hard left, tap in the middle, the hall radiator through the doorway on the right
+      const cold = place(L, .06, L.elec, 1.5, .4), tap = place(L, .46, L.out); hiss(L, place(L, .95, L.out, 1.6, .25), .046);
       const f = filt(L, 'lowpass', 330, .8), comp = gain(L, .042), sag = D([1, .98, .94, .88]);
-      wire(osc(L, 'sawtooth', 49.6 * sag), f, comp, L.elec);
+      wire(osc(L, 'sawtooth', 49.6 * sag), f, comp, cold);
       wire(osc(L, 'triangle', 99.7 * sag), f); wire(osc(L, 'triangle', 148.2 * sag), f);
       const rattle = lfo(L, 6.1, .004 + decay * .003, comp.gain);
       let on = true;                                              // starts mid-cycle, as fridges do
       loop(L, () => on ? rnd(14, 24) : rnd(8, 15), t => {
         on = !on;
         to(comp.gain, on ? .042 : 0, on ? .5 : .16, t); to(rattle.gain, on ? .004 + decay * .003 : 0, .2, t);
-        thud(L, L.elec, t, on ? .10 : .13, on ? 74 : 62, .22, .8);
+        thud(L, cold, t, on ? .10 : .13, on ? 74 : 62, .22, .8);
       }, rnd(7, 13));
       loop(L, () => rnd(1.9, 6.2), t => {
         const hz = D([640, 590, 500, 390]) * rnd(.93, 1.08);
-        drip(L, L.out, t, rnd(.05, .085), hz);
-        if (chance(.22)) drip(L, L.out, t + rnd(.16, .3), .035, hz * 1.12);
+        drip(L, tap, t, rnd(.05, .085), hz);
+        if (chance(.22)) drip(L, tap, t + rnd(.16, .3), .035, hz * 1.12);
       }, 1.4);
     },
     hallway(L) {
+      const door = place(L, .08, L.out, 1.3, .7); hiss(L, place(L, .56, L.out, 1.4, .3), .032);
       const f = filt(L, 'bandpass', 330, 1.6), a = gain(L, .30), w = filt(L, 'bandpass', 640, 14), b = gain(L, .16);
       const n = noise(L, .9);
-      wire(n, f, a, L.out); wire(n, w, b, L.out);
+      wire(n, f, a, door); wire(n, w, b, door);
       lfo(L, .083, 95, f.frequency); lfo(L, .19, .11, a.gain); lfo(L, .061, .10, a.gain);
       lfo(L, .047, 120, w.frequency); lfo(L, .137, .11, b.gain);
       bulb(L, L.elec, .012);
-      loop(L, () => rnd(9, 22), t => thud(L, L.out, t, .06, 88, .16, 1.4));   // the draught leaning on the door
+      loop(L, () => rnd(9, 22), t => thud(L, door, t, .06, 88, .16, 1.4));   // the draught leaning on the door
     },
     bathroom(L) {
       const wet = verb(L, G.tile), bus = gain(L, 1);
-      wire(bus, wet, gain(L, .9), L.out); wire(bus, gain(L, .6), L.out);
+      wire(bus, wet, gain(L, .9), L.out); wire(bus, gain(L, .6), place(L, .26, L.out));
       wire(noise(L, .8), filt(L, 'bandpass', 420, .7), gain(L, .055), L.out);
       loop(L, () => rnd(.9, D([4.6, 3.9, 3.2, 2.6])), t => {
         const hz = rnd(480, 900) * D([1, .93, .82, .68]);
@@ -440,7 +491,7 @@
       const o = osc(L, 'sawtooth', 118), src = gain(L, 1), a = gain(L, 0), wall = filt(L, 'lowpass', 1050, .5);
       const f1 = filt(L, 'bandpass', 420, 5), f2 = filt(L, 'bandpass', 1050, 6);
       wire(o, gain(L, .5), src); wire(noise(L, 1), gain(L, .5), src);
-      wire(src, f1, a); wire(src, f2, gain(L, .5), a); wire(a, wall, L.elec);
+      wire(src, f1, a); wire(src, f2, gain(L, .5), a); wire(a, wall, place(L, .09, L.elec, 1.35, .6));
       let left = 0, pitch = 118, gap = .2;
       loop(L, () => gap, t => {
         const slow = D([1, 1.12, 1.35, 1.75]);
@@ -462,7 +513,7 @@
       const f = filt(L, 'bandpass', 210, .8), a = gain(L, .16);
       wire(noise(L, .55), f, a); a.connect(L.out); wire(a, gain(L, .35), bus);
       lfo(L, .053, 60, f.frequency); lfo(L, .09, .05, a.gain);
-      bulb(L, L.elec, .014);
+      bulb(L, place(L, .25, L.elec, 1.4, .5), .014); hiss(L, place(L, .32, L.out, 1.3, .35), .022);
       loop(L, () => rnd(11, 28), t => {                           // somebody else's door, floors down
         thud(L, bus, t, rnd(.16, .24), rnd(58, 70), .3, .9);
         if (chance(.4)) thud(L, bus, t + rnd(.2, .5), .08, 95, .14, 1.2);
@@ -483,17 +534,22 @@
       const L = group(G.g);
       L.out = gain(L, 0); L.elec = gain(L, 1);
       wire(L.elec, L.out, G.tone);
-      ROOMS[name](L);
+      ROOMS[name](L); aim(L, .01);
       to(L.out.gain, LEVEL[name], XFADE / 4);
       G.layer = L;
     }
     aimTick(XFADE / 4);
   }
 
+  function calm(sec, back) {
+    const t = ctx.currentTime;
+    for (const p of [G.still.gain, G.tickStill.gain]) { p.cancelScheduledValues(t); p.setTargetAtTime(0, t, .035); p.setTargetAtTime(1, t + sec, back); }
+  }
+
   /* ---- fade_out and back ---- */
   function swallow(tau) {
     G.swallowed = true; G.at = ctx.currentTime;
-    to(G.gullet.frequency, 60, tau); to(G.world.gain, 0, tau * 1.15);
+    to(G.gullet.frequency, 420, tau); to(G.world.gain, .45, tau * 1.15);
     to(G.ui.gain, .1, tau);
     aimTick(tau * .8);
   }
@@ -572,7 +628,7 @@
 
   const FX = {
     flicker() {
-      const now = ctx.currentTime + .01, sag = G.bed.cents.level, home = D([0, -90, -230, -430]);
+      const now = ctx.currentTime + .01, sag = G.bed.cents.level, home = CENTS();
       let t = now;
       const steps = [];
       for (let i = 0, n = 3 + Math.round(decay / 1.5); i < n; i++) {
@@ -662,6 +718,7 @@
       room = name;
       if (!G) return;
       if (movedOn(1)) release();
+      if (name && G.sub) api.mirror(false);
       if (!same) enter(name);
     },
     blip(speaker, char) {
@@ -673,6 +730,7 @@
       if (!G.ended && quiet > .9 && movedOn(4)) release();
       G.lastBlip = now;
       if (chance(D([0, .02, .06, .13]))) return;
+      if (speaker === 'SELF') { play(G.g, G.self, G.narr, now, 1); return; }
       const mara = speaker === 'MARA' ? 1 : 0, code = c.toLowerCase().charCodeAt(0);
       const kind = /[aeiouy]/i.test(c) ? 0 : /[a-z0-9]/i.test(c) ? 1 : 2;
       const buf = G.blips[mara][Math.round(decay)][kind], bus = mara ? G.mara : G.narr;
@@ -685,16 +743,31 @@
     click() {
       if (!ready()) return;
       if (!G.ended && movedOn(1)) release();
-      play(G.g, G.clickBuf, G.ui, ctx.currentTime, D([1, .95, .88, .78]), .42);
+      play(G.g, G.clickBuf, G.ui, ctx.currentTime, D([1, .95, .88, .78]), .5);
     },
     hover() {
       if (!running() || ctx.currentTime - G.lastHover < .05) return;
       G.lastHover = ctx.currentTime;
-      play(G.g, G.hoverBuf, G.ui, ctx.currentTime, D([1, .97, .92, .85]), .07);
+      play(G.g, G.hoverBuf, G.ui, ctx.currentTime, D([1, .97, .92, .85]), .16);
     },
     fx(name) {
       if (ready() && Object.prototype.hasOwnProperty.call(FX, name)) FX[name]();
     },
+    /* on: everything stops dead, a beat and a half of nothing, then the low hum on its own. off happens by itself with the next room */
+    mirror(on) {
+      if (!G || !!G.sub === !!on) return;
+      G.sub = !!on;
+      if (on) calm(.02, .3);
+      if (!on) { applyDecay(.8); return; }
+      if (G.layer) enter(null); room = null;
+      const t = ctx.currentTime; to(G.world.gain, 0, .03); G.world.gain.setTargetAtTime(1, t + 1.05, .45);
+      applyDecay(.3);
+    },
+    /* sec of nothing at all, then the room comes back slowly behind whatever was said into it */
+    hush(sec) { if (G && !G.sub) calm(sec, .5); },
+    /* 0..1: what part of the room the camera is on */
+    look(x) { ear = clampTo(+x || 0, 0, 1); if (G && G.layer) aim(G.layer, .12); },
+    setWear(n) { n = Math.max(0, n | 0); const same = n === wear; wear = n; if (G && !same) applyDecay(1.4); },
     ending() {
       if (!G || G.ended) return;
       G.ended = true;

@@ -65,18 +65,35 @@ function instrument() {
 
   const m = {};
   const line = 'The calendar in the hall still says November. Nobody has turned it.';
-  for (const d of [0, 1, 2, 3]) {
-    m['bed' + d] = await page.evaluate(async d => { BW.audio.setDecay(d); await T.sleep(5000); return T.measure(6); }, d);
-    say('bed decay ' + d, m['bed' + d]);
-    for (const w of ['NARRATOR', 'MARA']) {
-      m[w + d] = await page.evaluate(([w, line]) => { let i = 0; return T.measure(3, () => BW.audio.blip(w, line[i++ % line.length])); }, [w, line]);
-      say('  blips ' + w, m[w + d]);
-    }
-  }
-  for (const r of ['kitchen', 'hallway', 'bathroom', 'bedroom', 'livingroom', 'stairwell']) for (const d of [0, 3]) {
-    m[r + d] = await page.evaluate(async ([r, d, q]) => { BW.audio.setDecay(d); BW.audio.setRoom(r); await T.sleep(q ? 1500 : 4500); return T.measure(q ? 2 : 16); }, [r, d, quick]);
-    say(r + ' ' + d, m[r + d]);
-  }
+  /* levels: each group in its own browser, at the same time, while the main page goes on with behaviour */
+  const group = async (name, run) => {
+    const b2 = await pw.chromium.launch(), p = await b2.newPage(); p.on('pageerror', e => errs.push(name + ': ' + e));
+    await p.goto('file://' + path.join(__dirname, 'audio_test.html')); await p.evaluate(instrument);
+    await p.evaluate(() => document.getElementById('go').addEventListener('click', () => BW.audio.init())); await p.click('#go'); await p.evaluate(() => T.sleep(4000));
+    const out = await run(p); errs.push(...await p.evaluate(() => T.errs)); await b2.close(); return out;
+  };
+  const voices = async (p, d, names) => {
+    const o = [];
+    for (const w of names) o.push([w + d, await p.evaluate(([w, line]) => { let i = 0; return T.measure(3, () => BW.audio.blip(w, line[i++ % line.length])); }, [w, line])]);
+    return o;
+  };
+  const rooms = ['kitchen', 'hallway', 'bathroom', 'bedroom', 'livingroom', 'stairwell'].flatMap(r => [0, 3].map(d => [r, d]));
+  const groups = [
+    ...[[0, 1], [2, 3]].map(ds => group('bed', async p => {
+      const o = [];
+      for (const d of ds) { o.push(['bed' + d, await p.evaluate(async d => { BW.audio.setDecay(d); await T.sleep(5000); return T.measure(6); }, d)]); o.push(...await voices(p, d, ['NARRATOR', 'MARA'])); }
+      if (ds[1] === 3) {
+        o.push(['cut', await p.evaluate(async () => { BW.audio.setRoom('bedroom'); await T.sleep(2500); BW.audio.mirror(true); await T.sleep(150); return T.measure(.8); })]);
+        o.push(['hum', await p.evaluate(async () => { await T.sleep(4000); return T.measure(6); })]); o.push(...await voices(p, '', ['SELF']));
+      }
+      return o;
+    })),
+    ...[0, 1, 2].map(k => group('rooms', async p => {
+      const o = [];
+      for (const [r, d] of rooms.filter((_, i) => i % 3 === k)) o.push([r + d, await p.evaluate(async ([r, d, q]) => { BW.audio.setDecay(d); BW.audio.setRoom(r); await T.sleep(q ? 1500 : 4500); return T.measure(q ? 2 : 16); }, [r, d, quick])]);
+      return o;
+    })),
+  ];
   await page.evaluate(() => { BW.audio.setRoom('kitchen'); BW.audio.setDecay(1); return T.sleep(3000); });
   for (const [k, f] of [['click', "BW.audio.click()"], ['hover', "BW.audio.hover()"], ['flicker', "BW.audio.fx('flicker')"], ['micro_shake', "BW.audio.fx('micro_shake')"]]) {
     m[k] = await page.evaluate(async f => { let done = 0; return T.measure(1.4, () => { if (!done++) eval(f); }); }, f);
@@ -178,11 +195,13 @@ function instrument() {
   say('old webkit api', legacy);
   errs.push(...legacy.errs, ...await page.evaluate(() => T.errs));
 
+  for (const [k, v] of (await Promise.all(groups)).flat()) { m[k] = v; say(k, v); }
   const all = Object.entries(m);
   check('no exceptions', !errs.length); if (errs.length) console.log(errs.slice(0, 5));
   check('peak under -1dBFS', all.every(([, v]) => v.peak <= -.9));
   check('bed audible', [0, 1, 2, 3].every(d => m['bed' + d].rms > -44 && m['bed' + d].rms < -28));
   check('blips over bed 8dB', [0, 1, 2, 3].every(d => m['NARRATOR' + d].rms - m['bed' + d].rms > 8 && m['MARA' + d].rms - m['bed' + d].rms > 8));
+  check('mirror: cut silent, hum heavier, voice over it', m.cut.rms < -60 && m.hum.rms > m.bed3.rms && m.SELF.rms - m.hum.rms > 4);
   check('muted is silent', m.mute.peak < -90 && m.unmute.rms > -44);
   check('hidden: suspended', vis.state === 'suspended' && vis.timers === 0 && vis.during <= vis.before && vis.after <= vis.before + 6 && vis.s3 === 'running');
   check('bounded', soak.late[0] <= soak.early[0] * 1.35 && soak.late[1] <= soak.early[1] + 6 && soak.clock > .97);

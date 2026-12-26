@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto
 const R = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(R, 'src', f), 'utf8');
 const rooms = fs.readdirSync(path.join(R, 'src')).filter(f => /^room_.*\.js$/.test(f)).sort();
 const safe = s => s.replace(/<\/script/gi, '<\\/script');
-const js = ['gfx.js', 'font.js', ...rooms, 'props.js', 'mara.js', 'audio.js'].map(rd);
+const js = ['gfx.js', 'font.js', ...rooms, 'props.js', 'mara.js', 'narrator.js', 'acts.js', 'audio.js'].map(rd);
 js.push('/* The original script, verbatim. */\nBW.STORY = ' + rd('story_original.json').trim() + ';\n', rd('story_expansion.js'), rd('engine.js'));
 
 /* ---- app icon: Mara's face, drawn by the game's own code and written as an indexed PNG ---- */

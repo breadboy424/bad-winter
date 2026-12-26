@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /* Contact-sheet renderer for art modules. No browser needed.
-   node tools/shot.js room <name> [decays=0,1,2,3] [t=0] [--spots] [--mara]
+   node tools/shot.js room <name> [decays=0,1,2,3] [t=0] [--spots] [--mara] [--act]
    node tools/shot.js prop <name|all> [decays]
    node tools/shot.js mara [--expr=neutral,glare] [--decays=0,1,2,3] [--breath=0] [--mouth=0] [--blink] [--twitch]
+   node tools/shot.js narrator [--n=1..3: idle, breath + blink, twitch]
    Options: --scale=N (default 2)  --out=path  --crop=x,y,w,h (room only) */
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const src = path.join(__dirname, '../src/');
 const BW = require(src + 'gfx.js');
-for (const f of fs.readdirSync(src).sort()) if (/^(room_|props|mara)/.test(f)) { try { require(src + f); } catch (e) { console.error('!! ' + f + ': ' + e.stack); } }
+for (const f of fs.readdirSync(src).sort()) if (/^(room_|props|mara|acts|narrator)/.test(f)) { try { require(src + f); } catch (e) { console.error('!! ' + f + ': ' + e.stack); } }
 const args = process.argv.slice(2), pos = args.filter(a => !a.startsWith('--')), opt = {};
 args.filter(a => a.startsWith('--')).forEach(a => { const [k, v] = a.slice(2).split('='); opt[k] = v === undefined ? true : v; });
 const scale = +(opt.scale || 2), kind = pos[0];
@@ -36,7 +37,7 @@ if (kind === 'room') {
   const cells = list(pos[2], '0,1,2,3').map(d => {
     const s = new BW.Surface(480, 270); let t0 = Date.now(); r.paint(s, d); const tp = Date.now() - t0; let holes = 0; for (const v of s.ramp) if (!v) holes++;
     t0 = Date.now(); if (r.animate) r.animate(s, d, t); const ta = Date.now() - t0;
-    const L = new BW.Light(480, 270, 1); r.light(L, d); const o = s.resolve(L);
+    const L = new BW.Light(480, 270, 1); r.light(L, d); if (opt.act) BW.act(s, L, d, pos[1]); const o = s.resolve(L);
     console.log(`decay ${d}: paint ${tp}ms animate ${ta}ms holes ${holes}`);
     if (opt.mara && BW.mara) { const f = BW.mara.frame({ decay: d, expr: 'neutral', breath: 0, mouth: 0, blink: false, twitch: 0 }); const X = Math.round((r.maraX || 340) - f.w / 2), Y = 206 - f.h; for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { const c = f.data[y * f.w + x], q = (Y + y) * 480 + X + x; if (c !== 255 && Y + y >= 0 && X + x < 480 && X + x >= 0) o[q] = c; } }
     if (opt.spots) for (const [x, y, w, h] of Object.values(r.spots)) for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if (!i || !j || i === w - 1 || j === h - 1) o[(y + j) * 480 + x + i] = 5;
@@ -51,4 +52,6 @@ if (kind === 'room') {
 } else if (kind === 'mara') {
   const cells = []; for (const e of list(opt.expr, 'neutral')) for (const d of list(opt.decays, '0,1,2,3')) { const f = BW.mara.frame({ decay: d, expr: e, breath: +(opt.breath || 0), mouth: +(opt.mouth || 0), blink: !!opt.blink, twitch: opt.twitch ? 1 : 0 }); cells.push({ w: f.w, h: f.h, d: f.data }); }
   sheet(cells, list(opt.decays, '0,1,2,3').length, out('mara'));
+} else if (kind === 'narrator') {
+  sheet([{}, { breath: 2, blink: true }, { twitch: 1 }].slice(0, +(opt.n || 1)).map(o => { const f = BW.narrator.frame(o); return { w: f.w, h: f.h, d: f.data }; }), Math.min(3, +(opt.n || 1)), out('narrator'));
 } else console.log(fs.readFileSync(__filename, 'utf8').split('*/')[0]);
