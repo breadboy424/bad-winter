@@ -1,0 +1,2 @@
+/* node tools/zoom.js in.idx W H x y w h scale out.png */
+const fs = require('fs'), png = require('./png.js'); require('../src/gfx.js'); const [,, f, W, H, x, y, w, h, k, out] = process.argv, d = fs.readFileSync(f), o = new Uint8Array(w * h); for (let j = 0; j < +h; j++) for (let i = 0; i < +w; i++) o[j * w + i] = d[(j + +y) * W + i + +x] & 7; fs.writeFileSync(out, png(globalThis.KD, +w, +h, o, +k));

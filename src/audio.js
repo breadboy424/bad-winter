@@ -23,7 +23,8 @@
   let ctx = null, G = null;             // context; live graph (null until init / after stop)
   let decay = 0, room = null, muted = false;
   let paused = false, hidden = false;   // suspend() was called; page is hidden
-  let watching = false;
+  let watching = false, left = false;   // left: quit() was called, and nothing opens a context again
+  const halt = new AbortController();
   let dying = null;                     // a stopped graph, still fading
   let bank = null;                      // rendered buffers, kept so a rebuilt context costs almost nothing
   let broken = false;                   // resume() was refused inside a gesture: this context is done for
@@ -637,10 +638,11 @@
     if (watching || typeof document === 'undefined' || !document.addEventListener) return;
     watching = true;
     const look = away => () => { hidden = away || !!document.hidden; sync(); };
-    document.addEventListener('visibilitychange', look(false));
+    const o = { signal: halt.signal };
+    document.addEventListener('visibilitychange', look(false), o);
     if (root.addEventListener) {
-      root.addEventListener('pagehide', look(true));
-      root.addEventListener('pageshow', look(false));             // including back out of the page cache
+      root.addEventListener('pagehide', look(true), o);
+      root.addEventListener('pageshow', look(false), o);          // including back out of the page cache
     }
   }
   /* a sound that fails is a sound that isn't there; it must never take the story down with it */
@@ -752,6 +754,7 @@
 
   const api = {
     init() {
+      if (left) return;
       watch();
       hidden = typeof document !== 'undefined' && !!document.hidden;
       paused = false; lastInit = wall();
@@ -856,6 +859,12 @@
       eachLoop(g, l => clearTimeout(l.id));
       G = null; room = null;
       dying = { g, id: setTimeout(() => { dying = null; kill(g); sync(); }, 350) };
+    },
+    /* the game is being put away: a moment to fade, then the graph and the whole context go */
+    quit() {
+      left = true; halt.abort(); if (!ctx) return;
+      if (G) to(G.master.gain, 0, .02);
+      setTimeout(() => { if (ctx) discard(); }, 120);
     },
   };
 

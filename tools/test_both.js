@@ -1,0 +1,65 @@
+#!/usr/bin/env node
+/* node tools/test_both.js [folder for pictures] : the start screen, both games from it, and the way back, in a real browser. Needs Playwright.
+   Checks the built files, so run tools/build.js first. */
+const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright'), R = path.join(__dirname, '..'), out = process.argv[2], bad = [];
+const ok = (c, m) => { if (!c) { bad.push(m); console.log('  FAIL', m); } }, wait = ms => new Promise(f => setTimeout(f, ms));
+const PHONE = { hasTouch: true, isMobile: true }, SIZES = { small: { viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, ...PHONE }, phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, ...PHONE }, side: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, ...PHONE }, wide: { viewport: { width: 1440, height: 900 } } };
+const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const serve = () => new Promise(f => { const s = http.createServer((q, r) => { const u = q.url.split('?')[0], p = path.join(R, u.endsWith('/') ? u + 'index.html' : u); if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPE[path.extname(p)] || 'text/plain' }); r.end(fs.readFileSync(p)); }).listen(0, '127.0.0.1', () => f(s)); });
+
+/* put in before the page's own scripts: counts what is running. A listener counts until its signal is aborted */
+const spy = () => {
+  const T = window.T = { frames: 0, ctx: [], ears: [], every: new Set(), sizes: new Set() }, raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => raf(t => { T.frames++; f(t); }); T.raf = raf;
+  const AC = window.AudioContext; window.AudioContext = class extends AC { constructor(...a) { super(...a); T.ctx.push(this); } };
+  for (const o of [window, document]) { const add = o.addEventListener.bind(o); o.addEventListener = (ev, f, q) => { T.ears.push({ ev, signal: q && q.signal }); return add(ev, f, q); }; }
+  const si = window.setInterval.bind(window), ci = window.clearInterval.bind(window); window.setInterval = (...a) => { const i = si(...a); T.every.add(i); return i; }; window.clearInterval = i => { T.every.delete(i); ci(i); };
+  const RO = window.ResizeObserver; window.ResizeObserver = class extends RO { observe(e) { T.sizes.add(this); super.observe(e); } disconnect() { T.sizes.delete(this); super.disconnect(); } };
+};
+/* callbacks per frame, and everything else that is still alive */
+const alive = p => p.evaluate(async () => { const T = window.T; T.frames = 0; let n = 0; await new Promise(f => { const g = () => ++n > 20 ? f() : T.raf(g); T.raf(g); }); return { loops: Math.round(T.frames / 20), audio: T.ctx.filter(c => c.state !== 'closed').length, ears: T.ears.filter(e => !(e.signal && e.signal.aborted)).length, every: T.every.size, sizes: T.sizes.size, bw: !!window.BW, kd: !!window.KD, canvases: document.querySelectorAll('canvas').length }; });
+const press = async (p, touch, x, y) => touch ? p.touchscreen.tap(x, y) : p.mouse.click(x, y);
+const start = async p => { await p.waitForSelector('#front button', { state: 'attached' }); return p.evaluate(() => { const c = document.querySelector('#front canvas'), k = c.getBoundingClientRect(); return { says: [...document.querySelectorAll('#front button')].map(b => b.textContent), at: [...document.querySelectorAll('#front button')].map(b => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }), px: k.width / c.width * devicePixelRatio, k: k.width / c.width }; }); };
+const pick = async (p, touch, i) => { const s = await start(p), r = s.at[i]; await wait(380); await press(p, touch, (r[0] + r[2]) / 2, (r[1] + r[3]) / 2); await p.waitForFunction(n => window[n] && window[n].game, ['BW', 'KD'][i]); await wait(250); };
+/* the one on the title, pressed where it is drawn */
+const leave = async (p, touch) => {
+  const q = await p.evaluate(() => {
+    if (window.BW) { const G = BW.game, b = G.switches().find(b => b.id === 'home'), v = G.view(), r = document.getElementById('tube').getBoundingClientRect(); return b && [r.left + (b.x + b.w / 2) * v.K, r.top + (b.y + b.h / 2) * v.K, b.label()]; }
+    const G = KD.game, i = G.V.items.findIndex(i => i.label === 'Other game'), b = G.boxes.find(b => b.i === i), r = document.getElementById('screen').getBoundingClientRect(); return b && [r.left + (b.x + b.w / 2) / G.size.W * r.width, r.top + (b.y + b.h / 2) / G.size.H * r.height, 'Other game'];
+  });
+  ok(q, 'no way back on the title'); if (!q) return; await press(p, touch, q[0], q[1]); await wait(300);
+};
+const play = {
+  BW: async (p, touch) => { const at = f => p.evaluate(f), r = await at(() => { const i = BW.game.S.items[0], v = BW.game.view(), r = document.getElementById('tube').getBoundingClientRect(); return [r.left + (i.x + i.w / 2) * v.K, r.top + (i.y + i.h / 2) * v.K]; }); await press(p, touch, ...r); await wait(700); const ids = new Set(); for (let q = 0; q < 24 && ids.size < 4; q++) { const s = await at(() => { const { S } = BW.game, r = document.getElementById('dialogue').getBoundingClientRect(); return { id: S.id, choice: S.done && !!S.node.choices, x: r.left + r.width / 2, y: r.top + 12 }; }); ids.add(s.id); if (s.choice) await p.keyboard.press('1'); else await press(p, touch, s.x, s.y); await wait(280); } ok(ids.size >= 4, 'BAD WINTER did not move on: ' + [...ids]); return at(() => BW.game.S.id); },
+  KD: async (p, touch) => { const at = f => p.evaluate(f), box = await at(() => { const b = KD.game.boxes.find(b => b.i === 0), z = KD.game.size, r = document.getElementById('screen').getBoundingClientRect(); return [r.left + (b.x + b.w / 2) / z.W * r.width, r.top + (b.y + b.h / 2) / z.H * r.height]; }); await press(p, touch, ...box); const ids = new Set(); for (let q = 0; q < 40 && ids.size < 4; q++) { const s = await at(() => { const { S, V } = KD.game, r = document.getElementById('screen').getBoundingClientRect(); return { id: S.node, choice: S.mode === 'talk' && V.items.length > 0, x: r.left + r.width / 2, y: r.top + r.height / 3 }; }); if (s.id) ids.add(s.id); if (s.choice) await p.keyboard.press('1'); else await press(p, touch, s.x, s.y); await wait(200); } ok(ids.size >= 4, 'KEEP IT DOWN did not move on: ' + [...ids]); return at(() => KD.game.S.node); }
+};
+const quiet = (a, w) => ok(!a.loops && !a.audio && !a.every && !a.bw && !a.kd && a.canvases === 1 && a.sizes === 1, `something still running ${w}: ${JSON.stringify(a)}`);
+
+(async () => {
+  const s = await serve(), base = `http://127.0.0.1:${s.address().port}`, b = await chromium.launch(); console.log('serving', base);
+  const open = async (o, url, init) => { const c = await b.newContext(o), p = await c.newPage(), log = []; p.on('pageerror', e => log.push(e.message)); p.on('console', m => { if (/error|warn/.test(m.type()) && !/willReadFrequently|GPU stall/.test(m.text())) log.push(m.text()); }); await p.addInitScript(spy); if (init) await p.addInitScript(init); await p.goto(url); return { c, p, log, end: async w => { ok(!log.length, `${w}: console said ${log.slice(0, 4).join(' | ')}`); await c.close(); } }; };
+  for (const [name, o] of Object.entries(SIZES)) for (const url of name === 'phone' ? [base + '/bad-winter.html', 'file://' + R + '/bad-winter.html'] : [base + '/bad-winter.html']) {
+    const w = name + (url[0] === 'f' ? ' from file' : ''), touch = !!o.hasTouch, { p, end } = await open(o, url), { width, height } = o.viewport, shot = async n => { if (out) await p.screenshot({ path: `${out}/${w.replace(/ /g, '-')}-${n}.png` }); }; console.log(w);
+    let v = await start(p); await shot('start'); ok(v.says.join('|') === 'BAD WINTER. New.|KEEP IT DOWN. New.', `${w}: ${v.says}`); ok(Math.abs(v.px - Math.round(v.px)) < .02, `${w}: ${v.px} device pixels to one`); ok(v.k * 8 >= 14, `${w}: text ${v.k * 8} tall`);
+    ok(v.at.every(r => r[0] >= 0 && r[1] >= 0 && r[2] <= width + 1 && r[3] <= height + 1 && r[2] - r[0] >= 44 && r[3] - r[1] >= 44) && (v.at[0][3] <= v.at[1][1] || v.at[0][2] <= v.at[1][0]), `${w}: buttons at ${JSON.stringify(v.at)}`); const idle = await alive(p); quiet(idle, w + ' at the start');
+    for (const i of [0, 1]) {
+      const n = ['BW', 'KD'][i]; await pick(p, touch, i); await wait(1500); await shot(n); let a = await alive(p); ok(a.loops === 1, `${w} ${n}: ${a.loops} loops`); await play[n](p, touch); a = await alive(p); ok(a.loops === 1 && a.audio === 1, `${w} ${n} playing: ${JSON.stringify(a)}`);
+      if (i) { await p.reload(); await pick(p, touch, i); } else await p.evaluate(() => BW.game.title()); await wait(200);      // both ways to a title without playing to an ending
+      const saved = await p.evaluate(n => JSON.stringify(window[n].game.disk.save), n); await leave(p, touch); v = await start(p); ok(v.says[i].endsWith('. Act 1.'), `${w}: after playing it says ${v.says[i]}`); a = await alive(p); quiet(a, w + ' after ' + n); ok(a.ears === idle.ears, `${w}: ${a.ears} listeners after ${n}, ${idle.ears} before`);
+      const kept = await p.evaluate(k => JSON.stringify(JSON.parse(localStorage.getItem(k)).save), ['badwinter.v1', 'keepitdown.v1'][i]); ok(kept === saved && kept.length > 20, `${w}: save of ${n} changed on the way out`);
+    }
+    for (let q = 0; q < 5; q++) for (const i of [0, 1]) { await pick(p, touch, i); const a = await alive(p); ok(a.loops === 1 && a.audio <= 1 && a.canvases === (i ? 1 : 2), `${w} round ${q}: ${JSON.stringify(a)}`); await leave(p, touch); }
+    await start(p); await wait(250); const last = await alive(p); quiet(last, w + ' after ten changes'); ok(last.ears === idle.ears, `${w}: listeners ${idle.ears} -> ${last.ears}`);
+    await p.reload(); v = await start(p); ok(v.says.every(t => t.endsWith('. Act 1.')), `${w}: after a reload ${v.says}`); await end(w);
+  }
+  { console.log('keyboard'); const { p, end } = await open(SIZES.wide, base + '/bad-winter.html'); await start(p); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); await wait(400); if (out) await p.screenshot({ path: out + '/keyboard.png' }); await p.keyboard.press('Enter'); await p.waitForFunction(() => window.KD && KD.game); await wait(200); await p.keyboard.press('ArrowUp'); await p.keyboard.press('Enter'); await start(p); await wait(400);
+    ok(await p.evaluate(() => document.activeElement.textContent.startsWith('KEEP IT DOWN')), 'coming back, the game you left is not the one in focus'); await p.keyboard.press('ArrowUp'); await p.keyboard.press('Enter'); await p.waitForFunction(() => window.BW && BW.game); await wait(200); await p.locator('#sr-choices button', { hasText: 'OTHER GAME' }).focus(); await p.keyboard.press('Enter'); await start(p); quiet(await alive(p), 'after the keyboard'); await end('keyboard'); }
+  /* a stand-in for the account store: two documents, one each, and a phone that has nothing on it yet */
+  { console.log('account'); const { p, end } = await open(SIZES.phone, base + '/bad-winter.html', () => {
+      const far = window.FAR = JSON.parse(sessionStorage.getItem('far') || 'null') || { 'data/users/u1/save': { v: 3, at: 9, endings: ['A', 'C'], read: '', playthroughs: 1, save: JSON.stringify({ id: 's2_transition', vars: {}, seen: {} }) } }; window.WROTE = [];
+      window.claude = { use: async n => n === 'user' ? { id: async () => 'u1' } : { doc: k => ({ onSnapshot(f) { setTimeout(() => f({ exists: !!far[k], data: () => far[k], metadata: { fromCache: false } }), 30); return () => {}; }, set: async d => { far[k] = JSON.parse(JSON.stringify(d)); window.WROTE.push(k); sessionStorage.setItem('far', JSON.stringify(far)); } }) } };
+    });
+    await wait(300); let v = await start(p); ok(v.says[0] === 'BAD WINTER. Act 2. Endings: 2 of 7.', 'account state: ' + v.says[0]); await pick(p, true, 1); await play.KD(p, true); await p.evaluate(() => KD.game.stop()); await wait(100); const wrote = await p.evaluate(() => [WROTE, Object.keys(FAR), FAR['data/users/u1/save'].at]); ok(new Set(wrote[0]).size === 1 && wrote[0][0] === 'data/users/u1/keepitdown' && wrote[2] === 9, 'account writes: ' + JSON.stringify(wrote));
+    await p.evaluate(() => localStorage.clear()); await p.reload(); await wait(400); v = await start(p); ok(v.says[1] === 'KEEP IT DOWN. Act 1.', 'from the account: ' + v.says[1]); await end('account'); }
+  { console.log('offline'); const { c, p, end } = await open(SIZES.phone, base + '/docs/'); await start(p); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => navigator.serviceWorker.controller); s.closeAllConnections(); await new Promise(f => s.close(f)); await c.setOffline(true); await p.reload(); await start(p); for (const i of [0, 1]) { await pick(p, true, i); await play[['BW', 'KD'][i]](p, true); if (!i) { await p.reload(); } } await end('offline'); }
+  await b.close(); console.log(bad.length ? `FAIL ${bad.length}` : 'both games ok'); process.exit(bad.length ? 1 : 0);
+})().catch(e => { console.log('FAIL', e); process.exit(1); });

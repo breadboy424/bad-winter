@@ -1,0 +1,11 @@
+/* every close-up in the game: who, stage, how big, where the eyes sit in a 480x270 frame (they are drawn at 960x540), what a phone's narrow screen centres on, and the look.
+   The nearer the scene gets to the ugly line, the bigger the number. `.o` is the mouth open, `.b` a blink */
+const S = {
+  d0_soft: ['diane', 0, 1.36, 262, 108, 250, 'soft'], d0_away: ['diane', 0, 1.36, 250, 108, 240, 'away'], d1_tight: ['diane', 1, 1.6, 222, 108, 224, 'tight'], d1_away: ['diane', 1, 1.6, 290, 108, 280, 'away'],
+  d2_cold: ['diane', 2, 1.86, 285, 112, 278, 'cold'], d2_eyes: ['diane', 2, 3.1, 290, 100, 276, 'cold'], d2_away: ['diane', 2, 1.7, 250, 112, 242, 'away'], d3_soft: ['diane', 3, 1.4, 262, 106, 256, 'soft'],
+  g0_away: ['greg', 0, 1.36, 230, 112, 236, 'away'], g0_down: ['greg', 0, 1.42, 212, 114, 218, 'down'], g1_down: ['greg', 1, 1.5, 214, 116, 220, 'down'], g1_hard: ['greg', 1, 1.8, 216, 112, 222, 'hard'], g2_down: ['greg', 2, 1.6, 226, 120, 232, 'down'], g2_look: ['greg', 2, 2.1, 226, 110, 234, 'look'], g3_down: ['greg', 3, 1.5, 226, 100, 232, 'down'],
+  x0_look: ['dale', 0, 1.36, 300, 112, 292, 'look'], x0_smirk: ['dale', 0, 1.6, 310, 112, 300, 'smirk'], x0_away: ['dale', 0, 1.36, 296, 112, 288, 'away'], x1_smirk: ['dale', 1, 2.2, 322, 104, 306, 'smirk'], x1_look: ['dale', 1, 2.7, 330, 96, 312, 'look'], x1_down: ['dale', 1, 1.55, 300, 116, 292, 'down'], x2_smirk: ['dale', 2, 2.05, 320, 108, 306, 'smirk'], x3_smirk: ['dale', 3, 1.9, 310, 112, 298, 'smirk'], x3_flat: ['dale', 3, 2.1, 300, 108, 288, 'flat'],
+  m0: ['me', 0, 1.4, 240, 112, 240, 'neutral'], m0_down: ['me', 0, 1.5, 240, 116, 240, 'down'], m1: ['me', 1, 1.56, 240, 112, 240, 'neutral'], m2: ['me', 2, 1.6, 240, 112, 240, 'neutral'], m3: ['me', 3, 1.7, 240, 112, 240, 'neutral'], m2_wide: ['me', 2, 2.4, 250, 104, 246, 'wide']
+};
+module.exports = S;
+if (require.main === module) { const fs = require('fs'); require('./load.js'); const [,, dir, ...names] = process.argv; for (const name of names[0] === 'all' ? Object.keys(S).flatMap(k => [k, k + '.o', k + '.b']) : names) { const [id, v] = name.split('.'), J = S[id]; fs.writeFileSync(`${dir}/${name}.idx`, globalThis.KD.draw.portrait(J[0], J[1], J[6], { w: 960, h: 540, s: J[2] * 2, x: J[3] * 2, y: J[4] * 2, open: v === 'o', shut: v === 'b' })); } }

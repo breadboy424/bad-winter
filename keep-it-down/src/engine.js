@@ -1,0 +1,269 @@
+/* KEEP IT DOWN :: engine.js : saves, layout, walking about, talking, drawing.
+   Everything on screen is one canvas of palette indices. The buttons in #sr are the same actions for keyboards and screen readers. */
+(function () {
+  const KD = globalThis.KD, F = KD.font, D = KD.director, A = KD.audio, ST = KD.story, N = ST.N, { clamp, smooth, vnoise, bayer } = KD, { INK, BONE, SAGE, MUST, SCAB, ART } = KD;
+  const $ = id => document.getElementById(id), cv = $('screen'), ctx = cv.getContext('2d', { alpha: false }), RW = 640, RH = 270, SW = 480, FINE = 9;
+  const ENDS = ['walk', 'peace', 'table'], ROOMS = Object.keys(KD.rooms), coarse = matchMedia('(pointer: coarse)').matches;
+  /* everything this file starts, it can stop: listeners go with `halt`, and nothing that was still waiting writes a save afterwards */
+  const halt = new AbortController(), gone = halt.signal, on = (el, ev, f) => el.addEventListener(ev, f, { signal: gone });
+
+  /* ------------------------------------------------------------------ save */
+  const KEY = 'keepitdown.v1', obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null, copy = v => JSON.parse(JSON.stringify(v));
+  const good = v => { v = obj(v); if (!v || !ROOMS.includes(v.room) || !obj(v.flags) || !obj(v.stages) || (v.node && !Object.hasOwn(N, v.node)) || !['explore', 'talk', 'final'].includes(v.mode)) return null; return v; };
+  const disk = (() => { let d = null; try { d = obj(JSON.parse(localStorage.getItem(KEY))); } catch (e) { /* none yet */ } d = d || {}; return { v: 1, playthroughs: Math.max(0, d.playthroughs | 0), decay: clamp(d.decay | 0, 0, 3), seen: obj(d.seen) || {}, endings: (Array.isArray(d.endings) ? d.endings : []).filter((e, i, l) => ENDS.includes(e) && l.indexOf(e) === i), flicker: d.flicker === undefined ? !matchMedia('(prefers-reduced-motion: reduce)').matches : !!d.flicker, audio: d.audio === undefined ? true : !!d.audio, save: good(d.save), mark: good(d.mark), at: d.at || 0 }; })();
+  const local = () => { try { localStorage.setItem(KEY, JSON.stringify(disk)); } catch (e) { /* private window: play on without saves */ } };
+  const persist = () => { disk.at = Date.now(); local(); cloud.push(); };
+  /* on claude.ai the same record is kept with the player's account too, so it follows them to another device */
+  const bootAt = disk.at, cloud = {
+    doc: null, dirty: false, busy: false, timer: 0, fails: 0,   // its own document: BAD WINTER, in the same page, has data/users/<uid>/save
+    async open() {
+      try {
+        if (!window.claude || !window.claude.use) return; const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); if (!db || !user) return; const uid = await user.id(); if (!uid || gone.aborted) return;
+        const doc = db.doc('data/users/' + uid + '/keepitdown'), snap = await new Promise((ok, no) => { let off = null, got = false; off = doc.onSnapshot(v => { if (got || v.metadata.fromCache) return; got = true; ok(v); if (off) off(); }, no); if (got) off(); else gone.addEventListener('abort', () => off()); }), far = snap.exists ? obj(snap.data()) : null;
+        if (gone.aborted) return; if (far) { for (const e of far.endings || []) if (ENDS.includes(e) && !disk.endings.includes(e)) disk.endings.push(e); for (const id of String(far.seen || '').split(' ')) if (Object.hasOwn(N, id)) disk.seen[id] = 1; disk.playthroughs = Math.max(disk.playthroughs, far.playthroughs | 0); disk.decay = Math.max(disk.decay, clamp(far.decay | 0, 0, 3)); const read = s => { try { return good(JSON.parse(s)); } catch (e) { return null; } };
+          if ((far.at || 0) > bootAt && S.mode === 'title') { disk.save = read(far.save); disk.mark = read(far.mark); disk.at = far.at; } local(); if (S.mode === 'title') title(); }
+        this.doc = doc; if (disk.at && (!far || far.at !== disk.at)) this.push();
+      } catch (e) { /* signed out, offline or refused: this device still has its own copy */ }
+    },
+    push() { this.dirty = true; if (this.doc && !this.timer) this.timer = setTimeout(() => { this.timer = 0; this.flush(); }, 2500); },
+    async flush() {
+      if (!this.doc || !this.dirty || this.busy) return; this.busy = true; this.dirty = false;
+      try { await this.doc.set({ v: 1, playthroughs: disk.playthroughs, decay: disk.decay, endings: disk.endings.slice(), seen: Object.keys(disk.seen).join(' '), at: disk.at || 0, save: disk.save ? JSON.stringify(disk.save) : '', mark: disk.mark ? JSON.stringify(disk.mark) : '' }); this.fails = 0; } catch (e) { this.dirty = true; this.fails++; }
+      this.busy = false; if (this.dirty && this.fails < 4) gone.aborted ? this.flush() : this.push();
+    }
+  };
+  const leaving = () => { local(); cloud.flush(); }; on(window, 'pagehide', leaving); on(document, 'visibilitychange', () => { if (document.hidden) leaving(); });
+
+  /* ----------------------------------------------------------------- state */
+  const fresh = () => ({ room: 'kitchen', act: 1, flags: {}, stages: { diane: 0, greg: 0, dale: 0, me: 0 }, decay: 0, node: null, p: null, ex: 'soft', view: null, push: 0, eat: 0, path: null });
+  const S = Object.assign({ mode: 'title' }, fresh());
+  /* what is on screen right now and not worth saving */
+  const V = { cam: 80, aim: null, vel: 0, items: [], sel: -1, n: 0, wait: [], at: 0, hold: 0, next: null, done: 0, landed: 0, ghost: null, face: null, faceAt: 0, p: 0, fade: 0, walk: null, shake: 0, blink: 0, dip: 0, dipAt: 3000, mx: -1, my: -1, down: null, black: false, still: null, text: '', card: 0 };
+  const keep = () => { const o = {}; for (const k of Object.keys(fresh())) o[k] = S[k]; o.mode = S.mode; return copy(o); };
+  const save = () => { disk.save = keep(); persist(); };
+
+  /* ---------------------------------------------------------------- layout */
+  let W = 480, H = 270, IY = 0, tall = false, scale = 2, buf = new Uint8Array(W * H), hi = new Uint8Array(4 * W * RH), edge2 = null, img = null, px32 = null;
+  const veil = new Map();
+  function size() {
+    const box = $('stage'), vw = Math.max(200, box.clientWidth), vh = Math.max(160, box.clientHeight), dpr = window.devicePixelRatio || 1; tall = vw / vh < .82;
+    if (tall) { const want = vw / vh < .62 ? 234 : 300, k = Math.max(1, Math.round(vw * dpr / want)); W = clamp(Math.floor(vw * dpr / k), 200, 360); scale = vw / W; H = Math.min(600, Math.floor(vh / scale)); IY = clamp(Math.floor((H - RH - 110) * .5), 20, 70); }
+    else { let k = 0, best = 1e9; for (let q = 1; q < 24; q++) { const h = vh * dpr / q, cost = Math.abs(h - RH) + (q & 1 ? 45 : 0); if (h >= 236 && h <= 340 && cost < best) { best = cost; k = q; } } H = k ? Math.floor(vh * dpr / k) : RH; scale = k ? k / dpr : vh / RH; W = clamp(Math.floor(vw / scale), 240, 480); IY = H < RH ? H - RH : (H - RH) >> 1; }
+    cv.width = 2 * W; cv.height = 2 * H; cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px'; buf = new Uint8Array(W * H); hi = new Uint8Array(4 * W * RH); edge2 = null; img = ctx.createImageData(2 * W, 2 * H); px32 = new Uint32Array(img.data.buffer); veil.clear(); V.cam = clamp(V.cam, 0, RW - W); if (V.aim !== null) V.aim = clamp(V.aim, 0, RW - W); relist();
+  }
+  const finger = () => Math.ceil((coarse ? 42 : 24) / scale);
+
+  /* --------------------------------------------------------------- framing */
+  const breathing = () => V.hold ? 'b' : 'abcb'[(performance.now() / 760 | 0) % 4];
+  function view() {
+    if (S.view === 'out') return 'out'; if (S.view === 'living3') return 'living3' + breathing(); const one = S.act === 1;
+    if (S.room === 'kitchen') return one ? 'kitchen0' : S.flags.broke ? 'broke' : S.decay < 2 ? 'dinner1' : (S.decay === 2 ? 'dinner2' : 'dinner3') + breathing();
+    if (S.room === 'hallway') return one ? 'hall0' : S.decay > 1 ? 'hall3' + breathing() : S.flags.block ? 'hall1' + breathing() : 'hall0s';
+    return S.room === 'livingroom' ? (one ? 'living0' : 'living1') : one ? 'bath0' : 'bath1' + breathing();
+  }
+  const behind = () => S.room === 'hallway' ? (S.decay > 1 ? 'bh3' : 'bh1') : S.room === 'livingroom' ? 'bl0' : 'bk' + (S.act === 1 ? 0 : S.decay);
+  const MID = { kitchen: 290, hallway: 330, livingroom: 250, bathroom: 292 };
+  const centre = x => clamp(x - W / 2, 0, RW - W);
+  const spot = id => KD.rooms[S.room].spots[id];
+  /* how far the black has come in */
+  const pressure = () => { const q = S.node && N[S.node]; if (S.mode === 'final') return 1; if (!q || S.mode !== 'talk') return S.act === 1 ? 0 : .12 * S.decay; let p = S.act === 1 ? .08 : [0, .3, .62, .8][S.decay]; if (S.p === 'dale') p += .16; if (S.ex === 'eyes') p += .28; if (q.snap) p += .12; return clamp(S.p ? p : p * .45); };
+
+  /* --------------------------------------------------------------- talking */
+  const text = (id = S.node) => N[id].text;
+  const known = id => disk.playthroughs > 0 && disk.seen[id];
+  function say(id) {
+    const q = N[id]; V.next = null; if (q.before) { V.hold = performance.now() + q.before; V.next = id; V.known = known(id); A.hush(q.before + (q.after || 0) * .6); S.mode = 'talk'; relist(); } else begin(id);
+  }
+  function begin(id) {
+    const q = N[id], now = performance.now(), old = V.face; V.hold = 0; V.next = null; S.mode = 'talk'; S.node = id; V.black = !!q.black;
+    if (q.set) q.set(S); S.view = q.view || null; if ('p' in q) S.p = q.p; else if (q.who && !q.off) S.p = q.who; if (q.ex) S.ex = q.ex; if (!S.p) V.aim = null;
+    const spk = q.off && 'p' in q && !q.p ? null : q.who; if (S.act === 2 && S.room === 'kitchen') V.aim = centre(!S.p && !q.view ? 420 : spk === 'greg' ? 300 : 420); if (q.look) { const r = spot(q.look); V.aim = centre(r[0] + r[2] / 2); } if (S.view === 'out') V.aim = centre(324); if (S.view === 'living3') V.aim = centre(W > 330 ? 240 : q.who === 'greg' ? 346 : 146); /* a phone can't hold them both */
+    V.face = S.p && !V.black ? ST.face(S.p, S.ex, S.stages[S.p]) : null; if (V.face !== old) V.faceAt = now; if (S.view) V.cam = V.aim;
+    A.setDecay(S.decay); if (q.sfx) A.fx(q.sfx); if (q.snap) { A.fx('snap'); V.shake = now + 300; } else if (q.shake) V.shake = now + 520;
+    V.text = q.text; V.n = 0; V.done = 0; V.landed = now; V.at = now; V.wait = D.cadence(q.v || D.voice(q.who, S.act), q.text); if (known(id)) V.wait = V.wait.map(v => v * .45); V.sel = -1;
+    disk.seen[id] = 1; disk.decay = Math.max(disk.decay, S.decay); save(); announce((q.who ? q.who + ': ' : '') + q.text); relist();
+  }
+  function finish(now) { const q = N[S.node]; V.n = q.text.length; V.done = now; if (q.after) A.hush(q.after); if (q.cut) { V.ghost = { t: q.text, until: now + 1500 }; return follow(); } relist(); }
+  const open = () => { const q = N[S.node]; return V.done && performance.now() >= V.done + (q.after || 0) * (known(S.node) ? .3 : 1); };
+  function follow() {
+    const q = N[S.node], next = typeof q.next === 'function' ? q.next(S) : q.next; if (next) return say(next);
+    if (q.do === 'squeeze') return squeeze(); if (q.do === 'final') return final(); if (q.do === 'leave') return walk('hallway', () => say('w4')); if (q.do === 'card') return card();
+    explore();
+  }
+  function pick(c) { if (c.push) S.push++; if (c.eat) S.eat++; A.fx('tick'); say(c.next); }
+  function explore() { S.mode = 'explore'; S.node = null; S.p = null; S.view = null; V.face = null; V.black = false; V.aim = null; V.sel = -1; save(); announce(ST.goal(S)); relist(); }
+  function act(h) { A.fx('tick'); const r = h.run(S); if (!r) return; if (typeof r === 'string') return say(r); if (r.go) walk(r.go); }
+
+  /* --------------------------------------------------------------- walking */
+  /* seven tenths of a second of corridor, or longer if he is in it */
+  function walk(to, then) {
+    const from = S.room, ms = 860; V.walk = { from, to, t0: performance.now(), ms, then, back: to === 'kitchen' || (to === 'hallway' && from !== 'kitchen') }; S.mode = 'walk'; S.node = null; S.p = null; V.face = null; V.ghost = null; S.view = null; relist(); A.walk(from, to, ms);
+  }
+  function arrive() {
+    const w = V.walk; V.walk = null; S.room = w.to; S.mode = 'explore'; let x = MID[S.room]; if (S.room === 'hallway' && w.from !== 'kitchen') x = 360; if (S.room === 'kitchen' && S.act === 1) x = 400; V.cam = centre(x); V.fade = performance.now(); if (w.then) return w.then(); const id = ST.enter(S); if (id) say(id); else explore();
+  }
+  function squeeze() { S.mode = 'squeeze'; S.p = null; V.face = null; V.walk = { t0: performance.now(), ms: 2700 }; relist(); A.walk('hallway', 'kitchen', 2500, true); A.hush(2300); }
+
+  /* ------------------------------------------------------- the three ways out */
+  function final() { S.mode = 'final'; S.p = null; V.face = null; V.sel = -1; V.aim = centre(420); V.landed = performance.now(); disk.mark = keep(); save(); announce("They're all waiting. " + ENDS.map(e => ST.PATHS[e].name + ': ' + ST.PATHS[e].what).join(' ')); relist(); }
+  function choose(e) { S.path = e; A.fx('tick'); say(ST.PATHS[e].start); }
+  function card() {
+    const e = ENDS.includes(S.path) ? S.path : ENDS.find(k => ST.PATHS[k].start[0] === (S.node || '')[0]) || 'walk'; S.path = e; V.still = view(); S.mode = 'end'; V.card = performance.now(); V.face = null; if (!disk.endings.includes(e)) disk.endings.push(e); disk.playthroughs++; disk.save = null; persist(); announce('Ending: ' + ST.PATHS[e].name + '. ' + ST.PATHS[e].card); relist();
+  }
+  function load(v) { Object.assign(S, fresh(), copy(v)); V.ghost = null; V.hold = 0; V.walk = null; V.cam = centre(S.room === 'kitchen' && S.act === 2 ? 420 : MID[S.room]); V.fade = performance.now(); A.setRoom(S.room, .4); A.setDecay(S.decay, .4); if (S.mode === 'final') return final(); if (S.mode === 'talk' && S.node) return begin(S.node); explore(); }
+  function start() { Object.assign(S, fresh()); V.ghost = null; V.cam = centre(MID.kitchen); V.fade = performance.now(); A.setDecay(0, .2); A.setRoom('kitchen', 1.2); say(ST.START); }
+  function title() { S.mode = 'title'; Object.assign(S, fresh()); V.face = null; V.hold = 0; V.ghost = null; V.walk = null; V.sel = -1; V.cam = centre(330); A.setDecay(0); A.setRoom('out', .8); relist(); }
+
+  /* ---------------------------------------------------------------- actions */
+  /* everything that can be pressed right now: {label, run, box?|hot?} */
+  let boxes = [], sig = '';
+  function relist() {
+    const l = []; if (S.mode === 'title') { if (disk.save) l.push({ label: 'Continue', run: () => load(disk.save) }); l.push({ label: disk.save ? 'Start over' : disk.endings.length ? 'Start again' : 'Start', run: start }); if (disk.mark && disk.endings.length) l.push({ label: 'Go to the last choice', run: () => load(disk.mark) }); if (KD.home) l.push({ label: 'Other game', run: KD.home }); }
+    else if (S.mode === 'explore') for (const h of ST.HOT[S.room](S)) l.push({ label: h.label, hot: spot(h.id), main: h.main, door: h.door, run: () => act(h) });
+    else if (S.mode === 'talk' && !V.hold && S.node) { const q = N[S.node]; if (q.choices && open()) for (const c of q.choices) l.push({ label: c.label, choice: 1, run: () => pick(c) }); }
+    else if (S.mode === 'final') for (const e of ENDS) l.push({ label: ST.PATHS[e].name, what: ST.PATHS[e].what, run: () => choose(e) });
+    else if (S.mode === 'end') { l.push({ label: 'Go back to the choice', run: () => load(disk.mark) }, { label: 'Start again', run: start }, { label: 'Title', run: title }); }
+    V.items = l; if (V.sel >= l.length) V.sel = -1; mirror();
+  }
+  function mirror() {
+    const talk = S.mode === 'talk' && !(N[S.node] && N[S.node].choices && open()), k = S.mode + S.room + (S.node || '') + V.items.map(i => i.label).join('|') + talk; if (k === sig) return; sig = k; const box = $('acts'), had = box.contains(document.activeElement); box.textContent = '';
+    const mk = (label, run, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => { A.init(); run(); }; b.onfocus = () => { V.sel = i; const h = V.items[i]; if (h && h.hot) V.aim = centre(h.hot[0] + h.hot[2] / 2); }; b.onblur = () => { V.sel = -1; }; box.append(b); }; if (talk) mk('Next', tap, -1); V.items.forEach((it, i) => mk(it.label + (it.what ? ': ' + it.what : ''), it.run, i)); if (had && box.firstChild) box.firstChild.focus();
+  }
+  const announce = t => { $('live').textContent = t; };
+  function toggles() { $('b-flicker').textContent = 'Flicker ' + (disk.flicker ? 'on' : 'off'); $('b-audio').textContent = 'Audio ' + (disk.audio ? 'on' : 'off'); }
+  const flip = k => { disk[k] = !disk[k]; if (k === 'audio') A.setMuted(!disk.audio); toggles(); local(); };
+  $('b-flicker').onclick = () => flip('flicker'); $('b-audio').onclick = () => { A.init(); flip('audio'); };
+
+  /* first press finishes the line, the second moves on. Only the silence before an ugly line makes you wait, and only the first time */
+  function tap() {
+    const now = performance.now(); if (S.mode !== 'talk') return; if (V.hold) { if (V.known) begin(V.next); return; }
+    if (!V.done) return finish(now); if (N[S.node].choices) { if (!open()) { V.done = -1e6; relist(); } return; } if (now - V.done < 110) return; follow();
+  }
+  const place = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+  function under(x, y) { let hit = null, small = 1e9; for (const b of boxes) if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h && b.w * b.h < small) { small = b.w * b.h; hit = b; } return hit; }
+  function press(x, y) { const b = under(x, y); if (b) return b.run(); tap(); }
+  on(cv, 'pointerdown', e => { e.preventDefault(); A.init(); const [x, y] = place(e); V.mx = x; V.my = y; V.down = { id: e.pointerId, x, y, cam: V.cam, t: performance.now(), drag: false, held: false, touch: e.pointerType !== 'mouse' }; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* gone already */ } if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); });
+  on(cv, 'pointermove', e => { const [x, y] = place(e); V.mx = x; V.my = y; const d = V.down; if (d && d.id === e.pointerId && S.mode === 'explore' && !d.held && (d.drag || Math.abs(x - d.x) > 7)) { d.drag = true; V.aim = null; V.vel = 0; V.cam = clamp(d.cam - (x - d.x), 0, RW - W); } });
+  const lift = e => { const d = V.down; if (!d || d.id !== e.pointerId) return; V.down = null; const [x, y] = place(e); if (d.touch) V.mx = V.my = -1; if (e.type === 'pointerup' && !d.drag && !d.held) press(x, y); };
+  on(cv, 'pointerup', lift); on(cv, 'pointercancel', lift); on(cv, 'pointerleave', () => { if (!V.down) V.mx = V.my = -1; }); on(cv, 'contextmenu', e => e.preventDefault());
+  const keys = new Set(); on(window, 'keyup', e => keys.delete(e.key)); on(window, 'blur', () => { keys.clear(); V.down = null; });
+  on(window, 'keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || (e.target && e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' '))) return; const k = e.key, l = V.items;
+    if (k === 'f' || k === 'F') return flip('flicker'); if (k === 'm' || k === 'M') { A.init(); return flip('audio'); }
+    if (k === 'ArrowLeft' || k === 'ArrowRight') { keys.add(k); e.preventDefault(); return; }
+    if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); if (l.length) { V.sel = (V.sel + (k === 'ArrowDown' ? 1 : V.sel < 0 ? 0 : -1) + l.length) % l.length; const h = l[V.sel].hot; if (h) V.aim = centre(h[0] + h[2] / 2); } return; }
+    if (/^[1-9]$/.test(k) && S.mode !== 'explore' && l[k - 1]) { A.init(); return l[k - 1].run(); }
+    if ((k === 'Enter' || k === ' ') && !e.repeat) { e.preventDefault(); A.init(); if (V.sel >= 0 && l[V.sel]) return l[V.sel].run(); if (S.mode === 'title') return l[0].run(); tap(); }
+  });
+
+  /* --------------------------------------------------------------- drawing */
+  const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) buf[y * W + x] = c; };
+  const rect = (x, y, w, h, c) => { x |= 0; y |= 0; const x1 = Math.min(W, x + w), y1 = Math.min(H, y + h); for (let j = Math.max(0, y); j < y1; j++) buf.fill(c, j * W + Math.max(0, x), j * W + Math.max(Math.max(0, x), x1)); };
+  const frame = (x, y, w, h, c) => { rect(x, y, w, 1, c); rect(x, y + h - 1, w, 1, c); rect(x, y, 1, h, c); rect(x + w - 1, y, 1, h, c); };
+  const write = (s, x, y, c, k = 1) => { x |= 0; y |= 0; for (const ch of s) { const g = F.glyph(ch); for (let i = 0; i < g.length; i++) for (let j = 0; j < 8; j++) if (g[i] >> j & 1) { if (k === 1) put(x + i, y + j, c); else rect(x + i * k, y + j * k, k, k, c); } x += (g.length + 1) * k; } return x; };
+  const shaded = (s, x, y, c) => { rect(x - 3, y - 2, F.width(s) + 6, 12, INK); write(s, x, y, c); };
+  /* black in from the edges, dithered. Worked out once for each step and kept */
+  function mask(edge) {
+    const key = Math.round(edge * 40); let m = veil.get(key); if (m) return m; m = new Uint8Array(W * RH); const e0 = key / 40; for (let y = 0; y < RH; y++) for (let x = 0; x < W; x++) { const u = Math.min(x + .5, W - x - .5) / W * 2, v = Math.min(y + .5 + Math.min(0, -IY), RH - y) / RH * 2, k = Math.min(u, v * 1.3) - e0 + (vnoise(x * .03, y * .03, 4) - .5) * .08; if (k > 0 || bayer(x, y) < 1 + k * 7) m[y * W + x] = 1; } if (veil.size > 24) veil.clear(); veil.set(key, m); return m;
+  }
+  const blitRoom = (f, cam, dx = 0) => { cam |= 0; for (let y = Math.max(0, -IY); y < RH && y + IY < H; y++) { const o = (y + IY) * W; for (let x = 0; x < W; x++) { const sx = x + cam - dx; buf[o + x] = sx >= 0 && sx < RW ? f.d[y * RW + sx] : INK; } } };
+  const C32 = Uint32Array.from(KD.RGB, c => new Uint32Array(new Uint8Array([c[0], c[1], c[2], 255]).buffer)[0]);
+  /* A close-up is drawn at twice the grid of everything else. While one is up, the picture is made in `hi`, four cells to a pixel,
+     and `buf` says FINE wherever that is what should show; boxes and labels go over it in `buf` as usual */
+  const B8 = Array.from({ length: 64 }, (_, i) => { let v = 0, x = i & 7, y = i >> 3; for (let b = 0; b < 3; b++) { const p = x >> b & 1, q = y >> b & 1; v = v << 2 | (p ^ q) << 1 | q; } return (v + .5) / 64; }), STEP = [INK, MUST, INK, SAGE, INK, SCAB];
+  /* how far in from the edge each cell is, with its dither already in it: the black has reached it once `edge` passes this */
+  function edges() { if (edge2) return edge2; const w = 2 * W, h = 2 * RH, m = new Float32Array(w * h), top = 2 * Math.max(0, -IY); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = Math.min(x + .5, w - x - .5) / w * 2, v = Math.min(y + .5 - top, h - y) / h * 2; m[y * w + x] = Math.min(u, v * 1.3) + (vnoise(x * .015, y * .015, 4) - .5) * .08 + (1 - B8[(y & 7) << 3 | x & 7]) / 5; } return edge2 = m; }
+  function closeup(f, X, dy, edge, st) {
+    const w = 2 * W, m = edges(), y0 = 2 * Math.max(0, -IY), y1 = 2 * Math.min(RH, H - IY), sink = .16 + .07 * st, X2 = 2 * X; for (let y = y0; y < y1; y++) { const sy = y - (y > 340 ? dy : 0), low = smooth(150, 520, y) * .4, ly = ((y >> 1) + IY) * W, sr = sy * f.w, o = y * w; for (let x = 0; x < w; x++) { const i = o + x, b = B8[(y & 7) << 3 | x & 7]; if (edge >= m[i]) { hi[i] = INK; continue; } const sx = x - X2, c = sx >= 0 && sx < f.w ? f.d[sr + sx] : 255; if (c !== 255) { hi[i] = c; continue; }
+      let r = buf[ly + (x >> 1)]; const k = sink + low; if (b < k) r = STEP[r]; if (B8[(y + 3 & 7) << 3 | x + 5 & 7] < k * .7) r = STEP[r]; hi[i] = r; } } for (let y = y0 >> 1; y < y1 >> 1; y++) buf.fill(FINE, (y + IY) * W, (y + IY) * W + W);
+  }
+  const sprite = (f, X, dy, late) => { for (let y = Math.max(0, -IY); y < RH && y + IY < H; y++) { const sy = y - (y > 170 ? dy : 0), o = (y + IY) * W; for (let x = 0; x < W; x++) { const sx = x - X; if (sx < 0 || sx >= SW) continue; const c = f.d[sy * 2 * f.w + sx * 2]; if (c !== 255) buf[o + x] = c; } } };
+  /* in the mirror: her, and the bathroom door behind her */
+  function glass() { const f = KD.frame(S.act === 1 ? 'bath0' : 'bath1b'), half = Math.min(150, (W >> 1) - 7), c = W >> 1; for (let y = Math.max(0, -IY); y < RH && y + IY < H; y++) for (let x = 0; x < W; x++) { const u = x - c, a = Math.abs(u), o = (y + IY) * W + x, e = Math.min(half - a, y - 8); if (e < 0) { buf[o] = a > half + 5 || y < 3 ? f.d[Math.max(0, y) * RW + 350 + ((x * 3) % 60)] === BONE && bayer(x, y) < .4 ? SAGE : (a - half) % 15 === 0 || y % 15 === 0 ? INK : bayer(x, y) < .45 ? SAGE : INK : e > -2 ? INK : e > -5 ? BONE : INK; continue; } let sx = 150 - u; if (sx > 236) sx = 472 - sx; const q = f.d[y * RW + clamp(sx, 0, RW - 1)]; buf[o] = q === BONE ? (bayer(x, y) < .5 ? BONE : SAGE) : q; } }
+  /* in the television once it is off: her, and a bit of window */
+  function telly() {
+    const half = Math.min(150, (W >> 1) - 7), c = W >> 1; for (let y = Math.max(0, -IY); y < RH && y + IY < H; y++) for (let x = 0; x < W; x++) {
+      const u = x - c, e = Math.min(half - Math.abs(u), y - 8), b = bayer(x, y); let v = INK; if (e < 0) v = e > -11 && e < -1 && b < (e < -8 ? .2 : .5) ? SAGE : INK;
+      else { const q = half - u, w = smooth(half * .14, half * .2, q) * smooth(half * .46, half * .46 - 6, q + (y - 150) * .12) * smooth(112, 120, y + q * .16) * smooth(176, 168, y + q * .16); if (b < w * .66 || (vnoise(x * .9, y * .9, 11) > .86 && b < .3)) v = SAGE; } buf[(y + IY) * W + x] = v; }
+  }
+  const veiled = edge => { const m = mask(edge); for (let y = Math.max(0, -IY); y < RH && y + IY < H; y++) for (let x = 0; x < W; x++) if (!m[y * W + x]) buf[(y + IY) * W + x] = INK; };
+  const dimmed = (k, y0 = 0, y1 = H) => { for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) if (bayer(x, y) < k) buf[y * W + x] = INK; };
+  const hall = () => hall.s && hall.s.w === W ? hall.s : (hall.s = new KD.Surface(W, RH)); let hallIdx = null, hallAt = 0;
+  function corridor(cam, back, d, now) { if (!hallIdx || hallIdx.length !== W * RH || now - hallAt > 30) { const s = hall(); s.hard.fill(255); KD.hall.cast(s, cam, d, { back, lit: { kitchen: 1 }, tv: .8, open: null }); hallIdx = s.resolve(); hallAt = now; } for (let y = Math.max(0, -IY); y < RH && y + IY < H; y++) buf.set(hallIdx.subarray(y * W, y * W + W), (y + IY) * W); }
+  function drawWalk(now) {
+    const w = V.walk, t = clamp((now - w.t0) / w.ms), e = t * t * (3 - 2 * t), d = S.act === 1 ? 0 : S.decay > 1 ? 3 : 1, bob = Math.abs(Math.sin(t * Math.PI * 3)) * .035; let z0 = .1, z1 = 1.5, yaw = 0; const door = w.back ? w.from : w.to; if (door === 'livingroom') { z0 = w.back ? .3 : .6; z1 = 3.3; } else if (door === 'bathroom') { z0 = w.back ? 1.6 : .2; z1 = w.back ? 2.8 : 1.45; yaw = w.back ? 0 : -1.05 * smooth(.45, 1, t); } if (w.to === 'hallway' && !w.back) z1 = .9;
+    corridor({ x: .06 * Math.sin(t * 9), z: z0 + (z1 - z0) * e, yaw, bob }, w.back, d, now); veiled(.12 + .5 * smooth(.72, 1, t) + .4 * smooth(.12, 0, t));
+  }
+  function drawSqueeze(now) {
+    const t = clamp((now - V.walk.t0) / V.walk.ms), f = KD.frame('x1_look'), x0 = W - 120, x1 = Math.min(0, W / 2 - KD.SHOTS.x1_look), e = smooth(.05, .62, t); corridor({ x: -.35 * smooth(0, .5, t), z: 1.2 + .5 * e, yaw: .12 * e, bob: Math.sin(t * 14) * .012 }, true, 1, now); sprite(f, Math.round(x0 + (x1 - x0) * e), 0); veiled(.16 + .3 * e + 1.2 * smooth(.86, 1, t));
+  }
+  const LABEL = i => '[' + i.label + ']';
+  function drawSpots(now) {
+    const l = V.items, cam = V.cam | 0, over = V.down || V.mx >= 0 ? under(V.mx, V.my) : null; boxes = []; const min = finger(), used = [], pulse = .5 + .5 * Math.sin(now / 420), show = [];
+    l.forEach((it, i) => { const [a, b, w, h] = it.hot, x = a - cam, x0 = Math.max(1, x), x1 = Math.min(W - 1, x + w), y0 = Math.max(b + IY, IY > 0 ? IY : 2), y1 = Math.min(b + h + IY, Math.min(H, IY + RH) - 2); if (x1 - x0 < 6 || (x1 - x0 < w * .3 && x1 - x0 < 24)) return; const bw = Math.max(min, x1 - x0), bh = Math.max(min, y1 - y0), box = { x: (x0 + x1 - bw) / 2, y: (y0 + y1 - bh) / 2, w: bw, h: bh, run: it.run, it, i }; boxes.push(box); show.push([it, i, x0, y0, x1, y1, box]); });
+    show.sort((p, q) => (q[0].main ? 1 : 0) - (p[0].main ? 1 : 0)); for (const [it, i, x0, y0, x1, y1, box] of show) {
+      const hot = i === V.sel || (over && over.i === i), c = hot ? BONE : it.main ? (pulse > .5 ? BONE : ART) : pulse > .62 ? BONE : MUST, L = hot || it.main ? 9 : 6; for (const [cx, cy, sx, sy] of [[x0, y0, 1, 1], [x1 - 1, y0, -1, 1], [x0, y1 - 1, 1, -1], [x1 - 1, y1 - 1, -1, -1]]) { for (let q = -1; q <= L; q++) { put(cx + q * sx, cy + sy, INK); put(cx + sx, cy + q * sy, INK); put(cx + q * sx, cy - sy, INK); put(cx - sx, cy + q * sy, INK); } for (let q = 0; q < L; q++) { put(cx + q * sx, cy, c); put(cx, cy + q * sy, c); } }
+      if (!(coarse || hot || it.main)) continue; const s = LABEL(it), w = F.width(s) + 6; let lx = clamp(((x0 + x1 - w) / 2) | 0, 2, W - w - 2), ly = Math.max(y0 - 13, (IY > 0 ? IY : 16) + 2); for (let q = 0; q < 12 && used.some(([a, b, e]) => lx < a + e + 2 && lx + w + 2 > a && ly < b + 13 && ly + 13 > b); q++) ly += 13; used.push([lx, ly, w]); rect(lx, ly, w, 12, INK); write(s, lx + 3, ly + 2, hot ? BONE : it.main ? c : MUST); boxes.push({ x: lx, y: ly, w, h: Math.max(12, min * .6), run: it.run, it, i });
+    }
+    /* there is more room that way */
+    const arrow = (x, s) => { const y = IY + RH / 2 | 0; for (let q = 0; q < 6; q++) { rect(x - 1, y - 7, 9, 15, INK); } for (let q = 0; q < 6; q++) { put(x + (s > 0 ? q : 6 - q), y - 5 + q, pulse > .4 ? BONE : MUST); put(x + (s > 0 ? q : 6 - q), y + 5 - q, pulse > .4 ? BONE : MUST); } }; if (cam > 2) arrow(4, -1); if (cam < RW - W - 2) arrow(W - 12, 1);
+    const g = ST.goal(S); if (g) { const ls = F.wrap(g, W - 24), y = tall ? Math.min(H - 12 * ls.length - 8, IY + RH + 14) : H - 5 - 12 * ls.length; ls.forEach((r, i) => shaded(r.text, 9, y + i * 12, BONE)); if (tall && H - (IY + RH) > 60) write(KD.rooms[S.room].name, 9, y + ls.length * 12 + 6, MUST); }
+  }
+  /* rows that can be pressed, inside whatever box they belong to */
+  function rows(l, x, y, w, rowH, c0) { l.forEach((it, i) => { const over = i === V.sel || (V.mx >= x && V.mx < x + w && V.my >= y && V.my < y + rowH), ty = y + (rowH - (it.what ? 19 : 8) >> 1); rect(x + 1, ty + 1, 3, 5, over ? ART : MUST); if (over) rect(x + 1, ty - 1, 3, 9, ART); write(it.label, x + 9, ty, over ? BONE : c0); if (it.what) F.wrap(it.what, w - 12).slice(0, 1).forEach(r => write(r.text, x + 9, ty + 11, over ? BONE : SAGE === c0 ? BONE : BONE)); boxes.push({ x, y, w, h: rowH, run: it.run, it, i }); y += rowH; }); return y; }
+  function panel(x, y, w, h, rule, c, wet) { rect(x, y, w, h, INK); for (let q = 0; q < rule; q++) frame(x + q, y + q, w - 2 * q, h - 2 * q, c); if (wet) for (let q = 0; q < 2 * (w + h); q++) { const on = q < w ? [x + q, y, 0, 1] : q < 2 * w ? [x + q - w, y + h - 1, 0, -1] : q < 2 * w + h ? [x, y + q - 2 * w, 1, 0] : [x + w - 1, y + q - 2 * w - h, -1, 0], n = Math.round((vnoise(q * .07, 3, 6) - .52 + wet * .06) * 16); for (let k = rule; k < Math.min(6, n); k++) { const X = on[0] + on[2] * k, Y = on[1] + on[3] * k; if (bayer(X, Y) < .7 - k * .09) put(X, Y, SCAB); } } }
+  function drawBox(now) {
+    const q = N[S.node], held = !!V.hold, c = D.cage(V.p), ch = !held && open() && q.choices ? V.items : [], inset = Math.max(c.inset, W > 430 ? 34 : 6) - (W < 300 ? 3 : 0), w = W - 2 * inset, x = inset, lines = F.wrap(V.text, w - 22), rowH = Math.max(15, finger()), name = q.who ? 13 : 0, body = 9 + name + Math.max(2, lines.length) * 12 + 5, h = body + (ch.length ? ch.length * rowH + 3 : 0);
+    let y = tall ? Math.min(H - h - 4, IY + RH - 14 + c.drop * 2) : H - h - 5 + c.drop; const late = S.decay > 1, edge = late ? ART : S.act === 2 ? SCAB : MUST; panel(x, y, w, h, c.rule, edge, S.decay > 0 ? S.decay : 0);
+    if (V.ghost && now < V.ghost.until && !held) { const s = V.ghost.t; rect(x, y - 15, F.width(s) + 14, 13, INK); write(s, x + 8, y - 12, bayer(now / 90 | 0, 1) < .8 ? SCAB : MUST); }
+    let ty = y + 9; if (q.who) { write(q.who.toUpperCase(), x + 11, ty, late ? ART : MUST); ty += 13; } lines.forEach((r, i) => write(r.text.slice(0, Math.max(0, V.n - r.start)), x + 11, ty + i * 12, BONE)); if (ch.length) rows(ch, x + 5, y + body, w - 10, rowH, BONE); else if (!held && open() && (now / 420 | 0) & 1) rect(x + w - 13, y + body - 11, 5, 5, late ? ART : BONE);
+  }
+  function drawHud() {
+    const y = tall ? Math.max(4, (IY - 10) >> 1) : 5, min = finger(); let x = W - 5; for (const [k, s] of [['audio', 'AUDIO: ' + (disk.audio ? 'ON' : 'OFF')], ['flicker', 'FLICKER ' + (disk.flicker ? 'ON' : 'OFF')]]) { const w = F.width(s); x -= w; const focus = document.activeElement === $('b-' + k); rect(x - 3, y - 2, w + 6, 12, INK); write(s, x, y, focus ? BONE : disk[k] ? MUST : SAGE); if (focus) rect(x, y + 10, w, 1, BONE); boxes.push({ x: x - 6, y: Math.max(0, y - 4), w: w + 12, h: Math.max(18, min * .8), run: () => flip(k) }); x -= 12; }
+  }
+  function drawTitle(now) {
+    boxes = []; const f = KD.frame(disk.endings.length ? 'hall3' + 'abcb'[(now / 760 | 0) % 4] : 'hall0'); blitRoom(f, V.cam); veiled(.3); const k = W < 300 ? 3 : 4, a = 'KEEP IT', b = 'DOWN', y = IY + (tall ? 54 : 34) + Math.max(0, -IY); for (const [s, i] of [[a, 0], [b, 1]]) { const w = F.width(s) * k, x = (W - w) >> 1; rect(x - 8, y + i * 10 * k - 6, w + 16, 10 * k + 4, INK); } for (const [s, i] of [[a, 0], [b, 1]]) write(s, (W - F.width(s) * k) >> 1, y + i * 10 * k, BONE, k);
+    const rowH = Math.max(17, finger()), n = V.items.length, w = 160, x = (W - w) >> 1, h = n * rowH + 10, foot = 'Endings seen: ' + disk.endings.length + ' of 3', yy = tall ? Math.min(H - h - 30, IY + RH + 8) : H - h - 26; panel(x, yy, w, h, 1, MUST); rows(V.items, x + 5, yy + 5, w - 10, rowH, BONE); if (disk.endings.length) shaded(foot, (W - F.width(foot)) >> 1, yy + h + 8, MUST);
+  }
+  function drawFinal(now) { boxes = []; const rowH = Math.max(27, finger()), w = Math.min(W - 16, 330), x = (W - w) >> 1, h = rowH * 3 + 14, y = tall ? Math.min(H - h - 6, IY + RH - 6) : H - h - 6; panel(x, y, w, h, 3, ART, 2); rows(V.items, x + 7, y + 7, w - 14, rowH, ART); }
+  function drawEnd(now) {
+    boxes = []; const t = now - V.card, P = ST.PATHS[S.path], w = Math.min(W - 16, 360), x = (W - w) >> 1, ls = F.wrap(P.card, w - 24), said = `You said something ${S.push} ${S.push === 1 ? 'time' : 'times'}. You let it go ${S.eat} ${S.eat === 1 ? 'time' : 'times'}.`, ss = F.wrap(said, w - 24), seen = ENDS.map(e => disk.endings.includes(e) ? ST.PATHS[e].name : 'not seen'), rowH = Math.max(16, finger()), h = 14 + 24 + ls.length * 12 + 6 + ss.length * 12 + 6 + 36 + 6 + 3 * rowH + 6;
+    const y = tall ? Math.max(4, Math.min(H - h - 6, IY + 96)) : Math.max(3, (H - h) >> 1); dimmed(.35, 0, H); panel(x, y, w, h, 2, ART, S.path === 'walk' ? 0 : 2); let ty = y + 12; write(P.name, x + 12, ty, ART, 2); ty += 24; ls.forEach(r => { write(r.text, x + 12, ty, BONE); ty += 12; }); ty += 6; ss.forEach(r => { write(r.text, x + 12, ty, MUST); ty += 12; }); ty += 6; ENDS.forEach((e, i) => { const got = disk.endings.includes(e); frame(x + 12, ty, 7, 7, got ? BONE : SAGE); if (got) rect(x + 14, ty + 2, 3, 3, e === S.path ? ART : BONE); write(seen[i], x + 25, ty, got ? BONE : SAGE); ty += 12; }); ty += 6; if (t > 700) rows(V.items, x + 5, ty, w - 10, rowH, BONE);
+  }
+  function draw(now) {
+    buf.fill(INK); boxes = []; const m = S.mode;
+    if (m === 'title') drawTitle(now); else if (m === 'walk') drawWalk(now); else if (m === 'squeeze') drawSqueeze(now);
+    else if (m === 'end') { blitRoom(KD.frame(V.still), V.cam); drawEnd(now); }
+    else {
+      const sh = now < V.shake && disk.flicker ? ((now / 38 | 0) & 1 ? 3 : -3) : 0; if (!V.black) {
+        if (V.face) {
+          let f = KD.frame(V.face); const cx = KD.SHOTS[V.face], st = S.stages[S.p], mouth = !V.hold && !V.done && N[S.node].who === S.p && (now / 85 | 0) % 3 && /[a-z]/i.test(V.text[V.n - 1] || ''); if (mouth) f = KD.frame(V.face + '.o') || f; else if (now > V.blink) { if (now > V.blink + 120) V.blink = now + 1800 + Math.random() * (st > 1 ? 6500 : 3200); else if (S.ex !== 'eyes' && !(S.p === 'diane' && st > 1) && !(S.p === 'greg' && st > 2)) f = KD.frame(V.face + '.b') || f; }
+          const slide = Math.round(12 * (1 - smooth(0, 220, now - V.faceAt))) * (S.p === 'dale' ? 1 : -1), X = clamp(Math.round(W / 2 - cx), W - SW, 0); if (S.p === 'me') S.room === 'bathroom' ? glass() : telly(); else blitRoom(KD.frame(behind()), S.room === 'kitchen' ? clamp(40, 0, RW - W) : V.cam); closeup(f, X + sh + slide, V.hold ? 0 : Math.round(1 + Math.sin(now / 950)), D.cage(V.p).edge * .62, st);
+        } else blitRoom(KD.frame(view()), V.cam, sh);
+        if (!V.face) veiled(m === 'explore' ? .03 + V.p * .12 : S.mode === 'final' ? .1 : .05 + V.p * .2); const fd = now - V.fade; if (fd < 260) dimmed(1 - fd / 260, 0, H);
+      }
+      if (disk.flicker && now > V.dipAt && !V.hold) { if (now > V.dipAt + 90) { V.dipAt = now + 1400 + Math.random() * 6500; if (Math.random() < .3) V.dipAt = now + 70; } else dimmed(.25, Math.max(0, IY), Math.min(H, IY + RH)); }
+      if (m === 'explore') drawSpots(now); else if (m === 'final') drawFinal(now); else if (S.node) drawBox(now);
+    }
+    drawHud(); for (let y = 0; y < H; y++) { const o = y * W, a = 4 * y * W, b = a + 2 * W, h0 = 4 * (y - IY) * W, h1 = h0 + 2 * W; for (let x = 0; x < W; x++) { const c = buf[o + x], q = 2 * x; if (c === FINE) { px32[a + q] = C32[hi[h0 + q]]; px32[a + q + 1] = C32[hi[h0 + q + 1]]; px32[b + q] = C32[hi[h1 + q]]; px32[b + q + 1] = C32[hi[h1 + q + 1]]; } else px32[a + q] = px32[a + q + 1] = px32[b + q] = px32[b + q + 1] = C32[c]; } } ctx.putImageData(img, 0, 0);
+  }
+
+  /* ------------------------------------------------------------------ loop */
+  function step(now, dt) {
+    const p = pressure(); V.p += (p - V.p) * Math.min(1, dt * (V.hold ? 0 : 3.2)); if (S.mode === 'title') V.cam = clamp(centre(330) + Math.sin(now / 5200) * 26, 0, RW - W);
+    if (S.mode === 'talk') {
+      if (V.hold) { if (now >= V.hold) begin(V.next); }
+      else if (!V.done) { const t = V.text; while (V.n < t.length && now - V.at >= V.wait[V.n]) { V.at += V.wait[V.n]; if (now - V.at > 400) V.at = now; const ch = t[V.n++]; if (/[a-z0-9]/i.test(ch)) A.blip(N[S.node].who || (/^"/.test(t) ? 'me' : ''), ch); } if (V.n >= t.length) finish(now); }
+      else if (N[S.node].choices && open() && !V.items.length) relist();
+    }
+    if (V.walk && now >= V.walk.t0 + V.walk.ms) { if (S.mode === 'walk') arrive(); else if (S.mode === 'squeeze') { V.walk = null; S.room = 'kitchen'; V.cam = centre(420); V.fade = now; A.setRoom('kitchen', .5); say('t1'); } }
+    /* looking round. The hall is heavy to turn in, and heavier next to him */
+    let want = 0; if (S.mode === 'explore') {
+      if (keys.has('ArrowLeft')) want = -1; if (keys.has('ArrowRight')) want = 1; const d = V.down, edge = V.mx < 0 || V.my < Math.max(16, IY) ? 0 : V.mx < W * .12 ? -1 : V.mx > W * .88 ? 1 : 0; if (!want && edge) { if (d ? (now - d.t > 190 && !d.drag) : !coarse) { want = edge; if (d) d.held = true; } } if (want) V.aim = null; }
+    const near = S.room === 'hallway' && S.flags.block && V.cam < 150, sp = D.panSpeed(S.room, near) * (tall ? 1.25 : 1); V.vel += (want * sp - V.vel) * Math.min(1, dt * 7); if (Math.abs(V.vel) > .5) V.cam = clamp(V.cam + V.vel * dt, 0, RW - W); if (V.aim !== null) { const g = V.aim - V.cam; if (Math.abs(g) < .6) { V.cam = V.aim; V.aim = null; } else V.cam += g * Math.min(1, dt * 2.6); } A.look((V.cam + W / 2) / RW);
+  }
+  let last = 0, drawn = 0, raf = 0; const loop = now => { raf = requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000); last = now; step(now, dt); if (now - drawn > 28) { drawn = now; draw(now); } };
+  const seen = new ResizeObserver(size); seen.observe($('stage')); A.setMuted(!disk.audio); toggles(); size(); title(); cloud.open(); raf = requestAnimationFrame(loop);
+  function stop() { if (gone.aborted) return; cancelAnimationFrame(raf); seen.disconnect(); clearTimeout(cloud.timer); halt.abort(); leaving(); A.quit(); }
+  KD.game = { S, V, disk, get boxes() { return boxes; }, get size() { return { W, H, IY, tall, scale }; }, load, tap, walk, stop };
+})();

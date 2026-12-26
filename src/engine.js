@@ -7,6 +7,9 @@
   const tube = document.getElementById('tube'), live = document.getElementById('live'), srBox = document.getElementById('sr-choices');
   const audio = (m, ...a) => { try { BW.audio && BW.audio[m] && BW.audio[m](...a); } catch (e) { console.warn('audio', m, e); } };
 
+  /* everything this file starts, it can stop: listeners go with `halt`, and nothing that was still waiting writes a save afterwards */
+  const halt = new AbortController(), gone = halt.signal, on = (el, ev, f, o) => el.addEventListener(ev, f, Object.assign({ signal: gone }, o));
+
   /* ------------------------------------------------------------------ story */
   const O = BW.STORY, E = BW.EXPANSION, SCENES = {};
   for (const id in O.scenes) SCENES[id] = Object.assign({}, O.scenes[id], E.splices[id], E.stage[id]);
@@ -45,10 +48,10 @@
       try {
         const use = window.claude && window.claude.use; if (!use) return;
         const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); if (!db || !user) return;
-        const uid = await user.id(); if (!uid) return;
+        const uid = await user.id(); if (!uid || gone.aborted) return;
         const doc = db.doc('data/users/' + uid + '/save');
         /* wait for an answer the store has confirmed: a cached copy may be older than another phone's save */
-        const snap = await new Promise((ok, no) => { let off = null, got = false; off = doc.onSnapshot(v => { if (got || v.metadata.fromCache) return; got = true; ok(v); if (off) off(); }, no); if (got) off(); });
+        const snap = await new Promise((ok, no) => { let off = null, got = false; off = doc.onSnapshot(v => { if (got || v.metadata.fromCache) return; got = true; ok(v); if (off) off(); }, no); if (got) off(); else gone.addEventListener('abort', () => off()); }); if (gone.aborted) return;
         const far = snap.exists ? snap.data() : null;
         if (far) {
           for (const l of letters(far)) if (ENDINGS.includes(l) && !disk.endings.includes(l)) disk.endings.push(l);
@@ -71,13 +74,13 @@
       this.busy = true; this.dirty = false;
       try { await this.doc.set({ v: 3, playthroughs: disk.playthroughs, finished: !!disk.finished, read: Object.keys(disk.read).join(' '), at: disk.at || 0, endings: disk.endings.slice(), save: disk.save ? JSON.stringify(disk.save) : '' }); this.fails = 0; }
       catch (e) { this.dirty = true; this.fails = (this.fails || 0) + 1; }
-      this.busy = false; if (this.dirty && this.fails < 4) this.push();
+      this.busy = false; if (this.dirty && this.fails < 4) gone.aborted ? this.flush() : this.push();
     }
   };
   /* iOS kills background pages without warning: write everything the moment we lose the screen */
   const leave = () => { local(); cloud.flush(); };
-  addEventListener('pagehide', leave);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
+  on(window, 'pagehide', leave);
+  on(document, 'visibilitychange', () => { if (document.hidden) leave(); });
   const lessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (disk.calm === undefined) disk.calm = lessMotion;
 
@@ -168,7 +171,7 @@
   }
   function warm(id) {                                   // paint the next room before it is needed
     const n = SCENES[id]; if (!n || !n.room || cache.has(n.room + n.decay + (n.decay ? 0 : Math.min(S.loop, 2)))) return;
-    (window.requestIdleCallback || (f => setTimeout(f, 60)))(() => stage(n.room, n.decay));
+    (window.requestIdleCallback || (f => setTimeout(f, 60)))(() => { if (!gone.aborted) stage(n.room, n.decay); });
   }
   const targets = n => n.choices ? n.choices.map(c => c.next) : Array.isArray(n.next) ? n.next.map(b => b.next) : n.next ? [n.next] : [];
   const props = new Map();
@@ -350,6 +353,7 @@
     { id: 'over', when: () => !!disk.save, label: () => S.sure ? 'SURE?' : 'START OVER', act: () => { if (S.sure) begin(); else { S.sure = true; mirror(); } } },
     { id: 'jump', when: () => jumps().length > 0, label: () => 'JUMP BACK', act: () => choose('title') },
     { id: 'other', when: () => !!disk.other, label: () => 'OTHER DEVICE', act: () => { const o = disk.other; if (disk.save) disk.other = disk.save; else delete disk.other; begin(o); } },
+    { id: 'home', when: () => !!BW.home, label: () => 'OTHER GAME', act: () => BW.home() },
   ];
   const switches = () => S.mode === 'title' ? hud.concat(other.filter(b => b.when())) : hud;
   let hudHot = null;
@@ -842,9 +846,9 @@
     mid('GO BACK TO', y + 11); S.items.forEach((it, i) => button(it, i === S.sel, t)); dissolve((t - S.cardAt) / 300);
   }
 
-  let lastTick = -1, last = 0;
+  let lastTick = -1, last = 0, raf = 0;
   function loop(t0) {
-    requestAnimationFrame(loop);
+    raf = requestAnimationFrame(loop);
     const t = now(); if (S.mode === 'play') { type(t); beat(t); }
     const tick = (t / 41.7) | 0, glide = S.mode === 'play' && (S.node.explore || (staring() && ptr && ptr.drag)) && (moving || (ptr && (ptr.drag || ptr.x < VW * ZONE || ptr.x > VW * (1 - ZONE))));
     if (tick === lastTick && !glide) return; lastTick = tick;   // 24 fps output, 12 fps art
@@ -878,16 +882,16 @@
   const hudAt = (x, y) => switches().find(b => inside(x, y, [b.x, b.y, b.w, b.h], coarse ? 2 : 1)) || (coarse && switches().find(b => inside(x, y, [b.x, b.y, b.w, b.h], 7))) || null;
   function hover(i) { if (i !== S.sel) { S.sel = i; if (i >= 0) audio('hover'); } }
   /* browsers keep audio locked until a tap or key: whatever the first one lands on, it opens the sound */
-  for (const ev of ['click', 'keydown']) addEventListener(ev, () => audio('init'), true);
+  for (const ev of ['click', 'keydown']) on(window, ev, () => audio('init'), { capture: true });
   /* pointer: a tap picks, a drag or a finger held at the edge moves the camera, and whatever moved the camera never picks */
   const hunting = () => S.mode === 'play' && !!S.node.explore, loose = () => hunting() || staring();
-  tube.addEventListener('pointerdown', e => {
+  on(tube, 'pointerdown', e => {
     if (srBox.contains(e.target) || !e.isPrimary) return;
     const [x, y] = at(e); swallow = false;
     ptr = { x, y, touch: e.pointerType !== 'mouse', down: true, at: now(), sx: x, sy: y, px: e.clientX, py: e.clientY, cx: aim.x, cy: aim.y, lx: x, lt: now() }; aim.v = 0; delete aim.to;
     if (loose()) { try { tube.setPointerCapture(e.pointerId); } catch (_) { /* pointer already gone */ } if (ptr.touch && !hudAt(x, y)) hover(itemAt(x, y)); }
   });
-  tube.addEventListener('pointermove', e => {
+  on(tube, 'pointermove', e => {
     if (!e.isPrimary) return;
     const [x, y] = at(e), touch = e.pointerType !== 'mouse'; if (touch && !ptr) return;
     if (!ptr && !e.movementX && !e.movementY) return;     // browsers send a move nobody made when the page changes under a still cursor
@@ -908,11 +912,11 @@
     if (!ptr || !e.isPrimary) return; swallow = !!ptr.moved; if (ptr.drag && now() - ptr.lt > 80) aim.v = 0;
     if (ptr.touch) { ptr = null; if (swallow || e.type === 'pointercancel') S.sel = -1; } else ptr.down = ptr.drag = ptr.moved = false;
   };
-  tube.addEventListener('pointerup', release); tube.addEventListener('pointercancel', release);
-  tube.addEventListener('pointerleave', () => { hudHot = null; if (ptr && !ptr.down) ptr = null; });
-  tube.addEventListener('contextmenu', e => { if (coarse) e.preventDefault(); });                // a held finger is looking, not asking for a menu
-  tube.addEventListener('wheel', e => { if (!hunting()) return; delete aim.to; aim.x = clamp(aim.x + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode ? 12 : .5), 0, 480 - VW); moving = true; }, { passive: true });
-  tube.addEventListener('click', e => {
+  on(tube, 'pointerup', release); on(tube, 'pointercancel', release);
+  on(tube, 'pointerleave', () => { hudHot = null; if (ptr && !ptr.down) ptr = null; });
+  on(tube, 'contextmenu', e => { if (coarse) e.preventDefault(); });                // a held finger is looking, not asking for a menu
+  on(tube, 'wheel', e => { if (!hunting()) return; delete aim.to; aim.x = clamp(aim.x + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode ? 12 : .5), 0, 480 - VW); moving = true; }, { passive: true });
+  on(tube, 'click', e => {
     if (srBox.contains(e.target)) return;
     if (swallow) { swallow = false; return; }
     hudHot = null; const [x, y] = at(e), b = hudAt(x, y); if (b) { b.act(); audio('click'); return; }
@@ -921,7 +925,7 @@
     else if (hunting()) { S.sel = -1; if (!S.shut) advance(); }
     else if (S.mode === 'play' && !(S.done && S.node.choices)) advance();
   });
-  addEventListener('keydown', e => {
+  on(window, 'keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const onBtn = e.target.tagName === 'BUTTON', k = e.key;
     if (k === 'm' || k === 'M') { toggleMute(); return; }
@@ -936,10 +940,13 @@
     else if (/^[1-9]$/.test(k) && S.mode !== 'title') { const it = S.items[k - 1]; if (ready && it && !it.used) { S.sel = k - 1; pick(it); } }
     else if (k === 'Enter' || k === ' ') { e.preventDefault(); if (e.repeat) return; audio('init'); if (S.mode === 'play') advance(); else pick(S.items[S.sel]); }
   });
-  new ResizeObserver(fit).observe(document.body); addEventListener('orientationchange', () => setTimeout(fit, 250));
+  const seen = new ResizeObserver(fit); seen.observe(document.body); on(window, 'orientationchange', () => setTimeout(() => { if (!gone.aborted) fit(); }, 250));
+  function stop() {
+    if (gone.aborted) return; cancelAnimationFrame(raf); seen.disconnect(); clearTimeout(going); clearTimeout(cloud.timer); halt.abort(); leave(); audio('quit'); document.body.classList.remove('tall');
+  }
 
-  BW.game = { S, SCENES, NOTES, NAMES, options, looked, snap, choose, jump, card, go, begin, pick, advance, title, disk, cloud, box: () => box, hud, view: () => ({ VW, VH, tall, K, near, cam, pan, far: 480 - VW }), scr: () => scr };
+  BW.game = { S, SCENES, NOTES, NAMES, options, looked, snap, choose, jump, card, go, begin, pick, advance, title, stop, disk, cloud, box: () => box, hud, switches, view: () => ({ VW, VH, tall, K, near, cam, pan, far: 480 - VW }), scr: () => scr };
   audio('setMuted', !!disk.mute);
-  title(); fit(); requestAnimationFrame(loop); cloud.open();
+  title(); fit(); raf = requestAnimationFrame(loop); cloud.open();
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) { /* not offered here */ }
 })();
