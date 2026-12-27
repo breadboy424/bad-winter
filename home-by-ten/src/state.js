@@ -5,7 +5,9 @@
     phase: one(o.phase, ['cold_open', 'title_card', 'gameplay', 'death', 'ending'], 'cold_open'), act: num(o.act, 1, 4, 1) | 0, repulsion: num(o.repulsion, 0, 100, 0), fixation: num(o.fixation, 0, 100, 0), suspicion: num(o.suspicion, 0, 100, 0),
     keys: { foyer: bool(o.keys, 'foyer'), study: bool(o.keys, 'study'), vanity: bool(o.keys, 'vanity'), cellarLatch: bool(o.keys, 'cellarLatch') }, cameraDisabled: o.cameraDisabled === true, drinkDrugged: o.drinkDrugged === true, restraintProgress: num(o.restraintProgress, 0, 100, 0), dateAlive: o.dateAlive !== false,
     act4Tasks: { photo: bool(o.act4Tasks, 'photo'), record: bool(o.act4Tasks, 'record'), mirror: bool(o.act4Tasks, 'mirror'), ash: bool(o.act4Tasks, 'ash') }, chainsUnlocked: num(o.chainsUnlocked, 0, 4, 0) | 0, deathLog: (Array.isArray(o.deathLog) ? o.deathLog : []).filter(s => typeof s === 'string').slice(-40),
-    /* what she looks like: 0 intact, 1 scuffed, 2 fractured, 3 the one that got up. Set by the struggle, read by whatever draws her */
+    /* which of the three doors you are at; 3 when she is dead */
+    escape: num(o.escape, 0, 3, 0) | 0,
+    /* what she looks like: 0 intact, 1 and 2 after you have hit her once and twice, 3 the one that got up. Set by hit(), read by whatever draws her */
     damageStage: num(o.damageStage, 0, 3, 0) | 0,
     /* the two of them, once two of the four things are done. downFor: seconds she stays where you put her. knocked: how many times you have */
     pursuit: { tandem: bool(o.pursuit, 'tandem'), body: bool(o.pursuit, 'body'), spirit: bool(o.pursuit, 'spirit'), downFor: num(o.pursuit && o.pursuit.downFor, 0, 60, 0), knocked: num(o.pursuit && o.pursuit.knocked, 0, 999, 0) | 0 },
@@ -18,10 +20,11 @@
     /* a new evening. What you have seen and how you have died stays */
     again() { const { seenColdOpen, unlockedActs, deathLog } = T.S; T.S = fresh({ seenColdOpen, unlockedActs, deathLog }); return T.S; }, wipe() { try { root.localStorage.removeItem(KEY); } catch (e) { /* nothing to remove */ } T.S = fresh(); T.saved = false; },
     tasks: () => Object.values(T.S.act4Tasks).filter(Boolean).length,
-    act(n) { const S = T.S; S.act = n; if (!S.unlockedActs.includes(n)) S.unlockedActs.push(n); if (n === 4) { S.dateAlive = false; S.damageStage = 3; } T.hunt(); return S; },
+    act(n) { const S = T.S; S.act = n; if (!S.unlockedActs.includes(n)) S.unlockedActs.push(n); if (n === 3) { S.escape = 0; S.damageStage = 0; S.dateAlive = true; S.restraintProgress = 100; } if (n === 4) { S.escape = 3; S.dateAlive = false; S.damageStage = 3; } T.hunt(); return S; },
     /* who is out there with you */
     hunt() { const S = T.S, on = S.act === 4 && S.damageStage === 3; S.pursuit.spirit = on; S.pursuit.tandem = S.pursuit.body = on && T.tasks() >= 2; if (!on) S.pursuit.downFor = 0; },
-    /* the end of a struggle, either way */
-    settle(r) { const S = T.S; if (r.won && r.act === 3) { S.restraintProgress = 100; S.dateAlive = false; S.damageStage = 2; } else if (r.won) { S.pursuit.downFor = 14; S.pursuit.knocked++; } else { S.phase = 'death'; S.deathLog.push(r.act === 3 ? 'Over-Straining the Rig' : 'Tandem Corner'); if (r.act === 3) { S.restraintProgress = 0; S.damageStage = 0; } } T.hunt(); T.save(); }
+    /* you hit her. Three times gets you to the end of act III; in act IV it only puts her down */
+    hit(act) { const S = T.S; if (act === 3) { S.escape = Math.min(3, S.escape + 1); S.damageStage = Math.min(2, S.escape); if (S.escape === 3) S.dateAlive = false; } else { S.pursuit.downFor = 14; S.pursuit.knocked++; } T.hunt(); T.save(); },
+    die(how) { T.S.phase = 'death'; T.S.deathLog.push(how); T.save(); }
   }; G.state = T; if (typeof module !== 'undefined') module.exports = T;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

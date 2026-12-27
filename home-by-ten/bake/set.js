@@ -35,10 +35,10 @@ class Set3 {
     if (m.gloss) for (const k of this.L) { const w = k.p.map((x, i) => x - p[i]), L = hypot(...w), hv = w.map((x, i) => x / L - v[i]), H = hypot(...hv), s = (hv[0] * n[0] + hv[1] * n[1] + hv[2] * n[2]) / H; if (s > 0) l += m.gloss * Math.pow(s, m.sharp || 60) * min(1, k.k); }
     return { l, r: m.r_ || m.r, id: m.id ? q.id * 100 + m.id : q.id, t: h.t, n, fine: !(m.wall || q.wall), line: q.line !== false };
   }
-  /* cam: {p, yaw, f px, hz row of the horizon}. Verticals stay upright */
+  /* cam: {p, yaw, f px, hz row of the horizon}. Verticals stay upright, unless it is tipped: down, in radians */
   shoot(W, H, cam, o = {}) {
     const SS = o.ss || 2, w = W * SS, h = H * SS, L = new Float32Array(w * h), I = new Int32Array(w * h), Z = new Float32Array(w * h), N = new Float32Array(w * h * 3), R = new Uint8Array(w * h), F = new Uint8Array(w * h), cs = Math.cos(cam.yaw), sn = Math.sin(cam.yaw), [y0, y1] = o.rows || [0, H];
-    for (let j = y0 * SS; j < y1 * SS; j++) for (let i = 0; i < w; i++) { const X = ((i + .5) / SS - W / 2) / cam.f, Y = (cam.hz - (j + .5) / SS) / cam.f, l = 1 / hypot(X, Y, 1), v = [(X * cs + sn) * l, Y * l, (cs - X * sn) * l], g = this.look(cam.p, v), k = j * w + i; L[k] = g.l; I[k] = g.line ? g.id : -g.id; Z[k] = g.t * l; N.set(g.n, k * 3); R[k] = D.NAMES.indexOf(g.r); F[k] = g.fine ? 1 : 0; }
+    for (let j = y0 * SS; j < y1 * SS; j++) for (let i = 0; i < w; i++) { const X = ((i + .5) / SS - W / 2) / cam.f, Y = (cam.hz - (j + .5) / SS) / cam.f, l = 1 / hypot(X, Y, 1), a = cam.down || 0, Q = Y * Math.cos(a) - Math.sin(a), K = Math.cos(a) + Y * Math.sin(a), v = [(X * cs + K * sn) * l, Q * l, (K * cs - X * sn) * l], g = this.look(cam.p, v), k = j * w + i; L[k] = g.l; I[k] = g.line ? g.id : -g.id; Z[k] = g.t * l; N.set(g.n, k * 3); R[k] = D.NAMES.indexOf(g.r); F[k] = g.fine ? 1 : 0; }
     return { W, H, SS, L, I, Z, N, R, F, y0, y1 };
   }
 }

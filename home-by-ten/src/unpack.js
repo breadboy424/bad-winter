@@ -11,7 +11,7 @@
     } return out;
   }
   const raw = (b64, size) => { const s = atob(b64), z = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) z[i] = s.charCodeAt(i); return inflate(z, size); }, have = new Map();
-  const keep = (k, f) => { let v = have.get(k); if (v) have.delete(k); else { v = f(); if (!v) return null; } have.set(k, v); if (have.size > 34) have.delete(have.keys().next().value); return v; };
+  const keep = (k, f) => { let v = have.get(k); if (v) have.delete(k); else { v = f(); if (!v) return null; } have.set(k, v); if (have.size > 190) have.delete(have.keys().next().value); return v; };
   G.pic = n => keep('p' + n, () => { const a = G.PICS[n]; if (!a) return null; const [w, h, b] = a, r = raw(b, w * h >> 1), d = new Uint8Array(w * h); for (let i = 0; i < r.length; i++) { d[2 * i] = r[i] & 15; d[2 * i + 1] = r[i] >> 4; } for (let i = w; i < d.length; i++) d[i] ^= d[i - w]; for (let i = 0; i < d.length; i++) if (d[i] === 7) d[i] = 255; return { w, h, d }; });
   G.fig = n => keep('f' + n, () => { const a = G.FIGS[n]; if (!a) return null; const [w, h, b] = a, d = raw(b, w * h); for (let i = w; i < d.length; i++) d[i] ^= d[i - w]; return { w, h, d }; }); G.raw = raw;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
