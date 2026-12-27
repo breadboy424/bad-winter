@@ -1,9 +1,9 @@
 /* KEEP IT DOWN :: busts/diane.js
-   Diane, late fifties: a set bob, lipstick, a blouse buttoned to the top under her good cardigan. The pleasant look stays on after everything round it has gone. */
+   Diane, late fifties: a set bob, lipstick, a blouse buttoned to the top under her good cardigan. She keeps the pleasant look up until her face can't hold it: the corners of the mouth split, and then the whole face slides off the front of her. */
 (function () {
-  const KD = globalThis.KD, { lerp, smooth, hash } = KD;
+  const KD = globalThis.KD, { lerp, smooth, hash, clamp, vnoise } = KD;
   KD.bust.add('diane', {
-    stage: [{ x: 105, y: 75, tilt: -3, slump: 0, gaunt: 0, bag: .3, gain: 1 }, { x: 104, y: 79, tilt: 0, slump: 5, gaunt: .35, bag: .65, gain: .98 }, { x: 106, y: 85, tilt: 5, slump: 11, gaunt: .8, bag: .85, gain: .96 }, { x: 101, y: 91, tilt: -9, slump: 19, gaunt: 1.1, bag: 1, gain: 1.04 }],
+    stage: [{ x: 105, y: 75, tilt: -3, slump: 0, gaunt: 0, bag: .3, gain: 1 }, { x: 104, y: 79, tilt: 3, slump: 6, gaunt: .6, bag: .9, gain: .98 }, { x: 107, y: 84, tilt: 8, slump: 15, gaunt: 1.1, bag: 1, gain: .98 }, { x: 102, y: 86, tilt: -13, slump: 26, gaunt: 1.3, bag: 1, gain: 1.04 }],
     expr: {
       soft: { bL: [-4, -3, -1, 1], bR: [-4, -3, -1, 1], oL: .58, oR: .56, lo: .6, gy: .3, cl: -1.8, cr: -1.6, bow: .8, w: 3, lip: .9 }, away: { bL: [-2, -2, 0, 2], bR: [-2, -2, 0, 2], oL: .5, oR: .5, lo: .8, gx: -5.2, gy: 1.4, cl: 1, cr: .8, bow: .2, w: -1, lip: .75, tilt: -4, hx: -3, dy: 1 },
       tight: { bL: [-3, -4, -2, 1], bR: [-3, -4, -2, 1], oL: .72, oR: .7, lo: .8, pup: .8, cl: -.6, cr: -.4, bow: -.6, w: 4, lip: .35, furrow: 1 }, cold: { bL: [2, -1, -2, 0], bR: [2, -1, -2, 0], oL: .7, oR: .68, lo: .6, pup: .7, cl: 2, cr: 2.2, bow: -.6, w: 1, lip: .4, furrow: 1, dy: 1 }
@@ -13,10 +13,28 @@
     depth: [[-59, 14], [-50, 26], [-38, 34], [-22, 38], [-6, 37], [10, 37], [30, 37], [44, 36], [52, 32], [58, 20]],
     lumps: g => [[-20, -11, 10, 4, 1.8, .12], [13, -11, 13, 4, 2.4, -.1], [-19, 0, 10, 7, -5.4 - 2.4 * g, 0], [13, 0, 12, 8, -6.8 - 3 * g, 0], [-10, -3, 4, 6, -3, 0], [2, -3, 4, 6, -3.4, 0], [-19, .5, 7, 5.5, 4.6, 0], [13, .5, 8.5, 6, 5, 0], [-24, 13, 7, 4.6, 4 + 1.6 * g, .25], [22, 14, 10, 5.4, 4.6 + 2.2 * g, -.35], [-22, 28, 6, 9, -1.8 - 4.4 * g, 0], [22, 29, 8, 9, -2.6 - 6 * g, .3], [-23, 41, 5, 5, 2 + 2 * g, 0], [24, 40, 7, 5, 2.6 + 2.6 * g, 0], [-4, 35, 14, 11, 4, 0], [-5, 34, 8, 2.6, 1.2, 0], [-5, 41, 7, 3, 2, 0], [-5, 45.6, 9, 2.2, -2.2, 0], [-5, 52, 8, 5.4, 4, 0], [-28, -24, 6, 12, -2.4 - 2 * g, 0], [32, -20, 8, 14, -3 - 3 * g, 0], [-6, 30, 1.8, 3.4, -1, 0]],
     nose: { tip: 21, h: 13, w: 6.4, root: 4, lean: -4 },
-    eyes: [{ cx: -19, w: 14, r: 3.1, H: 6, L: 2, hood: 1.5 }, { cx: 13, w: 17, r: 3.5, H: 6.6, L: 2.3, hood: 1.5 }], eyeAt: (d, n) => ({ sag: [.5, .5, .7, n ? 1.5 : .7][d] }), lids: (d, e) => [[1, 1], [1.02, 1], [1.1, 1.02], [1.22, .84]][d], red: [0, 0, 1, 2],
+    eyes: [{ cx: -19, w: 14, r: 3.1, H: 6, L: 2, hood: 1.5 }, { cx: 13, w: 17, r: 3.5, H: 6.6, L: 2.3, hood: 1.5 }], eyeAt: (d, n) => ({ sag: [.5, .5, .7, n ? 1.5 : .7][d] }), lids: (d, e) => [[1, 1], [1.1, 1.06], [1.3, 1.24], [1, 1]][d], red: [0, 1, 2, 2], mute: d => d === 3, browsAt: d => d === 3 ? [[[-9, -11], [-16, -14], [-24, -14.5], [-31, -10]], [[1, -11], [9, -14.5], [18, -15], [26, -10]]] : [[[-9, -11 - d], [-16, -14 - d * 1.4], [-24, -14.5 - d], [-31, -10 + d * 1.6]], [[1, -11 - d], [9, -14.5 - d * 1.4], [18, -15 - d], [26, -10 + d * 2]]],
+    ruin: (L, d, e, A, RU) => {
+      const C = KD.C, s = L.s, up = Math.max(0, -e.cl) * .8, h = RU.field(), G = { gx: e.gx * .8, gy: e.gy };
+      if (d === 1) {                                         // both corners have started to go
+        RU.tear(h, [[8, 37 - up], [13, 39], [17, 44]], t => 2.6 * (1 - t) + .4, { rag: .8, seed: 3 }); RU.tear(h, [[-16, 38], [-18, 41], [-19, 46]], t => 1.7 * (1 - t) + .3, { rag: .6, seed: 4 }); RU.tear(h, [[2, -39], [12, -36], [20, -32]], t => 1.6 * Math.sin(Math.PI * t) + .3, { rag: .8, seed: 6 });
+        const o = RU.lay(s, RU.flesh(L.pl, {}), h, { shade: .4 }), P = RU.pen(o); RU.run(P, 16, 45, 9); RU.run(P, 11, 41, 6, { c: 4 }); RU.run(P, 11, -34, 8, { c: 4 }); P.curve([[-25, 8], [-19, 11], [-12, 8]], C(4), 1); P.curve([[6, 9], [13, 12], [22, 8]], C(4), 1); return o;
+      }
+      if (d === 2) {                                         // split to the cheekbones, and the lower lids have dropped off the eyes
+        RU.tear(h, [[-2, 39], [12, 39], [24, 37], [36, 29]], t => 1 + 7 * Math.sin(Math.PI * clamp(.2 + t * .78)), { rag: 1.8, seed: 3 }); RU.tear(h, [[-10, 39], [-19, 40], [-25, 38], [-30, 32]], t => 1 + 5 * Math.sin(Math.PI * clamp(.25 + t * .72)), { rag: 1.6, seed: 4 });
+        RU.oval(h, 13, 9.5, 10, 4.4, { rag: 1, seed: 7, rot: .12 }); RU.oval(h, -19, 9, 8, 3.8, { rag: 1, seed: 8, rot: -.1 }); RU.tear(h, [[-26, -36], [-14, -42], [2, -41], [16, -36], [27, -29]], t => 1.2 + 3 * hash(Math.round(t * 7), 5), { rag: 1.6, seed: 9 });
+        const f = RU.flesh(L.pl, { fat: .25, teeth: { x0: -29, x1: 36, y: 33, h: 6.4, open: A.open * 2 - 1, seed: 11, bad: .15 } }), o = RU.lay(s, f, h, { shade: .45 }), P = RU.pen(o); RU.run(P, 11, 14, 11); RU.run(P, 19, 13, 6, { c: 4 }); RU.run(P, -20, 13, 13); RU.run(P, 20, 45, 17); RU.run(P, 28, 41, 13, { c: 4 }); RU.run(P, -21, 45, 12); RU.run(P, 4, -34, 12); RU.run(P, -14, -37, 8, { c: 4 }); return o;
+      }
+      /* her face is still soft and still made up. It isn't on her */
+      RU.maw(RU.pen(s), [[-20, 41], [-12, 37], [-4, 38], [3, 37], [11, 42]], [[-20, 42], [-13, 48 + A.open], [-4, 51 + A.open], [4, 49 + A.open], [11, 43]], { hu: 0, hl: 0, tongue: 0, lip: 3.4, paint: 1 }); RU.oval(h, 13, 1, 11, 8.6, { rag: .8, seed: 7, rot: .1 }); RU.oval(h, -19, 1, 9, 7.6, { rag: .8, seed: 8 }); RU.tear(h, [[14, 42], [24, 34], [33, 20], [40, 12]], t => 1 + 7 * Math.sin(Math.PI * t), { rag: 1.8, seed: 3 }); RU.tear(h, [[-40, -40], [-20, -47], [0, -46], [20, -42], [44, -28]], t => 13 + 5 * vnoise(t * 6, 2, 3), { rag: 3, seed: 5 }); RU.tear(h, [[42, -30], [40, -12], [44, 4]], t => 9 - 4 * t, { rag: 3, seed: 6 }); RU.oval(h, 27, 9, 4, 6, { rag: 1.4, seed: 15 });
+      const f = RU.flesh(L.pl, { fat: .45, my: 38, eyes: [{ x: -19, y: 1, R: 9, ir: 3.4, red: .5, seed: 3, gx: G.gx, gy: 4.4 }, { x: 13, y: 2, R: 9.8, ir: 3.7, red: .7, seed: 9, gx: G.gx, gy: 4.6 }], teeth: { x0: -24, x1: 30, y: 33, h: 6.4, open: A.open * 3 + 1, seed: 11, bad: .12, miss: .04 }, under: Q => { Q.poly([[-8, 12], [-4, 8], [1, 13], [2, 22], [-4, 20], [-10, 21]], C(0)); } });
+      RU.strands(f, [[-26, -30, -25, -18, 1.8, 2], [6, -34, 8, -17, 1.6, 1], [24, -26, 28, -8, 2, 3], [-6, -36, -8, -19, 1.2, 0]]);
+      const drop = (x, y) => [5 * smooth(-10, 40, y) + 3 * smooth(-20, 30, x), 10 + 3 * smooth(-30, 35, x) + 14 * smooth(10, 60, y)], o = RU.lay(s, f, h, { slip: drop, shade: .6 }), P = RU.pen(o);
+      RU.run(P, -27, 2, 9); RU.run(P, 3, -4, 12); RU.run(P, 34, 2, 22); RU.run(P, 24, 20, 14, { c: 4 }); RU.run(P, 10, 66, 17); RU.run(P, 22, 62, 12, { c: 4 }); RU.run(P, -8, 70, 9); return o;
+    },
     brows: [[[-9, -11], [-16, -14], [-24, -14.5], [-31, -10]], [[1, -11], [9, -14.5], [18, -15], [26, -10]]], hairs: { w: 2, wild: 0 },
     /* lipstick. It has been put on again without a mirror */
-    lips: d => ({ x0: -16, x1: 8, y: 37, up: 3, low: 3.6, a: 4, b: 4, split: d === 3 ? 1 : 0, pull: [0, 0, .6, -1.2][d] }),
+    lips: d => ({ x0: -16, x1: 8, y: 37, up: 3, low: 3.6, a: 4, b: 4, split: 0, pull: 0, x0: d === 2 ? -18 : -16, x1: d === 2 ? 10 : 8 }),
     soak: (x, y, d) => d === 3 && Math.hypot((x + 19) / 7, (y - 41) / 7) < 1 && KD.vnoise(x * .2, y * .2, 3) > .45,
     folds: (L, d, e, c) => {
       const C = KD.C, sm = e.cl < 0; L.curve([[-25, 7], [-20, 10], [-13, 9]], C(d > 1 ? c.BLACK : c.MUST)); L.curve([[5, 9], [12, 12], [21, 9]], C(d ? c.BLACK : c.MUST)); if (d) L.curve([[6, 13], [12, 15], [18, 14]], C(c.MUST));

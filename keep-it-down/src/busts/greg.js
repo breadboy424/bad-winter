@@ -1,11 +1,11 @@
 /* KEEP IT DOWN :: busts/greg.js
    Greg, sixty-one: bald on top and combing it over, square glasses, a moustache he can hide behind, a check shirt ironed by somebody else.
-   He goes from the eyes: the lids come down a bit more each time, and everything under them follows. */
+   He doesn't look, so his face grows over it: the lids swell, hang, and come down like wax until there is nothing left to see out of. */
 (function () {
-  const KD = globalThis.KD, { lerp, smooth, hash, clamp } = KD, sag = [0, 2, 5, 9];
+  const KD = globalThis.KD, { lerp, smooth, hash, clamp } = KD, sag = [0, 4, 9, 14];
   KD.bust.add('greg', {
     flip: true,                                              // he sits across the table from the others, so he is lit from the other side
-    stage: [{ x: 104, y: 72, tilt: -2, slump: 0, gaunt: 0, bag: .45, gain: 1 }, { x: 103, y: 79, tilt: -5, slump: 6, gaunt: .3, bag: .8, gain: .97 }, { x: 105, y: 88, tilt: 5, slump: 13, gaunt: .7, bag: .95, gain: .96 }, { x: 101, y: 98, tilt: -10, slump: 22, gaunt: 1, bag: 1, gain: 1.04 }],
+    stage: [{ x: 104, y: 72, tilt: -2, slump: 0, gaunt: 0, bag: .45, gain: 1 }, { x: 103, y: 78, tilt: -5, slump: 6, gaunt: .3, bag: .5, gain: 1 }, { x: 105, y: 82, tilt: 6, slump: 14, gaunt: .5, bag: .2, gain: 1 }, { x: 102, y: 86, tilt: -9, slump: 26, gaunt: .6, bag: 0, gain: 1.03 }],
     expr: {
       away: { bL: [-3, -2, 0, 2], bR: [-3, -2, 0, 2], oL: .52, oR: .5, lo: .9, gx: 5, gy: .6, cl: 1, cr: 1.2, lip: .8 }, down: { bL: [-3, -1, 1, 3], bR: [-3, -1, 1, 3], oL: .3, oR: .28, lo: .8, gx: -1, gy: 2.6, cl: 1.8, cr: 1.8, lip: .7, w: -2, tilt: -3, dy: 4 },
       hard: { bL: [5, 3, 0, -1], bR: [5, 3, 0, -1], oL: .56, oR: .54, lo: .5, pup: .7, cl: 2.2, cr: 2.4, lip: .5, furrow: 2, dy: 1 }, look: { bL: [-5, -4, -1, 2], bR: [-5, -4, -1, 2], oL: .62, oR: .6, lo: 1, pup: .9, cl: 1.4, cr: 1.4, lip: .8, furrow: 1 }
@@ -15,7 +15,23 @@
     depth: [[-66, 12], [-57, 27], [-44, 35], [-26, 39], [-6, 37], [10, 37], [30, 38], [46, 37], [56, 33], [66, 20]],
     lumps: (g, d) => [[-20, -12, 10, 4, 3.4, .12], [14, -12, 13, 4, 4, -.1], [-19, 0, 10, 7, -6 - 2 * g, 0], [14, 0, 12, 8, -7.4 - 2.4 * g, 0], [-10, -3, 4, 6, -3, 0], [2, -3, 4, 6, -3.4, 0], [-19, .5, 7, 5.5, 4.6, 0], [14, .5, 8.5, 6, 5, 0], [-20, 10 + sag[d] * .3, 8, 4, 1.6 + 1.6 * g, .1], [14, 11 + sag[d] * .3, 10, 4.4, 1.8 + 1.8 * g, -.1], [-25, 16, 8, 6, 3.4, .25], [24, 17, 11, 7, 4, -.35], [-23, 31, 6, 8, -1.6 - 3.4 * g, 0], [24, 32, 8, 9, -2 - 4 * g, .3], [-25, 45, 7, 7, 3.4 + 2 * g, 0], [25, 46, 9, 7, 4 + 2.4 * g, 0], [-4, 34, 16, 9, 6, 0], [-5, 47, 8, 3, 2, 0], [-5, 51, 9, 2.2, -2, 0], [-4, 57, 10, 6, 4, 0], [-28, -26, 6, 12, -2.4 - 2 * g, 0], [34, -22, 8, 14, -3 - 3 * g, 0]],
     nose: { tip: 22, h: 14.5, w: 8.4, root: 5, lean: -4, bump: 1.5 },
-    eyes: [{ cx: -19, w: 14, r: 3.1, H: 5.8, L: 1.9, lash: 0, hood: 1.35 }, { cx: 14, w: 17, r: 3.5, H: 6.4, L: 2.2, lash: 0, hood: 1.35 }], eyeAt: (d, n) => ({ sag: [.6, 1, 1.5, n ? 2.1 : 1.6][d], slant: [.4, .8, 1.4, 2.2][d], heavy: d > 0, hood: [1.35, 1.2, 1.05, .95][d] }), lids: (d, e) => e.furrow ? [[1, 1], [1, 1], [1, .86], [.9, .5]][d] : [[1, 1], [.9, .86], [.82, .66], [.62, .3]][d], red: [0, 0, 1, 2],
+    eyes: [{ cx: -19, w: 14, r: 3.1, H: 5.8, L: 1.9, lash: 0, hood: 1.35 }, { cx: 14, w: 17, r: 3.5, H: 6.4, L: 2.2, lash: 0, hood: 1.35 }], eyeAt: (d, n) => ({ none: d === 3, sag: [.6, 1, 1.5, n ? 2.1 : 1.6][d], slant: [.4, .8, 1.4, 2.2][d], heavy: d > 0, hood: [1.35, 1.2, 1.05, .95][d] }), lids: (d, e) => e.furrow ? [[1, 1], [.8, .74], [.7, .3], [0, 0]][d] : [[1, 1], [.72, .6], [.5, .1], [0, 0]][d], red: [0, 1, 2, 2], mute: d => d > 1,
+    /* [x, y, across, down, how far out, root, hang, turn] */
+    blobs: d => [[], [[-22, 17, 11, 13, 11, 34, .7, .05], [16, 20, 14, 16, 13, 34, .7, -.05], [16, -6, 14, 8, 10, 37, .5, -.05], [-20, -6, 10, 7, 9, 37, .5, 0], [30, 52, 14, 18, 13, 26, .5, -.2], [-28, 51, 10, 16, 11, 22, .5, .1]],
+      [[-23, 22, 12, 17, 13, 32, .8, .05], [17, 26, 16, 22, 15, 32, .8, -.06], [16, -1, 15, 13, 13, 36, .7, -.05], [-20, -4, 11, 9, 10, 36, .7, 0], [32, 55, 16, 24, 14, 24, .5, -.16], [-28, 54, 11, 21, 12, 20, .5, .08], [0, 66, 18, 17, 12, 24, .4, 0]],
+      [[-27, 26, 13, 27, 15, 30, .8, .06], [22, 32, 19, 33, 17, 30, .8, -.06], [36, 62, 17, 38, 16, 22, .5, -.14], [-31, 60, 12, 34, 13, 20, .5, .06], [18, 4, 17, 32, 19, 36, .75, -.1], [-21, 0, 12, 27, 17, 36, .75, .04], [2, -20, 10, 17, 13, 38, .5, .1], [-13, -26, 10, 15, 9, 38, .5, 0], [30, -24, 13, 17, 10, 34, .6, -.1], [2, 92, 24, 17, 10, 20, .3, 0]]][d],
+    ruin: (L, d, e, A, RU) => {
+      const C = KD.C, s = L.s, P = RU.pen(s), m = A.open; if (d === 1) { RU.run(P, 21, 7, 9); RU.run(P, -24, 6, 7, { c: 4 }); P.curve([[5, 32], [13, 36], [24, 31]], C(4), 1); P.curve([[-29, 26], [-22, 30], [-14, 27]], C(4), 1); return s; }
+      const h = RU.field(), G = { gx: e.gx * .5, gy: e.gy * .4 };
+      if (d === 2) {                                         // the lip has come away from the teeth with the weight under it
+        RU.maw(P, [[-20, 44], [-12, 41], [-3, 41], [8, 43], [15, 48]], [[-20, 45], [-14, 53 + m * 2], [-3, 58 + m * 3], [8, 56 + m * 3], [15, 49]], { hu: 3, hl: 6, tongue: .7, lip: 3.4, seed: 5, miss: .2, bad: .5, strings: 1 }); L.fringe();
+        RU.tear(h, [[-34, 4], [-26, 8], [-18, 7], [-9, 5]], t => 1.8 * Math.sin(Math.PI * t) + .4, { rag: .7, seed: 3 }); RU.tear(h, [[3, 10], [14, 13], [27, 10]], t => 2.4 * Math.sin(Math.PI * t) + .3, { rag: .8, seed: 4 }); const o = RU.lay(s, RU.flesh(L.pl, {}), h, { shade: .3 }), Q = RU.pen(o); RU.run(Q, 12, 15, 17); RU.run(Q, 21, 14, 9, { c: 4 }); RU.run(Q, -22, 9, 14); RU.run(Q, -5, 62 + m * 3, 12, { c: 4 }); return o;
+      }
+      /* jaw down on his chest. One eye left, between two folds, still not looking */
+      RU.maw(P, [[-19, 42], [-10, 39], [-2, 39], [8, 41], [16, 47]], [[-19, 46], [-16, 66], [-6, 80 + m * 2], [6, 79 + m * 2], [15, 62], [17, 49]], { hu: 5, hl: 6, tongue: 0, lip: 4, seed: 8, miss: .25, bad: .6 }); RU.loll(P, [[-2, 56], [-1, 68], [2, 80 + m], [3, 94 + m * 2]], 7); L.fringe();
+      RU.tear(h, [[-9, -4], [-6, 5], [-7, 14]], t => 5 * Math.sin(Math.PI * t) + .3, { rag: .8, seed: 6 }); RU.tear(h, [[34, -10], [38, 6], [36, 24]], t => 3 * Math.sin(Math.PI * t) + .3, { rag: 1.2, seed: 7 }); RU.tear(h, [[-22, 44], [-28, 58], [-24, 74]], t => 3.4 * Math.sin(Math.PI * t) + .3, { rag: 1.2, seed: 9 }); RU.tear(h, [[18, 50], [24, 66], [19, 82]], t => 4.4 * Math.sin(Math.PI * t) + .3, { rag: 1.4, seed: 10 });
+      const f = RU.flesh(L.pl, { fat: .8, eyes: [{ x: -6, y: 5, R: 7, ir: 2.8, pup: 1.1, red: .8, seed: 4, ...G }] }); RU.strands(f, [[14, 58, 28, 63, 1.4, 1], [-28, 62, -21, 66, 1.2, 1]]); const o = RU.lay(s, f, h, { shade: .35 }), Q = RU.pen(o); RU.run(Q, -7, 13, 9); RU.run(Q, 22, 26, 15, { c: 4 }); RU.run(Q, -23, 18, 11, { c: 4 }); RU.run(Q, 22, 78, 13); RU.run(Q, -4, 84 + m * 2, 18, { c: 4 }); RU.run(Q, 4, 84 + m * 2, 9); return o;
+    },
     brows: [[[-9, -13], [-16, -16], [-25, -16.5], [-32, -12]], [[1, -13], [9, -16], [19, -17], [28, -12]]], hairs: { w: 4, wild: .5, grey: .45 }, browAt: d => [[0, 0, d * .5, d], [0, 0, d * .7, d * 1.6]],
     lips: d => ({ x0: -14, x1: 6, y: 41 + d * .6, up: 2, low: 4.6, noTop: true, ajar: d === 3 ? 1.6 : 0 }),
     folds: (L, d, e, c) => {
@@ -23,17 +39,17 @@
       L.curve([[-26, 7], [-20, 11 + g], [-12, 8]], C(k)); L.curve([[5, 9], [13, 13 + g], [23, 9]], C(c.BLACK)); if (d) { L.curve([[-26, 11 + g], [-20, 15 + g * 1.6], [-13, 12 + g]], C(d > 1 ? c.BLACK : c.MUST)); L.curve([[6, 13 + g], [14, 17 + g * 1.6], [24, 12 + g]], C(c.BLACK)); } if (d > 1) { L.curve([[-25, 17 + g], [-20, 20 + g * 1.6], [-14, 17 + g]], C(c.MUST)); L.curve([[8, 18 + g], [15, 22 + g * 1.6], [23, 17 + g]], C(c.MUST)); }
       L.curve([[7, 23], [13, 30], [16, 40], [15, 47 + g]], C(c.BLACK), d > 1 ? 2 : 1); L.curve([[-18, 24], [-24, 31], [-25, 40], [-23, 46 + g]], C(d ? c.BLACK : c.MUST)); L.curve([[-12, 57], [-4, 55], [4, 57]], C(c.MUST));
       if (d > 1) { L.curve([[-31, 48], [-26, 54 + g], [-19, 56 + g]], C(c.MUST)); L.curve([[20, 56 + g], [28, 55 + g], [36, 47]], C(c.SAGE)); }
-      for (let i = 0; i < 170 + d * 60; i++) { const x = -30 + hash(i, 1) * 66, y = 38 + hash(i, 2) * 24; if (x > L.pl.XL[y + 80 | 0] + 2 && x < L.pl.XR[y + 80 | 0] - 6 && hash(i, 3) < smooth(34, 48, y)) L.px(x, y, C(x > 10 ? c.BLACK : hash(i, 4) < .6 ? c.MUST : c.SAGE)); }
+      for (let i = 0; i < 170 + d * 60; i++) { const x = -30 + hash(i, 1) * 66, y = 38 + hash(i, 2) * 24; if (x > L.pl.XL[y + L.oy | 0] + 2 && x < L.pl.XR[y + L.oy | 0] - 6 && hash(i, 3) < smooth(34, 48, y)) L.px(x, y, C(x > 10 ? c.BLACK : hash(i, 4) < .6 ? c.MUST : c.SAGE)); }
     },
     wear: (L, d, e, lip) => {
       const C = KD.C, c = { K: C(0), B: C(1), S: C(2), M: C(3) };
       /* ear */
       L.poly([[41, -8], [47, -13], [53, -11], [55, -3], [52, 8], [48, 16], [43, 15], [41, 6]], (x, y) => KD.T(clamp(.6 - (x - 44) * .03 - (y > 6 ? .2 : 0)), KD.R.V)); L.curve([[41, -9], [47, -14], [54, -11], [56, -2], [52, 9], [48, 17], [42, 15]], c.K); L.curve([[44, -7], [50, -8], [51, 0], [47, 7]], c.K); L.curve([[45, -8], [50, -10], [53, -4]], c.M); L.curve([[43, 2], [46, 5], [44, 9]], c.K);
       /* moustache: lip hair first, then the ones that hang over it */
-      const y0 = 27, m = 64; L.poly([[-24, 38], [-20, 31], [-12, y0], [-5, y0 + 2], [2, y0], [10, 31], [16, 38], [14, 42], [6, 40], [-4, 39], [-14, 40], [-22, 42]], c.K);
-      for (let i = 0; i < m; i++) { const f = i / (m - 1), x = lerp(-19, 11, f), h = hash(i, 5), out = (f - .5) * 2, y1 = 39 + h * 3.6 + Math.abs(out) * 2 + (d > 1 ? h * 2 : 0); L.curve([[x * .72 - 1.4, y0 + 1 + Math.abs(out + .1) * 2.6], [x, 34], [x + out * 7, y1]], i % 3 === 0 ? c.K : h < .4 ? (f < .58 ? c.B : c.M) : h < .85 ? c.M : c.S); }
+      const tash = L.fringe = () => { const y0 = 27, m = 64; L.poly([[-24, 38], [-20, 31], [-12, y0], [-5, y0 + 2], [2, y0], [10, 31], [16, 38], [14, 42], [6, 40], [-4, 39], [-14, 40], [-22, 42]], c.K);
+      for (let i = 0; i < m; i++) { const f = i / (m - 1), x = lerp(-19, 11, f), h = hash(i, 5), out = (f - .5) * 2, y1 = 39 + h * 3.6 + Math.abs(out) * 2 + (d === 2 ? h * 2 : 0); L.curve([[x * .72 - 1.4, y0 + 1 + Math.abs(out + .1) * 2.6], [x, 34], [x + out * 7, y1]], i % 3 === 0 ? c.K : h < .4 ? (f < .58 ? c.B : c.M) : h < .85 ? c.M : c.S); } }; if (d < 2) tash();
       /* glasses. By the end they are only resting on him */
-      const s = [0, 0, 2, 5][d], t = [0, 0, .04, .1][d], P = (x, y) => [x, y + s + x * t], box = q => { L.s.path(q.concat([q[0]]).map(([x, y]) => { const v = P(x, y); return [v[0] + 66, v[1] + 80]; }), c.K); };
+      const s = [0, 0, 2, 5][d], t = [0, 0, .04, .1][d], P = (x, y) => [x, y + s + x * t], box = q => { L.s.path(q.concat([q[0]]).map(([x, y]) => { const v = P(x, y); return [v[0] + L.ox, v[1] + L.oy]; }), c.K); };
       const far = [[-31, -7], [-9, -7], [-8, 5], [-11, 10], [-27, 10], [-31, 5]], near = [[1, -7], [27, -7], [28, 5], [24, 11], [6, 11], [1, 5]]; box(far); box(near); for (const [a, b] of [[[-30, -8], [-9, -8]], [[2, -8], [27, -8]]]) L.line(...P(...a), ...P(...b), c.B); L.curve([P(-8, -3), P(-3, -6), P(1, -3)], c.K); L.curve([P(-8, -4), P(-3, -7), P(1, -4)], c.M); L.line(...P(28, -4), 43, -7, c.K); L.line(...P(28, -5), 43, -8, c.M);
       for (const [x, y, n] of [[-27, 5, 6], [-24, 6, 4], [19, 7, 7], [23, 7, 4]]) for (let i = 0; i < n; i++) L.px(...P(x + i, y - i), c.B);
     },

@@ -1,5 +1,5 @@
 /* every person, look, stage, mouth, breath and blink: six colours only, nothing cut off at the top, nobody blank, no two stages the same */
-require('../src/gfx.js'); require('../src/bust.js'); for (const f of require('fs').readdirSync(__dirname + '/../src/busts')) require('../src/busts/' + f);
+require('../src/gfx.js'); require('../src/ruin.js'); require('../src/bust.js'); for (const f of require('fs').readdirSync(__dirname + '/../src/busts')) require('../src/busts/' + f);
 const B = globalThis.KD.bust, bad = [], ms = []; let n = 0;
 for (const who in B.people) for (const expr in B.people[who].expr) { const seen = new Set(); for (let decay = 0; decay < 4; decay++) for (const o of [{}, { mouth: 1 }, { mouth: 2 }, { blink: true }, { breath: 2 }]) {
   const t = process.hrtime.bigint(), f = B.frame(who, Object.assign({ decay, expr }, o)); ms.push(Number(process.hrtime.bigint() - t) / 1e6); n++; const id = [who, expr, decay, JSON.stringify(o)].join(' '); let on = 0;

@@ -6,7 +6,7 @@
 (function () {
   const KD = globalThis.KD, { T, C, hash, vnoise, clamp, lerp, smooth, Surface, CLEAR } = KD, { P, B, V, S, F, M } = KD.R;
   const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
-  const BLACK = 0, BONE = 1, SAGE = 2, MUST = 3, SCAB = 4, RED = 5, W = 260, H = 200, FW = 140, FH = 156, OX = 66, OY = 80;
+  const BLACK = 0, BONE = 1, SAGE = 2, MUST = 3, SCAB = 4, RED = 5, W = 260, H = 200, FW = 210, FH = 214, OX = 98, OY = 90;
 
   function spl(tab, t) {
     const n = tab.length; if (t <= tab[0][0]) return tab[0][1]; if (t >= tab[n - 1][0]) return tab[n - 1][1];
@@ -31,7 +31,7 @@
   function plate(p, d) {
     p.plates = p.plates || []; if (p.plates[d]) return p.plates[d];
     const g = p.stage[d].gaunt, left = p.left(g, d), right = p.right(g, d), depth = p.depth, N = Object.assign({ tip: 20, h: 13.5, w: 7.2, root: 4.6, lean: -4, bump: 0 }, p.nose), y0 = left[0][0], y1 = left[left.length - 1][0], G = p.lumps(g, d);
-    const Z = new Float32Array(FW * FH), IN = new Uint8Array(FW * FH), XL = [], XR = [], m = -4; for (const q of G) q.push(Math.cos(q[5] || 0), Math.sin(q[5] || 0));
+    const Z = new Float32Array(FW * FH), IN = new Uint8Array(FW * FH), XL = [], XR = [], ID = new Uint8Array(FW * FH), BL = p.blobs ? p.blobs(d) : [], m = -4; for (const q of G) q.push(Math.cos(q[5] || 0), Math.sin(q[5] || 0));
     for (let j = 0; j < FH; j++) {
       const y = j - OY, xl = spl(left, y), xr = spl(right, y), dp = spl(depth, y); XL.push(xl); XR.push(xr); if (y < y0 || y > y1) continue;
       for (let i = 0; i < FW; i++) {
@@ -46,6 +46,9 @@
         Z[j * FW + i] = z; IN[j * FW + i] = 1;
       }
     }
+    /* swellings and sacks: [x, y, rx, ry, how far out, where it is rooted, how much it hangs, turn]. They push the outline of the head out, and throw shadows */
+    BL.forEach((q, n) => { const [cx, cy, rx, ry, hg, base = 24, hang = 0, rot = 0] = q, cs = Math.cos(rot), sn = Math.sin(rot), r = Math.max(rx, ry) + 3; for (let j = Math.max(1, Math.floor(cy - r + OY)); j <= Math.min(FH - 2, cy + r + OY); j++) for (let i = Math.max(1, Math.floor(cx - r + OX)); i <= Math.min(FW - 2, cx + r + OX); i++) {
+      const dx = i - OX - cx, dy = j - OY - cy, a = dx * cs + dy * sn, b = (dy * cs - dx * sn) / ry, w = rx * (1 - hang * .55 * clamp((1 - b) / 2) + hang * .1 * b), e = (a / w) ** 2 + b * b; if (e >= 1) continue; const k = j * FW + i, z = base + hg * Math.pow(1 - e, .5) + 1.1 * (vnoise(i * .12, j * .12, n + 3) - .5); if (!IN[k]) { Z[k] = z; IN[k] = 1; ID[k] = n + 1; continue; } const m = Math.max(0, 9 - Math.abs(z - Z[k])) / 9; if (z > Z[k]) { Z[k] = z; ID[k] = n + 1; } Z[k] += m * m * 9 / 4; } });
     /* light: hard, from the upper left, with real cast shadows */
     const lx = -.52, ly = -.47, lz = .71, TN = new Float32Array(FW * FH), hy = Math.hypot(lx, ly), sl = lz / hy, ux = lx / hy, uy = ly / hy;
     for (let j = 1; j < FH - 1; j++) for (let i = 1; i < FW - 1; i++) {
@@ -54,7 +57,7 @@
       nl = Math.max(0, nl) * (1 - .62 * smooth(.3, 3.4, occ)); TN[k] = clamp(.13 + .17 * clamp(gx / 3) + .05 * clamp(gy) + smooth(.12, 1.02, nl) * .86);
     }
     for (let r = 0; r < 2; r++) { const o = TN.slice(); for (let j = 1; j < FH - 1; j++) for (let i = 1; i < FW - 1; i++) { const k = j * FW + i; if (!IN[k]) continue; let a = o[k] * 4, n = 4; for (const [q, w] of [[1, 2], [-1, 2], [FW, 2], [-FW, 2], [FW + 1, 1], [FW - 1, 1], [1 - FW, 1], [-1 - FW, 1]]) if (IN[k + q]) { a += o[k + q] * w; n += w; } TN[k] = a / n; } }
-    return p.plates[d] = { IN, TN, XL, XR, y0, y1 };
+    return p.plates[d] = { IN, TN, XL, XR, ID, Z, y0, y1, swell: BL.length };
   }
 
   /* ------------------------------------------------------------------ face */
@@ -101,7 +104,7 @@
   /* tones pulled down under the eyes, blood close to the skin, then every line on top */
   function face(A, p) {
     const { d, e } = A, pl = plate(p, d), st = p.stage[d], s = new Surface(FW, FH), { TN, IN } = pl, N = Object.assign({ tip: 20, w: 7.2, lean: -4 }, p.nose);
-    const L = { d, e, A, pl, px: (x, y, q) => s.px(x + OX, y + OY, q), line: (a, b, c, f, q, w) => s.line(a + OX, b + OY, c + OX, f + OY, q, w), sprite: (r, x, y, l, f) => s.sprite(r, x + OX, y + OY, l, f), curve: (q, c, w = 1) => s.curve(q.map(v => [v[0] + OX, v[1] + OY]), c, w), poly: (q, c) => s.poly(q.map(v => [v[0] + OX, v[1] + OY]), typeof c === 'function' ? (x, y) => c(x - OX, y - OY) : c), s };
+    const L = { d, e, A, pl, ox: OX, oy: OY, px: (x, y, q) => s.px(x + OX, y + OY, q), line: (a, b, c, f, q, w) => s.line(a + OX, b + OY, c + OX, f + OY, q, w), sprite: (r, x, y, l, f) => s.sprite(r, x + OX, y + OY, l, f), curve: (q, c, w = 1) => s.curve(q.map(v => [v[0] + OX, v[1] + OY]), c, w), poly: (q, c) => s.poly(q.map(v => [v[0] + OX, v[1] + OY]), typeof c === 'function' ? (x, y) => c(x - OX, y - OY) : c), s };
     const cut = new Float32Array(FW * FH);
     /* wrinkles and folds are dips in the light, soft on the far side and sharp on the near one, not lines */
     if (p.folds) {
@@ -113,18 +116,19 @@
       const k = j * FW + i; if (!IN[k]) continue; const x = i - OX, y = j - OY; let t = TN[k] * st.gain + cut[k], bag = 0;
       if (d >= 2) t -= .12 * (vnoise(x * .16, y * .16, 9) - .35) * (d === 2 ? 1.6 : 1);
       E.forEach((q, n) => { const dx = (x - q.cx - (n ? 1 : -1)) / (q.w * .6), dy = (y - 8.5 - n) / 5.7, v = dx * dx + dy * dy; if (v < 1.5) bag = 1; if (v < 1) t -= st.bag * .62 * (1 - v); });
-      t -= .2 * smooth(24, 38, x - Math.abs(y - 6) * .12) * (t < .45 ? 1 : 0); if (p.shade) t = p.shade(x, y, t, d);
+      if (pl.ID[k]) { const q = vnoise(x * .11, y * .11, 51) * .6 + vnoise(x * .34, y * .34, 52) * .4; t -= .34 * smooth(.42, .72, q) + (hash(i, j, 53) < .035 ? .24 : 0); } t -= .2 * smooth(24, 38, x - Math.abs(y - 6) * .12) * (t < .45 ? 1 : 0); if (p.shade) t = p.shade(x, y, t, d);
       const w = bag ? 0 : soak(x, y, d); if (w && !p.flush) t -= .08; t = flat(clamp(t + [.07, .09, .06, .055][d] * (t < .4 ? 1 : 0)), hard); s.px(i, j, p.flush ? (w > BAY[(j & 3) * 4 + (i & 3)] && t > .42 ? C(SCAB) : skin(t)) : w ? raw(t) : skin(t));
     }
-    for (let y = Math.max(-20, pl.y0); y < pl.y1; y++) L.px(Math.round(pl.XL[y + OY]), y, C(BLACK));
+    if (!pl.swell) for (let y = Math.max(-20, pl.y0); y < pl.y1; y++) L.px(Math.round(pl.XL[y + OY]), y, C(BLACK));
+    else for (let j = OY - 20; j < FH - 1; j++) for (let i = 1; i < FW - 1; i++) { const k = j * FW + i; if (!IN[k]) continue; const q = pl.ID[k]; if (!IN[k - 1] || (!IN[k + FW] && j > OY + 20)) s.px(i, j, C(BLACK)); else for (const n of [k + 1, k + FW, k - 1]) if (IN[n] && pl.ID[n] !== q && pl.Z[n] - pl.Z[k] > 1.6) { s.px(i, j, C(BLACK)); break; } }
     const ax = Math.round(-4.5 + N.lean), nt = N.tip, nw = Math.round(N.w); for (const [x, w] of [[ax - nw * .5, 1.8], [ax + nw * .62, 2.6]]) for (let k = -w; k <= w; k++) { const y = nt + 3 + Math.abs(k) * .35; L.px(x + k, y, C(BLACK)); if (Math.abs(k) < w * .6) L.px(x + k, y - 1, C(BLACK)); }
     L.curve([[ax + nw + 1, nt + 3], [ax + nw + 3.4, nt], [ax + nw + 2.4, nt - 4]], C(SAGE)); L.curve([[ax - nw * .2, nt + 5], [ax + nw * .4, nt + 6]], C(MUST));
     if (p.skin) p.skin(L, d, e, { BLACK, BONE, SAGE, MUST, SCAB, RED });
     const fur = e.furrow || 0; if (fur) { L.line(-7, -14, -8, -7, C(BLACK)); if (fur > 1) { L.line(-4, -15, -4, -7, C(d ? BLACK : MUST)); L.line(-9, -4, -5, -5, C(BLACK)); } }
-    const lip = mouth(L, e, A, p), lid = (p.lids || (() => [1, 1]))(d, e);
-    E.forEach((q, n) => { const side = n ? 1 : -1; eye(L, Object.assign({ side, cy: 1, open: A.shut ? 0 : (n ? e.oR : e.oL) * lid[n], lo: e.lo, gx: e.gx * (n ? 1 : .8), gy: e.gy, pup: e.pup, red: (p.red || [0, 0, 1, 2])[d], bag: d, slant: 0, sag: 0, lash: 1 }, q, p.eyeAt ? p.eyeAt(d, n) : 0)); });
-    const lift = (p.browAt || (() => [[0, 0, 0, 0], [0, 0, 0, 0]]))(d); [e.bL, e.bR].forEach((b, n) => brow(L, n ? 1 : -1, p.brows[n], b.map((v, i) => v + lift[n][i]), Object.assign({ w: 3.2 }, p.hairs), n + 1));
-    if (p.wear) p.wear(L, d, e, lip); return s;
+    const lip = p.mute && p.mute(d) ? { xl: -14, xr: 8, yl: 38, yr: 38, b: 40 } : mouth(L, e, A, p), lid = (p.lids || (() => [1, 1]))(d, e);
+    E.forEach((q, n) => { const side = n ? 1 : -1, own = p.eyeAt ? p.eyeAt(d, n) : 0; if (own && own.none) return; eye(L, Object.assign({ side, cy: 1, open: A.shut ? 0 : (n ? e.oR : e.oL) * lid[n], lo: e.lo, gx: e.gx * (n ? 1 : .8), gy: e.gy, pup: e.pup, red: (p.red || [0, 0, 1, 2])[d], bag: d, slant: 0, sag: 0, lash: 1 }, q, own)); });
+    const lift = (p.browAt || (() => [[0, 0, 0, 0], [0, 0, 0, 0]]))(d); [e.bL, e.bR].forEach((b, n) => brow(L, n ? 1 : -1, (p.browsAt ? p.browsAt(d) : p.brows)[n], b.map((v, i) => v + lift[n][i]), Object.assign({ w: 3.2 }, p.hairs), n + 1));
+    if (p.wear) p.wear(L, d, e, lip); return d && p.ruin ? p.ruin(L, d, e, A, RU) || s : s;
   }
 
   /* ------------------------------------------------------------------ hair */
@@ -211,7 +215,7 @@
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (src[i] === CLEAR && ((x && src[i - 1] !== CLEAR) || (x < W - 1 && src[i + 1] !== CLEAR) || (y && src[i - W] !== CLEAR) || (y < H - 1 && src[i + W] !== CLEAR))) o[i] = BLACK; }
     return o;
   }
-  const people = {}, cache = new Map();
+  const RU = KD.ruin({ FW, FH, OX, OY, sample, Surface }), people = {}, cache = new Map();
   /* {decay 0..3, expr, breath 0..3, mouth 0..2, blink} -> {w, h, data}; 255 = nothing there */
   function frame(who, q = {}) {
     const p = people[who], d = clamp(q.decay | 0, 0, 3), name = p.expr[q.expr] ? q.expr : Object.keys(p.expr)[0], breath = (q.breath | 0) & 3, open = clamp(q.mouth | 0, 0, 2), blink = !!q.blink, key = who + d + name + breath + open + (blink ? 'b' : ''); let r = cache.get(key); if (r) return r;
