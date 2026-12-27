@@ -6,7 +6,7 @@
 (function (root) {
   const G = root.HBT, A = G.audio, T = G.state, F = G.font, { min, max, abs, sin, PI, floor, round, ceil } = Math, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ease = t => t * t * (3 - 2 * t), rnd = (a, b) => a + Math.random() * (b - a);
   /* the row her eyes are on in the pictures, and where they are in hers */
-  const HZ = { wide: 112, tall: 170 }, EX = 188, EY = 78, DARK = [0, 3, 0, 2, 2, 4], SURF = { table: 1, counter: 1 }, BODY = { table: 'stand', counter: 'stand', sofa: 'sofa', door: 'stand' }, ARM = { table: 'lie', counter: 'lie', sofa: 'lap', door: 'hang' }, NAMES = { table: 'The table', sofa: 'The sofa', door: 'The doorway', counter: 'The kitchen counter' };
+  const HZ = { wide: 112, tall: 170 }, EX = 188, EY = 78, DARK = [0, 3, 0, 2, 2, 4], SURF = { table: 1, counter: 1 }, BODY = { table: 'stand', counter: 'stand', sofa: 'sofa', door: 'stand' }, ARM = { table: 'lie', counter: 'lie', sofa: 'lap', door: 'hang' };
   G.talk = X => {
     const E = { place: '', her: true, t: 0, face: 'idle', who: '', text: '', choices: null, pick: null, sel: -1, page: 0, pages: 1, wine: [.66, .66], had: [2, 2], plate: 2, act: null, sip: null, pour: null, bl: 2, gl: 3, look: '', items: null, at: 0, kick: 0 };
     const view = () => X.tall ? 'tall' : 'wide', P = n => G.pic(n), at = n => { const a = G.PICS[n]; return [a[3] || 0, a[4] || 0]; }, level = v => round(clamp(v) * 3), S = () => T.S;
@@ -57,6 +57,6 @@
       const f = o.face && o.face !== 'none' ? o.face : 'idle'; if (f === 'drink' && !E.sip) { const from = max(1, E.had[1]), to = o.wine !== undefined ? min(from, level(E.wine[1])) : from - 1; E.sip = { t: 0, now: '', from, to }; if (E.pour && E.pour.i === 1) E.pour = null; } if (f !== E.face) { E.look = ''; E.gl = rnd(1.5, 4); if (E.bl > .3 && f !== 'stare' && Math.random() < .5) E.bl = .02; } E.face = f; if (!E.sip) wine();
       E.who = o.who || ''; E.text = o.text || ''; E.choices = o.choices && o.choices.length ? o.choices.slice() : null; E.pick = pick || (() => {}); E.sel = -1; E.page = 0; E.at = 0; E.items = o.items || null; press = null; up(); words(); if (E.choices && scene.y !== undefined && !X.touch()) E.sel = over(scene.y); said(); }
     const move_ = (kind, o, done) => { if (typeof o === 'function') { done = o; o = {}; } o = o || {}; if (o.place && o.place !== E.place) { E.place = o.place; E.look = ''; } if (!E.place) E.place = 'table'; E.sip = E.pour = null; E.her = true; E.text = ''; E.choices = null; E.pick = null; E.items = null; E.face = 'idle'; E.look = ''; const sits = E.place === 'table' || E.place === 'sofa'; E.act = { kind, t: 0, len: sits ? 2.25 : 1.7, done }; up(); X.say(kind === 'leave' ? 'She gets up and goes.' : 'She comes back.'); };
-    return { show, leave: (o, d) => move_('leave', o, d), arrive: (o, d) => move_('arrive', o, d), scene, /* the picture by itself, for something else to go on top of */ draw: () => picture(), tick, E, NAMES };
+    return { show, leave: (o, d) => move_('leave', o, d), arrive: (o, d) => move_('arrive', o, d), scene, /* the picture by itself, for something else to go on top of */ draw: () => picture(), tick, E, rows: () => words().rows };
   };
 })(globalThis);
