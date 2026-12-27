@@ -3,23 +3,23 @@
    What is true in the house comes from KD.story, where the hallway's walls are from KD.hall. This file only knows how to look at it. */
 (function () {
   const KD = globalThis.KD, F = KD.font, D = KD.director, A = KD.audio, ST = KD.story, H3 = KD.hall, N = ST.N, { clamp, lerp, smooth, vnoise, bayer } = KD, { INK, BONE, SAGE, MUST, SCAB, ART } = KD;
-  const $ = id => document.getElementById(id), cv = $('screen'), ctx = cv.getContext('2d', { alpha: false }), RW = 640, RH = 270, SW = 480, FINE = 9, TAU = Math.PI * 2;
+  const $ = id => document.getElementById(id), cv = $('screen'), ctx = cv.getContext('2d', { alpha: false }), RW = 640, RH = 270, TAU = Math.PI * 2;
   const ENDS = ['walk', 'peace', 'table'], ROOMS = Object.keys(KD.rooms), DOORS = ['front', 'kitchen', 'bathroom', 'theirs', 'mine', 'spare', 'livingroom'], FOLK = ['diane', 'greg', 'dale'], coarse = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* everything this file starts, it can stop: listeners go with `halt`, and nothing that was still waiting writes a save afterwards */
   const halt = new AbortController(), gone = halt.signal, on = (el, ev, f) => el.addEventListener(ev, f, { signal: gone });
 
   /* ------------------------------------------------------------------ save */
-  const KEY = 'keepitdown.v1', own = Object.hasOwn, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null, copy = v => JSON.parse(JSON.stringify(v)), num = Number.isFinite;
-  const fresh = () => Object.assign({ v: 2, cycle: 'afternoon', beat: 1, room: 'hallway', node: null, cam: Object.assign({}, H3.START), t: { complicity: 0, friction: 0, avoidance: 0 }, spent: 0, flags: {}, stages: { diane: 0, greg: 0, dale: 0, me: 0 }, decay: 0, where: {}, p: null, ex: 'soft', view: null, path: null, ear: null }, ST.fresh());
+  const KEY = 'keepitdown.v2', own = Object.hasOwn, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null, copy = v => JSON.parse(JSON.stringify(v)), num = Number.isFinite;
+  const fresh = () => Object.assign({ cam: Object.assign({}, H3.out('mine')), ear: null }, ST.fresh());
   /* a save is only as good as what the story makes of it: anything it can't settle, name or find its way in is dropped */
   const good = v => {
     try {
-      v = obj(v); if (!v || v.v !== 2 || !ROOMS.includes(v.room) || !['hall', 'explore', 'talk', 'final'].includes(v.mode) || !obj(v.flags) || !obj(v.stages) || !obj(v.t) || (v.node && !own(N, v.node)) || (v.mode === 'talk' && !v.node) || (v.ear && !DOORS.includes(v.ear))) return null;
-      const o = Object.assign(fresh(), copy(v)), c = obj(o.cam); if (Object.values(o.t).concat(Object.values(o.stages), o.decay, o.spent).some(q => !num(q))) return null; if (!c || ![c.x, c.z, c.yaw].every(num) || Math.abs(c.x) > 1 || c.z < -.5 || c.z > H3.LEN + .5) o.cam = Object.assign({}, H3.START);
-      const q = copy(o); ST.settle(q); ST.goal(q); ST.doors(q); if (q.room !== 'hallway') { ST.frame(q); ST.HOT[q.room](q); } return o;
+      v = obj(v); if (!v || v.v !== 3 || ![1, 2, 3, 4].includes(v.cycle) || !ROOMS.includes(v.room) || !['hall', 'explore', 'talk', 'final'].includes(v.mode) || !obj(v.flags) || !obj(v.stages) || !obj(v.t) || (v.node && !own(N, v.node)) || (v.mode === 'talk' && !v.node) || (v.ear && !DOORS.includes(v.ear))) return null;
+      const o = Object.assign(fresh(), copy(v)), c = obj(o.cam); if (Object.values(o.t).concat(Object.values(o.stages), o.decay).some(q => !num(q))) return null; if (!c || ![c.x, c.z, c.yaw].every(num) || Math.abs(c.x) > 1 || c.z < -.5 || c.z > H3.LEN + .5) o.cam = Object.assign({}, H3.START);
+      const q = copy(o); ST.settle(q); ST.goal(q); ST.doors(q); if (q.room !== 'hallway') { ST.scene(q); ST.HOT[q.room](q); } return o;
     } catch (e) { return null; }
   };
-  const disk = (() => { let d = null; try { d = obj(JSON.parse(localStorage.getItem(KEY))); } catch (e) { /* none yet */ } d = d || {}; return { v: 2, playthroughs: Math.max(0, d.playthroughs | 0), decay: clamp(d.decay | 0, 0, 3), seen: obj(d.seen) || {}, endings: (Array.isArray(d.endings) ? d.endings : []).filter((e, i, l) => ENDS.includes(e) && l.indexOf(e) === i), flicker: d.flicker === undefined ? !calm : !!d.flicker, audio: d.audio === undefined ? true : !!d.audio, save: good(d.save), mark: good(d.mark), at: d.at || 0 }; })();
+  const disk = (() => { let d = null; try { d = obj(JSON.parse(localStorage.getItem(KEY))); } catch (e) { /* none yet */ } d = d || {}; return { v: 3, playthroughs: Math.max(0, d.playthroughs | 0), decay: clamp(d.decay | 0, 0, 3), seen: obj(d.seen) || {}, endings: (Array.isArray(d.endings) ? d.endings : []).filter((e, i, l) => ENDS.includes(e) && l.indexOf(e) === i), flicker: d.flicker === undefined ? !calm : !!d.flicker, audio: d.audio === undefined ? true : !!d.audio, save: good(d.save), mark: good(d.mark), at: d.at || 0 }; })();
   const local = () => { try { localStorage.setItem(KEY, JSON.stringify(disk)); } catch (e) { /* private window: play on without saves */ } };
   const persist = () => { disk.at = Date.now(); local(); cloud.push(); };
   /* on claude.ai the same record is kept with the player's account too, so it follows them to another device */
@@ -28,7 +28,7 @@
     async open() {
       try {
         if (!window.claude || !window.claude.use) return; const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); if (!db || !user) return; const uid = await user.id(); if (!uid || gone.aborted) return;
-        const doc = db.doc('data/users/' + uid + '/keepitdown'), snap = await new Promise((ok, no) => { let off = null, got = false; off = doc.onSnapshot(v => { if (got || v.metadata.fromCache) return; got = true; ok(v); if (off) off(); }, no); if (got) off(); else gone.addEventListener('abort', () => off()); }), far = snap.exists ? obj(snap.data()) : null;
+        const doc = db.doc('data/users/' + uid + '/keepitdown'), snap = await new Promise((ok, no) => { let off = null, got = false; off = doc.onSnapshot(v => { if (got || v.metadata.fromCache) return; got = true; ok(v); if (off) off(); }, no); if (got) off(); else gone.addEventListener('abort', () => off()); }), far_ = snap.exists ? obj(snap.data()) : null, far = far_ && far_.v === 2 ? far_ : null;
         if (gone.aborted) return; if (far) { for (const e of far.endings || []) if (ENDS.includes(e) && !disk.endings.includes(e)) disk.endings.push(e); for (const id of String(far.seen || '').split(' ')) if (Object.hasOwn(N, id)) disk.seen[id] = 1; disk.playthroughs = Math.max(disk.playthroughs, far.playthroughs | 0); disk.decay = Math.max(disk.decay, clamp(far.decay | 0, 0, 3)); const read = s => { try { return good(JSON.parse(s)); } catch (e) { return null; } };
           if ((far.at || 0) > bootAt && S.mode === 'title') { const s = read(far.save), m = read(far.mark); if (s || !far.save) disk.save = s; if (m || !far.mark) disk.mark = m; disk.at = far.at; } local(); if (S.mode === 'title') title(); }
         this.doc = doc; if (disk.at && (!far || far.at !== disk.at)) this.push();
@@ -37,7 +37,7 @@
     push() { this.dirty = true; if (this.doc && !this.timer) this.timer = setTimeout(() => { this.timer = 0; this.flush(); }, 2500); },
     async flush() {
       if (!this.doc || !this.dirty || this.busy) return; this.busy = true; this.dirty = false;
-      try { await this.doc.set({ v: 1, playthroughs: disk.playthroughs, decay: disk.decay, endings: disk.endings.slice(), seen: Object.keys(disk.seen).join(' '), at: disk.at || 0, save: disk.save ? JSON.stringify(disk.save) : '', mark: disk.mark ? JSON.stringify(disk.mark) : '' }); this.fails = 0; } catch (e) { this.dirty = true; this.fails++; }
+      try { await this.doc.set({ v: 2, playthroughs: disk.playthroughs, decay: disk.decay, endings: disk.endings.slice(), seen: Object.keys(disk.seen).join(' '), at: disk.at || 0, save: disk.save ? JSON.stringify(disk.save) : '', mark: disk.mark ? JSON.stringify(disk.mark) : '' }); this.fails = 0; } catch (e) { this.dirty = true; this.fails++; }
       this.busy = false; if (this.dirty && this.fails < 4) gone.aborted ? this.flush() : this.push();
     }
   };
@@ -51,28 +51,34 @@
   const keep = () => copy(S);
   const save = () => { if (V.frozen) return; disk.save = keep(); persist(); };
   /* what a line, a choice or a press does to the house. settle() is where people, faces and doors follow from it */
-  const apply = o => { if (o.t) for (const k in o.t) S.t[k] = (S.t[k] || 0) + o.t[k]; if (o.spend) S.spent += o.spend; if (o.set) o.set(S); ST.settle(S); };
+  const apply = o => { if (o.t) for (const k in o.t) S.t[k] = (S.t[k] || 0) + o.t[k]; if (o.set) o.set(S); ST.settle(S); };
 
   /* ---------------------------------------------------------------- layout */
-  let W = 480, H = 270, IY = 0, tall = false, scale = 2, buf = new Uint8Array(W * H), hi = new Uint8Array(4 * W * RH), edge2 = null, img = null, px32 = null, fine = false, kept = null;
+  let W = 480, H = 270, IY = 0, tall = false, scale = 2, buf = new Uint8Array(W * H), img = null, px32 = null, kept = null;
   const veil = new Map();
   function size() {
     const box = $('stage'), vw = Math.max(200, box.clientWidth), vh = Math.max(160, box.clientHeight), dpr = window.devicePixelRatio || 1; tall = vw / vh < .82;
     if (tall) { const want = vw / vh < .62 ? 234 : 300, k = Math.max(1, Math.round(vw * dpr / want)); W = clamp(Math.floor(vw * dpr / k), 200, 360); scale = vw / W; H = Math.min(600, Math.floor(vh / scale)); IY = clamp(Math.floor((H - RH - 110) * .5), 20, 70); }
     else { let k = 0, best = 1e9; for (let q = 1; q < 24; q++) { const h = vh * dpr / q, cost = Math.abs(h - RH) + (q & 1 ? 45 : 0); if (h >= 236 && h <= 340 && cost < best) { best = cost; k = q; } } H = k ? Math.floor(vh * dpr / k) : RH; scale = k ? k / dpr : vh / RH; W = clamp(Math.floor(vw / scale), 240, 480); IY = H < RH ? H - RH : (H - RH) >> 1; }
-    cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px'; buf = new Uint8Array(W * H); hi = new Uint8Array(4 * W * RH); edge2 = null; img = null; kept = null; veil.clear(); V.cam = clamp(V.cam, 0, RW - W); if (V.aim !== null) V.aim = clamp(V.aim, 0, RW - W); relist();
+    cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px'; buf = new Uint8Array(W * H); img = null; kept = null; veil.clear(); V.cam = clamp(V.cam, 0, RW - W); if (V.aim !== null) V.aim = clamp(V.aim, 0, RW - W); relist();
   }
   const finger = () => Math.ceil((coarse ? 42 : 24) / scale);
 
   /* --------------------------------------------------------------- framing */
-  const breath = () => V.frozen || V.hold ? 1 : (performance.now() / 760 | 0) % 4, breathing = () => 'abcb'[breath()], swell = () => [-1, 0, 1, 0][breath()];
+  const breath = () => V.frozen || V.hold || calm ? 0 : (performance.now() / 760 | 0) % 4, swell = () => [-1, 0, 1, 0][breath()];
   const indoors = () => S.room !== 'hallway' || !!S.view;                // a room's picture, or the hallway as you stand in it
-  const view = () => ST.frame(S) || '', still = name => KD.frame(name) || KD.frame(name + 'b') || KD.frame(name.replace(/_[a-z]+$/, ''));
-  const picture = () => { const n = view(); return KD.frame(ST.breathing(S) ? n + breathing() : n) || still(n); };
+  /* a room at its stage, with whoever is in it behind whatever they are behind. The last few are kept */
+  const made = new Map();
+  function compose(q) {
+    const key = q.base + q.people.map(p => p.frame).join(); let r = made.get(key); if (r) return r; const f = KD.frame(q.base); if (!f) return null; const d = f.d.slice(), top = q.front && q.people.length ? KD.frame(q.front) : null;
+    for (const p of q.people) { const g = KD.frame(p.frame), c = KD.CAST[q.base.replace(/\d$/, '')][p.who]; if (!g) continue; const x0 = Math.round(c[0] - g.w / 2), y1 = p.who === 'greg' && /^living/.test(q.base) ? 255 : c[1], y0 = y1 - g.h; for (let y = Math.max(0, -y0); y < g.h && y + y0 < RH; y++) for (let x = Math.max(0, -x0); x < g.w && x + x0 < RW; x++) { const v = g.d[y * g.w + x], i = (y + y0) * RW + x + x0; if (v !== 255 && !(top && top.d[i] !== 255)) d[i] = v; } }
+    r = { w: RW, h: RH, d }; if (made.size > 5) made.delete(made.keys().next().value); made.set(key, r); return r;
+  }
+  const picture = () => compose(ST.scene(S));
   const centre = x => clamp(x - W / 2, 0, RW - W), mid = r => r[0] + r[2] / 2;
   const spot = id => (KD.rooms[S.room].spots || {})[id];
   /* where somebody is in the picture that's up: measured with the drawing, or else the room's own spot for them */
-  const seat = who => { const l = (KD.seats || {})[view()]; return l ? l[who] : S.where[who] === S.room ? spot(who) : null; };
+  const place_ = () => S.view || S.room, seat = who => { const r = KD.rooms[place_()]; return S.where[who] === place_() && r && (KD.CAST[place_()] || {})[who] ? r.spots[who] : null; };
   const MID = { kitchen: 290, livingroom: 250, bathroom: 292, mine: 320, theirs: 320, spare: 320 };
   /* everybody in it, or the middle of the room */
   function whole() { const l = FOLK.map(seat).filter(Boolean); if (S.view === 'out') return centre(324); if (!l.length) return centre(MID[S.room] || 320); const a = Math.min(...l.map(r => r[0])), b = Math.max(...l.map(r => r[0] + r[2])); return centre(b - a < W + 60 ? (a + b) / 2 : mid(l[0])); }
@@ -89,7 +95,7 @@
   function begin(id, back) {
     const q = N[id], now = performance.now(), old = V.face, was = S.room, cam = JSON.stringify(S.cam); V.hold = 0; V.next = null; S.mode = 'talk'; S.node = id; V.black = !!q.black;
     S.view = q.view || null; if (!back) apply(q); if (S.room !== was) moved(was, cam); if ('p' in q) S.p = q.p; else if (q.who && !q.off) S.p = q.who; if (q.ex) S.ex = q.ex;
-    V.face = S.p && !V.black && !S.ear ? ST.face(S.p, S.ex, S.stages[S.p]) : null; if (V.face && !KD.frame(V.face)) V.face = null; if (V.face !== old) V.faceAt = now; frameUp(q);
+    V.face = S.p && !V.black && !S.ear ? ST.face(S.p, S.ex, S.stages[S.p]) : null; if (V.face !== old) V.faceAt = now; frameUp(q);
     A.setDecay(S.decay); if (q.sfx && !back) A.fx(q.sfx); if (q.snap) { A.fx('snap'); V.shake = now + 300; } else if (q.shake) V.shake = now + 520;
     V.text = q.text; V.n = 0; V.done = 0; V.landed = now; V.at = now; V.wait = D.cadence(q.v || D.voice(q.who, S.stages.diane), q.text); if (known(id)) V.wait = V.wait.map(v => v * .45); V.sel = -1;
     if (!V.frozen) { disk.seen[id] = 1; disk.decay = Math.max(disk.decay, S.decay); save(); } announce((q.who ? q.who + ': ' : '') + q.text); relist();
@@ -105,7 +111,7 @@
   const open = () => { const q = N[S.node]; return V.done && performance.now() >= V.done + (q.after || 0) * (known(S.node) ? .3 : 1); };
   function follow() {
     const q = N[S.node], next = typeof q.next === 'function' ? q.next(S) : q.next, then = q.to && (() => say(q.to)); if (next) return say(next);
-    if (q.do === 'squeeze') return squeeze(then); if (q.do === 'final') return final(); if (q.do === 'leave') return travel('hallway', then, null, true); if (q.do === 'go') return travel(q.go, then, null, true); if (q.do === 'card') return card();
+    if (q.do === 'final') return final(); if (q.do === 'leave') return travel('hallway', then, null, true); if (q.do === 'go') return travel(q.go, then, null, true); if (q.do === 'card') return card();
     explore();
   }
   function pick(c) { A.fx('tick'); apply(c); const next = typeof c.next === 'function' ? c.next(S) : c.next; next ? say(next) : explore(); }
@@ -177,14 +183,6 @@
     S.mode = S.room === 'hallway' ? 'hall' : 'explore'; look(); if (g.then) return g.then(); const id = ST.enter(S); ST.settle(S); id && N[id] ? say(id) : explore();
   }
   const arrival = () => { const m = (ST.HOT[S.room] ? ST.HOT[S.room](S) : []).find(h => h.main && !h.door && spot(h.id)); return m && !FOLK.some(seat) ? centre(mid(spot(m.id))) : whole(); };
-  /* past somebody who won't move: into the room if he is in its doorway, or to his other side */
-  function squeeze(then) {
-    look(); const p = V.hall.people.find(q => q.blocks) || V.hall.people[0]; if (!p) return then ? then() : explore(); const a = Object.assign({}, S.cam), door = p.door && KD.rooms[p.door] ? p.door : null; let b;
-    if (door) b = ahead(H3.stand(door), 1.05); else { const s = p.z > a.z ? 1 : -1; b = { x: -Math.sign(p.x || .3) * .55, z: p.z + s * .95, yaw: s > 0 ? 0 : Math.PI }; }
-    V.go = { from: 'hallway', to: door || 'hallway', by: door, then, t0: performance.now(), ms: 2700, a, b, who: p.who, close: 1 }; S.mode = 'go'; S.node = null; S.p = null; V.face = null; V.route = null; A.near([]); relist(); A.walk('hallway', door || 'hallway', 2500, true); A.hush(2300);
-  }
-  const passed = () => { const g = V.go; if (g.to !== 'hallway') return arrive(); V.go = null; S.cam = g.b; V.near = null; S.mode = 'hall'; look(); g.then ? g.then() : explore(); };
-
   /* ------------------------------------------------------- the three ways out */
   function final() { S.mode = 'final'; S.p = null; V.face = null; V.sel = -1; V.aim = whole(); V.landed = performance.now(); if (!V.frozen) { disk.mark = keep(); save(); } announce("They're all waiting. " + ENDS.map(e => ST.PATHS[e].name + ': ' + ST.PATHS[e].what).join(' ')); relist(); }
   function choose(e) { S.path = e; A.fx('tick'); say(ST.PATHS[e].start); }
@@ -195,13 +193,13 @@
   function enact(o) { reset(o); Object.assign(V, { ghost: null, hold: 0, next: null, go: null, route: null, gaze: null, near: null, face: null, black: false, vel: 0, vf: 0, vs: 0, turn: 0, aim: null, open: {}, stopped: null, ticked: null, frozen: false, ear: S.ear, lean: S.ear ? 1 : 0, shake: 0, fade: performance.now() }); look(); V.crack = S.ear ? ST.crack(S, S.ear) : null; V.cam = indoors() ? whole() : 0; }
   function load(v) { const m = v.mode; enact(Object.assign(fresh(), copy(v))); A.setRoom(S.room, .4); A.setDecay(S.decay, .4); A.near([]); if (S.ear) { const d = V.hall.doors[S.ear] || {}; A.listen(d.sound || null, true, d); } else A.listen(null, false); if (m === 'final') return final(); if (m === 'talk' && S.node) return begin(S.node, true); V.cam = indoors() ? arrival() : 0; explore(); }
   function start() { enact(fresh()); ST.settle(S); V.walked = false; A.setDecay(0, .2); A.setRoom(S.room, 1.2); say(ST.START); }
-  function title() { enact(fresh()); S.mode = 'title'; A.listen(null, false); A.near([]); A.setDecay(0); A.setRoom('out', .8); relist(); }
+  function title() { enact(fresh()); S.room = 'hallway'; S.mode = 'title'; A.listen(null, false); A.near([]); A.setDecay(0); A.setRoom('hallway', .8); relist(); }
   /* any line in any state, whole and holding still, for looking at. show('k1_4', { room: 'kitchen', stages: { diane: 2 } }), or show({ room: 'hallway', cam: { x, z, yaw } }) */
   function show(node, state) {
     if (obj(node)) { state = node; node = null; } const want = copy(state || {}), over = () => { for (const k in want) S[k] = obj(want[k]) && k !== 'cam' ? Object.assign({}, S[k], want[k]) : want[k]; }; node = node || want.node || null; delete want.node; delete want.mode; const q = node && N[node];
     /* whose face is still up from the line before */
     if (q && !('p' in q) && !(q.who && !q.off) && !want.p) { let id = node; for (let i = 0; i < 24 && id && !want.p; i++) { id = Object.keys(N).find(k => { const m = N[k]; return m.next === id || (m.choices && m.choices.some(c => c.next === id)); }); const m = id && N[id]; if (!m) break; if ('p' in m) { if (m.p) { want.p = m.p; if (!q.ex && !want.ex && m.ex) want.ex = m.ex; } break; } if (m.who && !m.off) want.p = m.who; } }
-    enact(fresh()); over(); ST.settle(S); over(); if (q) apply(q); over(); V.frozen = true; V.open = {}; look(); V.lean = S.ear ? 1 : 0; V.ear = S.ear; V.crack = S.ear ? ST.crack(S, S.ear) : null; V.cam = indoors() ? whole() : 0;
+    enact(fresh()); over(); S.node = node; S.mode = q ? 'talk' : 'explore'; ST.settle(S); over(); if (q) apply(q); over(); V.frozen = true; V.open = {}; look(); V.lean = S.ear ? 1 : 0; V.ear = S.ear; V.crack = S.ear ? ST.crack(S, S.ear) : null; V.cam = indoors() ? whole() : 0;
     if (q) { begin(node, true); if (V.gaze !== null) S.cam.yaw = V.gaze; if (V.aim !== null) V.cam = V.aim; V.n = V.text.length; V.done = -1e7; } else { S.mode = S.room === 'hallway' ? 'hall' : 'explore'; V.near = S.room === 'hallway' ? face_() : null; }
     V.fade = 0; V.faceAt = -1e4; V.shake = 0; V.p = pressure(); V.aim = null; V.gaze = null; relist(); draw(performance.now()); return S;
   }
@@ -272,16 +270,6 @@
   }
   const blitRoom = (f, cam, dx = 0) => { if (!f) return; cam |= 0; for (let y = Math.max(0, -IY); y < RH && y + IY < H; y++) { const o = (y + IY) * W; for (let x = 0; x < W; x++) { const sx = x + cam - dx; buf[o + x] = sx >= 0 && sx < RW ? f.d[y * RW + sx] : INK; } } };
   const C32 = Uint32Array.from(KD.RGB, c => new Uint32Array(new Uint8Array([c[0], c[1], c[2], 255]).buffer)[0]);
-  /* A close-up is drawn at twice the grid of everything else. While one is up, the picture is made in `hi`, four cells to a pixel,
-     and `buf` says FINE wherever that is what should show; boxes and labels go over it in `buf` as usual */
-  const B8 = Array.from({ length: 64 }, (_, i) => { let v = 0, x = i & 7, y = i >> 3; for (let b = 0; b < 3; b++) { const p = x >> b & 1, q = y >> b & 1; v = v << 2 | (p ^ q) << 1 | q; } return (v + .5) / 64; }), STEP = [INK, MUST, INK, SAGE, INK, SCAB];
-  /* how far in from the edge each cell is, with its dither already in it: the black has reached it once `edge` passes this */
-  function edges() { if (edge2) return edge2; const w = 2 * W, h = 2 * RH, m = new Float32Array(w * h), top = 2 * Math.max(0, -IY); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = Math.min(x + .5, w - x - .5) / w * 2, v = Math.min(y + .5 - top, h - y) / h * 2; m[y * w + x] = Math.min(u, v * 1.3) + (vnoise(x * .015, y * .015, 4) - .5) * .08 + (1 - B8[(y & 7) << 3 | x & 7]) / 5; } return edge2 = m; }
-  function closeup(f, X, dy, edge, st) {
-    const w = 2 * W, m = edges(), y0 = 2 * Math.max(0, -IY), y1 = 2 * Math.min(RH, H - IY), sink = .16 + .07 * st, X2 = 2 * X; for (let y = y0; y < y1; y++) { const sy = y - (y > 340 ? dy : 0), low = smooth(150, 520, y) * .4, ly = ((y >> 1) + IY) * W, sr = sy * f.w, o = y * w; for (let x = 0; x < w; x++) { const i = o + x, b = B8[(y & 7) << 3 | x & 7]; if (edge >= m[i]) { hi[i] = INK; continue; } const sx = x - X2, c = sx >= 0 && sx < f.w ? f.d[sr + sx] : 255; if (c !== 255) { hi[i] = c; continue; }
-      let r = buf[ly + (x >> 1)]; const k = sink + low; if (b < k) r = STEP[r]; if (B8[(y + 3 & 7) << 3 | x + 5 & 7] < k * .7) r = STEP[r]; hi[i] = r; } } for (let y = y0 >> 1; y < y1 >> 1; y++) buf.fill(FINE, (y + IY) * W, (y + IY) * W + W);
-  }
-  const sprite = (f, X, dy, late) => { for (let y = Math.max(0, -IY); y < RH && y + IY < H; y++) { const sy = y - (y > 170 ? dy : 0), o = (y + IY) * W; for (let x = 0; x < W; x++) { const sx = x - X; if (sx < 0 || sx >= SW) continue; const c = f.d[sy * 2 * f.w + sx * 2]; if (c !== 255) buf[o + x] = c; } } };
   /* in the mirror: her, and the door behind her */
   function glass() {
     const f = picture(); if (!f) return; const half = Math.min(150, (W >> 1) - 7), c = W >> 1, r = spot('hall'), at = r ? mid(r) : 57, side = at < 320 ? 1 : -1, x0 = at + 93 * side, fold = x0 + 86 * side;
@@ -297,22 +285,19 @@
   const dimmed = (k, y0 = 0, y1 = H) => { for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) if (bayer(x, y) < k) buf[y * W + x] = INK; };
   /* the hallway from `cam`. The last picture is kept and used again while nothing in it has changed */
   function drawHall(cam, now, o = {}) {
-    const d = o.decay === undefined ? S.decay : o.decay, dark = Math.round((o.dark || 0) * 32) / 32, br = d > 1 ? swell() : 0, t = ST.tv(S), tv = disk.flicker && !V.frozen ? Math.round(t * (.72 + .28 * vnoise(now / 130, 3, 8)) * 8) / 8 : t, ds = doors(), hung = ST.card(S), l = [];
-    for (const p of V.hall.people.concat(V.hall.inside)) { const f = p.who !== o.but && KD.frame(p.frame); if (f) l.push({ frame: f, name: p.frame, x: p.x, z: p.z, h: p.h || 1.95, flip: !!p.flip, door: p.door || null }); }
-    const c = { x: cam.x, z: cam.z, yaw: cam.yaw, bob: cam.bob || 0 }, key = [hung, c.x.toFixed(3), c.z.toFixed(3), c.yaw.toFixed(4), c.bob.toFixed(3), d, dark, br, tv, l.map(s => s.name + s.x + s.z), Object.keys(ds).map(k => ds[k].open.toFixed(2) + ds[k].light + (ds[k].feet || 0))].join();
-    if (!kept || kept.key !== key) { const b = kept ? kept.b : new Uint8Array(W * H); b.fill(INK); const t0 = performance.now(); H3.render(b, W, H, IY, c, { d, br, doors: ds, tv, dark, card: hung, sprites: l }); V.cost = lerp(V.cost || 8, performance.now() - t0, .2); kept = { key, b }; } buf.set(kept.b);
+    const d = o.decay === undefined ? S.decay : o.decay, dark = Math.round((o.dark || 0) * 32) / 32, br = d > 1 ? swell() : 0, t = ST.tv(S), tv = disk.flicker && !V.frozen ? Math.round(t * (.72 + .28 * vnoise(now / 130, 3, 8)) * 8) / 8 : t, ds = doors(), hung = ST.card(S);
+    const c = { x: cam.x, z: cam.z, yaw: cam.yaw, bob: cam.bob || 0 }, key = [hung, c.x.toFixed(3), c.z.toFixed(3), c.yaw.toFixed(4), c.bob.toFixed(3), d, dark, br, tv, Object.keys(ds).map(k => ds[k].open.toFixed(2) + ds[k].light + (ds[k].feet || 0))].join();
+    if (!kept || kept.key !== key) { const b = kept ? kept.b : new Uint8Array(W * H); b.fill(INK); const t0 = performance.now(); H3.render(b, W, H, IY, c, { d, br, doors: ds, tv, dark, card: hung, sprites: [] }); V.cost = lerp(V.cost || 8, performance.now() - t0, .2); kept = { key, b }; } buf.set(kept.b);
   }
   /* where her eyes are: her place, how far she is into the step, how close she has her ear to the door */
   function eyes() { const e = V.stride * (calm || V.frozen ? 0 : 1), a = (V.trod / STRIDE + (V.foot > 0 ? 1 : 0)) * Math.PI, c = Object.assign({}, S.cam, { bob: -Math.abs(Math.cos(a)) * .032 * e }); c.x += Math.sin(a) * .008 * e; if (V.lean < .002 || !V.ear) return c; const p = H3.stand(V.ear), q = ahead(p, .34); q.yaw += .16; return Object.assign(between(c, q, smooth(0, 1, V.lean)), { bob: -.12 * V.lean }); }
   /* what shows of a room through a door that isn't shut: a strip as wide as the gap, soft down both sides, and nothing else */
   function strip(c, k) {
-    const f = still(c.frame); buf.fill(INK); if (!f) return; const half = 19, soft = 13, cx = W >> 1; for (let y = Math.max(0, -IY); y < RH && y + IY < H; y++) for (let x = cx - half - soft; x < cx + half + soft; x++) { const u = Math.abs(x + .5 - cx + Math.sin(y * .021) * 1.6), e = clamp((half - u) / soft * .5 + .5) * smooth(2, 26, y) * smooth(RH, RH - 22, y) * k, sx = Math.round(c.x + x - cx); if (x >= 0 && x < W && sx >= 0 && sx < RW && bayer(x, y) < e) buf[(y + IY) * W + x] = f.d[y * RW + sx]; }
+    const f = compose(ST.scene(S, c.room)); buf.fill(INK); if (!f) return; const half = 19, soft = 13, cx = W >> 1; for (let y = Math.max(0, -IY); y < RH && y + IY < H; y++) for (let x = cx - half - soft; x < cx + half + soft; x++) { const u = Math.abs(x + .5 - cx + Math.sin(y * .021) * 1.6), e = clamp((half - u) / soft * .5 + .5) * smooth(2, 26, y) * smooth(RH, RH - 22, y) * k, sx = Math.round(c.x + x - cx); if (x >= 0 && x < W && sx >= 0 && sx < RW && bayer(x, y) < e) buf[(y + IY) * W + x] = f.d[y * RW + sx]; }
   }
-  /* on the way through a door, or past somebody */
+  /* on the way through a door */
   function drawGo(now) {
-    const g = V.go, t = clamp((now - g.t0) / g.ms), fast = t * t * (3 - 2 * t); if (g.from !== 'hallway' && t < .3) { blitRoom(g.pic, V.cam); dimmed(t / .3); return; } if (g.close) {
-      const e = smooth(.05, .8, t), n = ST.face(g.who, 'look', S.stages[g.who]), f = KD.frame(n), into = g.to !== 'hallway', c = between(g.a, g.b, e); c.bob = calm ? 0 : Math.sin(t * 14) * .012; c.yaw += Math.sin(Math.PI * e) * .3 * (g.b.x > g.a.x ? 1 : -1) * (into ? 0 : 1); drawHall(c, now, { but: g.who, dark: .15 });
-      if (f) { const x1 = Math.min(0, W / 2 - KD.SHOTS[n]), k = smooth(.05, .5, t), off = into ? 0 : smooth(.68, .95, t); sprite(f, Math.round(lerp(lerp(W - 120, x1, k), -SW, off)), 0); } veiled(.16 + .3 * e * (into ? 1 : 1 - smooth(.7, 1, t)) + (into ? 1.2 * smooth(.86, 1, t) : 0)); return; }
+    const g = V.go, t = clamp((now - g.t0) / g.ms), fast = t * t * (3 - 2 * t); if (g.from !== 'hallway' && t < .3) { blitRoom(g.pic, V.cam); dimmed(t / .3); return; }
     if (g.to !== 'hallway' && g.from !== 'hallway') { buf.fill(INK); return; } const out = g.to === 'hallway', u = out ? smooth(.25, 1, t) : fast, c = between(g.a, g.b, out ? u : smooth(.12, 1, t)); c.bob = calm ? 0 : -Math.abs(Math.sin(t * Math.PI * 2)) * .03; if (t >= 1 && !out) return; drawHall(c, now, { dark: out ? 1 - smooth(.3, .8, t) : smooth(.45, .95, t) }); veiled(out ? .03 + .9 * smooth(.75, .25, t) : .03 + 1.1 * smooth(.5, 1, t));
   }
   const LABEL = i => '[' + i.label + ']';
@@ -342,9 +327,13 @@
   /* rows that can be pressed, inside whatever box they belong to */
   function rows(l, x0, y, w0, rowH, c0, cols = 1) { const w = w0 / cols | 0; l.forEach((it, i) => { const x = x0 + (i % cols) * w, over = i === V.sel || (V.mx >= x && V.mx < x + w && V.my >= y && V.my < y + rowH), ty = y + (rowH - (it.what ? 19 : 8) >> 1); rect(x + 1, ty + 1, 3, 5, over ? ART : MUST); if (over) rect(x + 1, ty - 1, 3, 9, ART); write(it.label, x + 9, ty, over ? BONE : c0); if (it.what) F.wrap(it.what, w - 12).slice(0, 1).forEach(r => write(r.text, x + 9, ty + 11, over ? BONE : SAGE === c0 ? BONE : BONE)); boxes.push({ x, y, w, h: rowH, run: it.run, it, i }); if (i % cols === cols - 1) y += rowH; }); return y; }
   function panel(x, y, w, h, rule, c, wet) { rect(x, y, w, h, INK); for (let q = 0; q < rule; q++) frame(x + q, y + q, w - 2 * q, h - 2 * q, c); if (wet) for (let q = 0; q < 2 * (w + h); q++) { const on = q < w ? [x + q, y, 0, 1] : q < 2 * w ? [x + q - w, y + h - 1, 0, -1] : q < 2 * w + h ? [x, y + q - 2 * w, 1, 0] : [x + w - 1, y + q - 2 * w - h, -1, 0], n = Math.round((vnoise(q * .07, 3, 6) - .52 + wet * .06) * 16); for (let k = rule; k < Math.min(6, n); k++) { const X = on[0] + on[2] * k, Y = on[1] + on[3] * k; if (bayer(X, Y) < .7 - k * .09) put(X, Y, SCAB); } } }
+  /* where the words go. A long answer widens the box on a narrow screen, however tight things are */
+  function boxAt() {
+    const q = N[S.node], held = !!V.hold, c = D.cage(V.p), ch = !held && open() && q.choices ? V.items : [], need = Math.max(0, ...(q.choices || []).map(i => F.width(i.label))) + 32, inset = Math.max(2, Math.min(Math.max(c.inset, W > 430 ? 34 : 6) - (W < 300 ? 3 : 0), W - need >> 1)), w = W - 2 * inset, lines = F.wrap(V.text, w - 22), rowH = Math.max(15, tall ? finger() : Math.ceil(finger() * .8)), cols = !tall && ch.length > 1 && ch.every(i => F.width(i.label) + 16 <= (w - 10 >> 1)) ? 2 : 1, body = 9 + (q.who ? 13 : 0) + Math.max(2, lines.length) * 12 + 5, h = body + (ch.length ? Math.ceil(ch.length / cols) * rowH + 3 : 0);
+    return { q, held, c, ch, x: inset, w, lines, rowH, cols, body, h, y: tall ? Math.min(H - h - 4, IY + RH - 14 + c.drop * 2) : H - h - 5 + c.drop };
+  }
   function drawBox(now) {
-    const q = N[S.node], held = !!V.hold, c = D.cage(V.p), ch = !held && open() && q.choices ? V.items : [], inset = Math.max(c.inset, W > 430 ? 34 : 6) - (W < 300 ? 3 : 0), w = W - 2 * inset, x = inset, lines = F.wrap(V.text, w - 22), rowH = Math.max(15, tall ? finger() : Math.ceil(finger() * .8)), cols = !tall && ch.length > 1 && ch.every(i => F.width(i.label) + 16 <= (w - 10 >> 1)) ? 2 : 1, name = q.who ? 13 : 0, body = 9 + name + Math.max(2, lines.length) * 12 + 5, h = body + (ch.length ? Math.ceil(ch.length / cols) * rowH + 3 : 0);
-    let y = tall ? Math.min(H - h - 4, IY + RH - 14 + c.drop * 2) : H - h - 5 + c.drop; const late = S.decay > 1, edge = late ? ART : S.decay ? SCAB : MUST; panel(x, y, w, h, c.rule, edge, S.decay > 0 ? S.decay : 0);
+    const { q, held, c, ch, x, w, lines, rowH, cols, body, h, y } = boxAt(), late = S.decay > 1, edge = late ? ART : S.decay ? SCAB : MUST; panel(x, y, w, h, c.rule, edge, S.decay > 0 ? S.decay : 0);
     if (V.ghost && now < V.ghost.until && !held) { const s = V.ghost.t; rect(x, y - 15, F.width(s) + 14, 13, INK); write(s, x + 8, y - 12, bayer(now / 90 | 0, 1) < .8 ? SCAB : MUST); }
     let ty = y + 9; if (q.who) { write(q.who.toUpperCase(), x + 11, ty, late ? ART : MUST); ty += 13; } lines.forEach((r, i) => write(r.text.slice(0, Math.max(0, V.n - r.start)), x + 11, ty + i * 12, BONE)); if (ch.length) rows(ch, x + 5, y + body, w - 10, rowH, BONE, cols); else if (!held && !V.frozen && open() && (now / 420 | 0) & 1) rect(x + w - 13, y + body - 11, 5, 5, late ? ART : BONE);
   }
@@ -360,18 +349,22 @@
     boxes = []; const t = now - V.card, P = ST.PATHS[S.path], w = Math.min(W - 16, 360), x = (W - w) >> 1, ls = F.wrap(P.card, w - 24), last_ = ST.coda(S), cs = last_ ? F.wrap(last_, w - 24) : [], rowH = Math.max(16, finger()), n = V.items.length, h = 14 + 24 + ls.length * 12 + (cs.length ? cs.length * 12 + 6 : 0) + 8 + 36 + 6 + n * rowH + 6;
     const y = tall ? Math.max(4, Math.min(H - h - 6, IY + 96)) : Math.max(3, (H - h) >> 1); dimmed(.35, 0, H); panel(x, y, w, h, 2, ART, S.path === 'walk' ? 0 : 2); let ty = y + 12; write(P.name, x + 12, ty, ART, 2); ty += 24; ls.forEach(r => { write(r.text, x + 12, ty, BONE); ty += 12; }); if (cs.length) ty += 6; cs.forEach(r => { write(r.text, x + 12, ty, MUST); ty += 12; }); ty += 8; ENDS.forEach(e => { const got = disk.endings.includes(e); frame(x + 12, ty, 7, 7, got ? BONE : SAGE); if (got) rect(x + 14, ty + 2, 3, 3, e === S.path ? ART : BONE); write(got ? ST.PATHS[e].name : 'not seen', x + 25, ty, got ? BONE : SAGE); ty += 12; }); ty += 6; if (t > 700) rows(V.items, x + 5, ty, w - 10, rowH, BONE);
   }
+  /* the way BAD WINTER does it: the room, then her in front of it in the same pixels, cut off by the band the words are on */
+  const BAND = () => { const d = D.cage(V.p).drop; return tall ? Math.min(H - 60, IY + RH - 14 + d * 2) : H - 56 + d; };
   function drawFace(now, sh) {
-    let f = KD.frame(V.face); const cx = KD.SHOTS[V.face], st = S.stages[S.p], fz = V.frozen, mouth = !fz && !V.hold && !V.done && N[S.node].who === S.p && (now / 85 | 0) % 3 && /[a-z]/i.test(V.text[V.n - 1] || ''); if (mouth) f = KD.frame(V.face + '.o') || f; else if (!fz && now > V.blink) { if (now > V.blink + 120) V.blink = now + 1800 + Math.random() * (st > 1 ? 6500 : 3200); else if (S.ex !== 'eyes' && !(S.p === 'diane' && st > 1) && !(S.p === 'greg' && st > 2)) f = KD.frame(V.face + '.b') || f; }
-    const slide = fz ? 0 : Math.round(12 * (1 - smooth(0, 220, now - V.faceAt))) * (S.p === 'dale' ? 1 : -1), X = clamp(Math.round(W / 2 - cx), W - SW, 0); if (!indoors()) { S.p === 'me' ? 0 : drawHall(eyes(), now, { but: S.p, dark: .4 }); } else if (S.p === 'me') S.room === 'livingroom' ? telly() : glass(); else { const r = seat(S.p); blitRoom(KD.frame(ST.behind(S)), r ? centre(mid(r)) : V.cam); }
-    closeup(f, X + sh + slide, V.hold || fz ? 0 : Math.round(1 + Math.sin(now / 950)), D.cage(V.p).edge * .62, st);
+    const st = S.stages[S.p], fz = V.frozen, k = fz || V.hold || V.done || N[S.node].who !== S.p || !/[a-z]/i.test(V.text[V.n - 1] || '') ? 0 : [0, 1, 2, 1][(now / 80 | 0) % 4]; let f = k ? KD.frame(V.face + '.' + k) : null;
+    if (!f && !fz && now > V.blink) { if (now > V.blink + 120) V.blink = now + 1800 + Math.random() * (st > 1 ? 6500 : 3200); else f = KD.frame(V.face + '.b'); } f = f || KD.frame(V.face);
+    if (S.p === 'me') place_() === 'livingroom' ? telly() : glass(); else if (!indoors()) drawHall(eyes(), now, { dark: .3 }); else blitRoom(picture(), V.cam); veiled(.04 + V.p * .14); if (!f) return;
+    const slide = fz ? 0 : Math.round(12 * (1 - smooth(0, 220, now - V.faceAt))) * (S.p === 'dale' ? 1 : -1), up = [0, 0, 1, 1][breath()], X = Math.round((W - f.w) / 2) + sh + slide, y1 = S.p === 'me' && S.node ? Math.max(BAND(), boxAt().y) : BAND(), Y = y1 - f.h + 1 - up; for (let y = Math.max(0, -Y); y < f.h && y + Y < y1; y++) for (let x = Math.max(0, -X); x < f.w && x + X < W; x++) { const c = f.d[y * f.w + x]; if (c !== 255) buf[(y + Y) * W + x + X] = c; }
+    if (up) { const o = (y1 - 1) * W; for (let x = 0; x < W; x++) buf[o + x] = buf[o - W + x]; } rect(0, y1, W, H - y1, INK);
   }
   function draw(now) {
-    buf.fill(INK); boxes = []; const m = S.mode, fz = V.frozen; hiUsed = false;
+    buf.fill(INK); boxes = []; const m = S.mode, fz = V.frozen;
     if (m === 'title') drawTitle(now); else if (m === 'go') drawGo(now);
     else if (m === 'end') { if (V.still) blitRoom(V.still, V.cam); else drawHall(S.cam, now); drawEnd(now); }
     else {
       const sh = !fz && now < V.shake && disk.flicker ? ((now / 38 | 0) & 1 ? 3 : -3) : 0; if (!V.black) {
-        const strip_ = V.crack && V.lean > .55; if (V.face) { drawFace(now, sh); hiUsed = true; } else if (!indoors()) { if (strip_) strip(V.crack, smooth(.55, 1, V.lean)); else drawHall(eyes(), now, { dark: Math.max(.58 * V.lean, V.crack ? smooth(.1, .5, V.lean) : 0) }); } else blitRoom(picture(), V.cam, sh);
+        const strip_ = V.crack && V.lean > .55; if (V.face) { drawFace(now, sh); } else if (!indoors()) { if (strip_) strip(V.crack, smooth(.55, 1, V.lean)); else drawHall(eyes(), now, { dark: Math.max(.58 * V.lean, V.crack ? smooth(.1, .5, V.lean) : 0) }); } else blitRoom(picture(), V.cam, sh);
         if (!V.face && !strip_) veiled(m === 'explore' || m === 'hall' ? .03 + V.p * .12 : m === 'final' ? .1 : .05 + V.p * .2 + .16 * V.lean); const fd = now - V.fade; if (fd < 260 && !fz) dimmed(1 - fd / 260, 0, H);
       }
       if (disk.flicker && !fz && now > V.dipAt && !V.hold) { if (now > V.dipAt + 90) { V.dipAt = now + 1400 + Math.random() * 6500; if (Math.random() < .3) V.dipAt = now + 70; } else dimmed(.25, Math.max(0, IY), Math.min(H, IY + RH)); }
@@ -379,11 +372,9 @@
     }
     drawHud(); flush();
   }
-  /* to the canvas, one cell to a pixel, or two while a close-up is up. The browser scales it the rest of the way */
-  let hiUsed = false; function flush() {
-    if (!img || fine !== hiUsed) { fine = hiUsed; const k = fine ? 2 : 1; cv.width = k * W; cv.height = k * H; img = ctx.createImageData(k * W, k * H); px32 = new Uint32Array(img.data.buffer); }
-    if (!fine) { for (let i = 0; i < buf.length; i++) px32[i] = C32[buf[i]]; ctx.putImageData(img, 0, 0); return; }
-    for (let y = 0; y < H; y++) { const o = y * W, a = 4 * y * W, b = a + 2 * W, h0 = 4 * (y - IY) * W, h1 = h0 + 2 * W; for (let x = 0; x < W; x++) { const c = buf[o + x], q = 2 * x; if (c === FINE) { px32[a + q] = C32[hi[h0 + q]]; px32[a + q + 1] = C32[hi[h0 + q + 1]]; px32[b + q] = C32[hi[h1 + q]]; px32[b + q + 1] = C32[hi[h1 + q + 1]]; } else px32[a + q] = px32[a + q + 1] = px32[b + q] = px32[b + q + 1] = C32[c]; } } ctx.putImageData(img, 0, 0);
+  /* to the canvas, one cell to a pixel. The browser scales it the rest of the way */
+  function flush() {
+    if (!img) { cv.width = W; cv.height = H; img = ctx.createImageData(W, H); px32 = new Uint32Array(img.data.buffer); } for (let i = 0; i < buf.length; i++) px32[i] = C32[buf[i]]; ctx.putImageData(img, 0, 0);
   }
 
   /* ------------------------------------------------------------------ loop */
@@ -394,7 +385,7 @@
       else if (!V.done) { const t = V.text; while (V.n < t.length && now - V.at >= V.wait[V.n]) { V.at += V.wait[V.n]; if (now - V.at > 400) V.at = now; const ch = t[V.n++]; if (/[a-z0-9]/i.test(ch)) A.blip(N[S.node].who || (/^"/.test(t) ? 'me' : ''), ch); } if (V.n >= t.length) finish(now); }
       else if (N[S.node].choices && open() && !V.items.length) relist();
     }
-    const g = V.go; if (g && now >= g.t0 + g.ms) g.close ? passed() : arrive();
+    const g = V.go; if (g && now >= g.t0 + g.ms) arrive();
     /* doors swing to where the story has them, or out of the way of someone going in */
     for (const id in V.hall.doors) { const to = g && g.from === 'hallway' && g.by === id ? 1 : V.hall.doors[id].open, d = to - (V.open[id] || 0); if (d) V.open[id] = Math.abs(d) < .01 ? to : (V.open[id] || 0) + clamp(d, -1, 1) * Math.min(1, dt * (g ? 7 : 3.2)); }
     V.lean = clamp(V.lean + (S.ear ? dt / .55 : -dt / .4)); if (!V.lean) V.ear = V.crack = null;

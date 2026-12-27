@@ -42,8 +42,8 @@ const name = (s, worn, seed) => {
   }
   return { w, h: 16, d: d.join('') };
 };
-const clean = BW.mara.frame({ decay: 0, expr: 'neutral', breath: 0, mouth: 0, blink: false, twitch: 0 }), room = KD.frame('kitchen0');
-const art = { bw: { pal: BW.RGB, still: crop(clean.w, clean.data, 43, 34), name: [name('BAD', .3, 1), name('WINTER', .3, 4)] }, kd: { pal: KD.RGB, still: crop(room.w, room.d, 243, 24), name: [name('KEEP IT', 0), name('DOWN', 0)] } };
+const clean = BW.mara.frame({ decay: 0, expr: 'neutral', breath: 0, mouth: 0, blink: false, twitch: 0 }), mom = KD.frame('diane_soft0');
+const art = { bw: { pal: BW.RGB, still: crop(clean.w, clean.data, 43, 34), name: [name('BAD', .3, 1), name('WINTER', .3, 4)] }, kd: { pal: KD.RGB, still: crop(mom.w, mom.d, 80, 42), name: [name('KEEP IT', 0), name('DOWN', 0)] } };
 
 /* ---- the page: the start screen runs. Each game waits as a template and as text, and is not a script until it is picked */
 const wait = (id, html, scripts) => `<template id="${id}-page">\n${html}</template>\n` + scripts.map(s => { if (s.includes('<!--')) throw Error('<!-- inside a script'); return `<script type="text/plain" data-game="${id}">\n${safe(s)}\n</script>`; }).join('\n');

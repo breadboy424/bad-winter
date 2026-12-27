@@ -1,9 +1,9 @@
 /* node test/static.js : the script joins up, every line fits its box, every face, picture and spot it asks for exists, the palette is six colours, packed frames come back whole, nothing external */
-const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), bad = [], ok = (c, m) => { if (!c) bad.push(m); }; for (const f of ['gfx', 'font', 'director', 'rot', 'house', 'rooms', 'hall', 'lines', 'story', 'unpack']) require('../src/' + f + '.js');
-const KD = globalThis.KD, ST = KD.story, { N, PATHS } = ST, F = KD.font, RM = require('../tools/rooms.js'), SH = require('../tools/shots.js'), PEOPLE = ['diane', 'greg', 'dale', 'me'], ROOMS = ['kitchen', 'livingroom', 'bathroom', 'mine', 'theirs', 'spare'];
+const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), bad = [], ok = (c, m) => { if (!c) bad.push(m); }; for (const f of ['gfx', 'font', 'director', 'house', 'rooms', 'cast', 'hallwreck', 'hall', 'lines', 'story', 'unpack']) require('../src/' + f + '.js');
+const KD = globalThis.KD, ST = KD.story, { N, PATHS } = ST, F = KD.font, PEOPLE = ['diane', 'greg', 'dale', 'me'], ROOMS = ['kitchen', 'livingroom', 'bathroom', 'mine', 'theirs', 'spare'];
 
 /* the script: links, lengths, letters. test/sim.js proves the rest by playing it */
-const DO = ['leave', 'go', 'squeeze', 'final', 'card'], SFX = ['tap', 'tick', 'tvon', 'tvoff', 'latch', 'door', 'step', 'crash', 'open', 'locked', 'ajar', 'bolt', 'knock', 'creak', 'thump'], seen = new Map(), ECHO = ['t9c', 'n7c', 'w5', 'p4'];   // said twice on purpose
+const DO = ['leave', 'go', 'final', 'card'], SFX = ['tap', 'tick', 'tvon', 'tvoff', 'latch', 'door', 'step', 'crash', 'open', 'locked', 'ajar', 'bolt', 'knock', 'creak', 'thump'], seen = new Map(), ECHO = [];   // said twice on purpose
 const spots = new Set([...Object.keys(KD.hall.DOORS), ...Object.keys(KD.hall.THINGS), 'dale']); for (const r of ROOMS) for (const k in KD.rooms[r].spots) spots.add(k);
 for (const k in N) {
   const q = N[k], all = q.text + (q.choices || []).map(c => c.label).join(''); ok(!seen.has(q.text) || ECHO.includes(k), `${k} says the same as ${seen.get(q.text)}`); seen.set(q.text, k);
@@ -11,21 +11,17 @@ for (const k in N) {
   for (const ch of all) ok(F.glyph(ch) !== F.glyph('?') || ch === '?', `no letter for ${ch} in ${k}`); ok(!/ {2}|\.\.\.|\bas (if|though)\b|\blike an? \b|[!?]{2}/i.test(all), `against the writing rules: ${k}`);
   if (typeof q.next === 'string') ok(N[q.next], `${k} goes to ${q.next}`); ok(!q.do || DO.includes(q.do), `do ${q.do}`); ok(!q.sfx || SFX.includes(q.sfx), `sfx ${q.sfx}`); ok(!q.look || spots.has(q.look), `${k} looks at ${q.look}`); if (q.off) ok(q.p === null || q.p === 'me', `heard and seen at once: ${k}`);
 }
-for (const id of [ST.START, ...Object.values(PATHS).map(p => p.start)]) ok(N[id], 'no ' + id); for (const m of fs.readFileSync(R + '/src/story.js', 'utf8').matchAll(/'([a-z]+\d*_[a-z0-9_]+|[a-z]{1,2}\d[a-z0-9]*)'/g)) ok(N[m[1]] || SH[m[1]] || RM[m[1]] || /_$|^(st_d|st_x)$/.test(m[1]), `story.js asks for ${m[1]}`);
+for (const id of [ST.START, ...Object.values(PATHS).map(p => p.start)]) ok(N[id], 'no ' + id);
 
-/* faces: every one a line asks for, at every stage, is a picture of that person at that stage */
-const asked = {}; for (const k in N) for (const w of PEOPLE) if (N[k].ex) (asked[w] = asked[w] || new Set()).add(N[k].ex); for (const w of PEOPLE) for (const ex of asked[w]) for (const st of [0, 1, 2, 3]) { const f = ST.face(w, ex, st); ok(SH[f] && SH[f][0] === w && SH[f][1] === st, `${w} ${ex} at ${st} is ${f}`); }
-/* and the ones a person's own lines ask for are really drawn that way, not a stand-in, in at least one stage */
-const DRAWN = {}; for (const k in SH) (DRAWN[SH[k][0]] = DRAWN[SH[k][0]] || new Set()).add(k.split('_')[1] || 'neutral'); DRAWN.diane.add('neutral'); for (const k in N) { const q = N[k], w = q.p === undefined ? q.who : q.p; if (w && q.ex && !q.off) ok(DRAWN[w].has(q.ex), `${w} can't look ${q.ex}: ${k}`); }
-
-/* rooms: spots are all there, and every picture any state can ask for is baked by tools/rooms.js */
-const all = (o, f) => { for (const c of ['afternoon', 'dinner']) for (const beat of c === 'dinner' ? [2] : [1, 2]) for (const arr of beat > 1 ? 'fca' : ['']) for (const extra of [{}, { tv_off: 1 }, { d_moved: 1, da: 1, dale_knows: 1, found: 1 }, { d_moved: 1, da: 1, burnt: 1 }, { bolt: 1 }, { crack: 1 }, { crack: 1, broke: 1 }, { sorry: 1 }, { dale_at: 'kitchen' }, { dale_at: 'spare', d_in: 'theirs' }]) for (const room of o) { const S = Object.assign(ST.fresh(), { cycle: c, beat, room }); Object.assign(S.flags, extra, arr ? { arr } : 0); f(ST.settle(S)); } };
-const has = (n, br) => br ? ['a', 'b', 'c'].every(q => RM[n + q]) : !!RM[n], name = S => `${S.room} ${S.cycle} ${S.beat} ${JSON.stringify(S.flags)}`;
-all(ROOMS, S => { const f = ST.frame(S); ok(has(f, ST.breathing(S)), `no picture ${f} for ${name(S)}`); const b = ST.behind(S); ok(!b || has(b), `nothing behind: ${b}`); for (const h of ST.HOT[S.room](S)) ok(KD.rooms[S.room].spots[h.id], `no spot ${h.id} in ${S.room}`); for (const w of ['diane', 'greg', 'dale']) if (S.where[w] === S.room && S.cycle !== 'dinner') ok(KD.rooms[S.room].spots[w], `nowhere to frame ${w} in ${S.room}`); });
-all(['hallway'], S => { for (const id of Object.keys(KD.hall.DOORS)) { const c = ST.crack(S, id); ok(!c || (has(c.frame) && c.x > 0 && c.x < 640), `crack ${id}: ${c && c.frame}`); } for (const h of ST.hall(S)) ok(KD.hall.THINGS[h.id], `no ${h.id} in the hall`); for (const p of ST.people(S)) ok(has(p.frame), `no ${p.frame}`); });
-for (const v of ['out', ...['a', 'b', 'c'].map(q => 'living3' + q)]) ok(RM[v], 'no ' + v);
+KD.FRAMES = JSON.parse(fs.readFileSync(R + '/art/frames.json')); const has = k => ok(KD.FRAMES[k], 'not baked: ' + k);
+/* faces: every one a line asks for is a look that person has, and is there at every stage with its mouths and its blink */
+for (const w of PEOPLE) for (const ex of ST.HAS[w]) for (const st of [0, 1, 2, 3]) { const f = ST.face(w, ex, st); ok(f === w + '_' + ex + st, `${w} ${ex} at ${st} is ${f}`); for (const v of w === 'me' ? ['', '.b'] : ['', '.b', '.1', '.2']) has(f + v); }
+for (const k in N) { const q = N[k], w = q.p === undefined ? q.who : q.p; if (w && q.ex && !q.off) ok(ST.HAS[w].includes(q.ex), `${w} can't look ${q.ex}: ${k}`); if (q.p === 'me') ok(/^(bathroom_mirror|cut)/.test(k) || q.view === 'livingroom', 'nothing to see herself in: ' + k); }
+/* rooms: all four stages of each, everybody who can be in one, and no two stages the same */
+for (const r of ROOMS) { const seen = new Set(); for (const d of [0, 1, 2, 3]) { has(r + d); seen.add(KD.FRAMES[r + d][3]); if (KD.CAST[r]) { has(r + d + '_f'); for (const w in KD.CAST[r]) { has(`s_${w}_${r}${d}`); ok(KD.rooms[r].spots[w], 'nowhere to press ' + w + ' in ' + r); } } } ok(seen.size === 4, r + ' repeats a stage'); for (const c of [1, 2, 3, 4]) { const S = Object.assign(ST.fresh(), { cycle: c, room: r }); ST.settle(S); for (const h of ST.HOT[r](S)) ok(KD.rooms[r].spots[h.id], `no spot ${h.id} in ${r}`); } }
+for (const h of ST.hall(ST.fresh())) ok(KD.hall.THINGS[h.id], `no ${h.id} in the hall`); has('out');
 
 /* what is packed, and the page it goes into */
-KD.FRAMES = JSON.parse(fs.readFileSync(R + '/art/frames.json')); const lost = [...Object.keys(RM), ...Object.keys(SH).flatMap(k => [k, k + '.o', k + '.b'])].filter(k => !KD.FRAMES[k]); ok(!lost.length, `not baked yet: ${lost.join(' ')}`); for (const k in KD.FRAMES) ok(KD.frame(k).d.every(c => c < 6 || c === 255), 'odd colour in ' + k);
+for (const k in KD.FRAMES) ok(KD.frame(k).d.every(c => c < 6 || c === 255), 'odd colour in ' + k);
 const h = fs.readFileSync(R + '/dist/index.html', 'utf8').replace(/KD\.FRAMES = .*/, ''); ok(!/(src|href)\s*=\s*["']?https?:|url\(\s*["']?https?:|@import|fetch\(/.test(h), 'something external'); ok(!/TODO|FIXME|placeholder/i.test(h), 'loose end'); const hex = new Set((h.match(/#[0-9a-f]{6}\b/gi) || []).map(x => x.toLowerCase())); ok([...hex].every(x => ['#0b0d0b', '#d9dbc8', '#2d382d', '#6e653a', '#6b1818', '#b81d2a'].includes(x)), 'colours ' + [...hex]);
 console.log(bad.length ? 'FAIL ' + bad.length : 'static ok', Object.keys(N).length, 'lines', Object.keys(KD.FRAMES).length, 'frames'); for (const b of [...new Set(bad)].slice(0, 40)) console.log('  ' + b.slice(0, 400)); process.exit(bad.length ? 1 : 0);

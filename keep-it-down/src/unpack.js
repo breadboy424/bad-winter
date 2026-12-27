@@ -11,11 +11,11 @@
     } return out;
   }
   const have = new Map();
-  /* KD.frame('d0_soft.o') -> {w, h, d}. Unpacked when first wanted; the last couple of dozen are kept */
+  /* KD.frame('diane_soft0.1') -> {w, h, d}. Unpacked when first wanted; the last sixty are kept */
   KD.frame = name => {
     let f = have.get(name); if (f) { have.delete(name); have.set(name, f); return f; } const a = KD.FRAMES[name]; if (!a) return null;
     const [w, h, back, b64] = a, s = atob(b64), z = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) z[i] = s.charCodeAt(i); const raw = inflate(z, w * h >> 1), d = new Uint8Array(w * h), dot = name.indexOf('.'), base = dot > 0 ? KD.frame(name.slice(0, dot)).d : null;
     for (let i = 0; i < raw.length; i++) { d[i * 2] = raw[i] & 7; d[i * 2 + 1] = raw[i] >> 4; } if (base) for (let i = 0; i < d.length; i++) d[i] ^= base[i] & 7; else if (back) for (let i = back * w; i < d.length; i++) d[i] ^= d[i - back * w]; for (let i = 0; i < d.length; i++) if (d[i] === 7) d[i] = 255;
-    f = { w, h, d }; have.set(name, f); if (have.size > 30) have.delete(have.keys().next().value); return f;
+    f = { w, h, d }; have.set(name, f); if (have.size > 60) have.delete(have.keys().next().value); return f;
   };
 })();

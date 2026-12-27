@@ -12,7 +12,7 @@
     return [step((.04 + f) * (v < 0 && v > -w - 3 ? .5 : 1), 3), R];
   }
   KD.wreckHall = (T, d, { DOORS, NAMES, BOX, copies, LEN, HT, DH }) => {
-    const k = d - 1, dup = m => ({ w: m.w, h: m.h, res: m.res, up: m.up, t: m.t.slice(), r: m.r.slice() }), O = { ...T, leaf: {}, box: T.box.slice() };
+    const k = d - 1, dup = m => ({ w: m.w, h: m.h, res: m.res, up: m.up, t: m.t.slice(), r: m.r.slice() }), O = { ...T, d, leaf: {}, box: T.box.slice(), back: {}, under: {}, side: {} };
     const pen = m => ({ m, px: (u, h, t, r) => { const x = Math.floor(u * m.res), y = Math.floor(h * m.res); if (x < 0 || y < 0 || x >= m.w || y >= m.h) return; const i = x * m.h + y; m.t[i] = clamp(t) * 255; m.r[i] = r; }, dim: (u, h, q) => { const x = Math.floor(u * m.res), y = Math.floor(h * m.res); if (x < 0 || y < 0 || x >= m.w || y >= m.h) return; m.t[x * m.h + y] *= q; } });
     /* running down from h, len metres of it */
     const run = (p, u, h, len, w = 1) => { const e = 1 / p.m.res; for (let i = 0, n = len / e; i < n; i++) { if (hash(i, u * 99 | 0, 3) < .05) u += hash(i, 9) < .5 ? -e : e; const r = w + (i > n - w * 2 - 2 ? 1 : 0); for (let q = 0; q < r; q++) p.px(u + q * e, h - i * e, q === r - 1 && r > 1 ? .33 : .67, R); p.dim(u + r * e, h - i * e, .3); if (r > 2 && i > n - 4) p.px(u + e, h - i * e, 1, R); } };

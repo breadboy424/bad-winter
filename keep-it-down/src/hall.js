@@ -135,8 +135,8 @@
 
   /* what's behind each door. d: how deep, l r: how far along the wall past each side, crop: which bit of the room's own picture is on the far wall */
   const BEHIND = {
-    kitchen: { pic: 'kitchen0_e', d: 2.7, l: 1.3, r: 2.6, crop: [92, 24, 212], side: 0, floor: 'lino' }, bathroom: { pic: 'bath0', d: 1.9, l: .5, r: 1.5, crop: [150, 22, 210], side: 1, floor: 'tile' }, livingroom: { pic: 'living0_e', d: 3.4, l: 1.5, r: 1.9, crop: [130, 20, 226], side: 0, floor: 'rug' },
-    mine: { pic: 'mine0', d: 2.6, l: .7, r: 2.2, crop: [190, 20, 230], side: 0, floor: 'rug' }, theirs: { pic: 'theirs0', d: 2.7, l: .7, r: 2.2, crop: [70, 20, 236], side: 0, floor: 'rug' }, spare: { pic: 'spare0', d: 2.4, l: .7, r: 2, crop: [150, 20, 232], side: 0, floor: 'boards' }, front: { d: 9, l: 7, r: 7, out: 1, floor: 'path' }
+    kitchen: { pic: 'kitchen', d: 2.7, l: 1.3, r: 2.6, crop: [92, 24, 212], side: 0, floor: 'lino' }, bathroom: { pic: 'bathroom', d: 1.9, l: .5, r: 1.5, crop: [150, 22, 210], side: 1, floor: 'tile' }, livingroom: { pic: 'livingroom', d: 3.4, l: 1.5, r: 1.9, crop: [130, 20, 226], side: 0, floor: 'rug' },
+    mine: { pic: 'mine', d: 2.6, l: .7, r: 2.2, crop: [190, 20, 230], side: 0, floor: 'rug' }, theirs: { pic: 'theirs', d: 2.7, l: .7, r: 2.2, crop: [70, 20, 236], side: 0, floor: 'rug' }, spare: { pic: 'spare', d: 2.4, l: .7, r: 2, crop: [150, 20, 232], side: 0, floor: 'boards' }, front: { d: 9, l: 7, r: 7, out: 1, floor: 'path' }
   };
   const FLOOR = {
     lino: (u, v) => put(((u * 4 | 0) + (v * 4 | 0)) & 1 ? .62 + (noise(u * 8, v * 8) - .5) * .12 : .3 + (noise(u * 8, v * 8) - .5) * .12, P), tile: (u, v) => put(((u * 8 | 0) + (v * 8 | 0)) & 1 ? .86 : .1, B),
@@ -174,7 +174,7 @@
   /* the far wall of a room is cut out of the room's own finished picture, so what's seen from the hall is what's there. Made the first time a door is opened */
   function behind(id) {
     if (T.back[id]) return; const o = BEHIND[id], w = DOORS[id].b - DOORS[id].a + o.l + o.r; T.under[id] = picture(1, 1, 64, FLOOR[o.floor]); if (o.out) { T.side[id] = T.back[id] = picture(w, HT + 1, 32, STREET); return; }
-    T.side[id] = picture(2, HT, 64, SIDE[o.side]); const f = KD.frame && KD.frame(o.pic); if (!f) { T.back[id] = picture(w, HT, 64, SIDE[o.side]); return; }
+    T.side[id] = picture(2, HT, 64, SIDE[o.side]); const f = KD.frame && KD.frame(o.pic + (T.d || 0)); if (!f) { T.back[id] = picture(w, HT, 64, SIDE[o.side]); return; }
     /* its dots smoothed back into tone, two by two */ const [x0, y0, y1] = o.crop, k = (y1 - y0) / HT, TN = [0, 1, .33, .66, .3, .55], g = (x, y) => { const c = f.d[clamp(y, 0, RH - 1) * 640 + clamp(x, 0, 639)]; return c > 5 ? 0 : TN[c]; };
     T.back[id] = picture(w, HT, k, (u, h) => { const x = Math.floor(x0 + u * k), y = Math.floor(y1 - h * k); return put((g(x, y) * 2 + g(x + 1, y) + g(x, y + 1) + g(x + 1, y + 1) + g(x - 1, y) + g(x, y - 1)) / 7, P); });
   }
