@@ -5,7 +5,7 @@
     phase: one(o.phase, ['cold_open', 'title_card', 'gameplay', 'death', 'ending'], 'cold_open'), act: num(o.act, 1, 4, 1) | 0, repulsion: num(o.repulsion, 0, 100, 0), fixation: num(o.fixation, 0, 100, 0), suspicion: num(o.suspicion, 0, 100, 0),
     keys: { foyer: bool(o.keys, 'foyer'), study: bool(o.keys, 'study'), vanity: bool(o.keys, 'vanity'), cellarLatch: bool(o.keys, 'cellarLatch') }, cameraDisabled: o.cameraDisabled === true, drinkDrugged: o.drinkDrugged === true, restraintProgress: num(o.restraintProgress, 0, 100, 0), dateAlive: o.dateAlive !== false,
     act4Tasks: { photo: bool(o.act4Tasks, 'photo'), record: bool(o.act4Tasks, 'record'), mirror: bool(o.act4Tasks, 'mirror'), ash: bool(o.act4Tasks, 'ash') }, chainsUnlocked: num(o.chainsUnlocked, 0, 4, 0) | 0, deathLog: (Array.isArray(o.deathLog) ? o.deathLog : []).filter(s => typeof s === 'string').slice(-40),
-    /* which of the three doors you are at; 3 when she is dead */
+    /* how far you have got: 0 the kitchen, 1 the bedroom, 2 the front door, 3 when she is dead */
     escape: num(o.escape, 0, 3, 0) | 0,
     /* what she looks like: 0 intact, 1 and 2 after you have hit her once and twice, 3 the one that got up. Set by hit(), read by whatever draws her */
     damageStage: num(o.damageStage, 0, 3, 0) | 0,

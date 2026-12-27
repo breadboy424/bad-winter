@@ -49,11 +49,11 @@
   function night() { A.init(); T.act(4); const S = T.S; S.phase = 'gameplay'; S.act4Tasks.photo = S.act4Tasks.record = true; T.hunt(); S.pursuit.downFor = 5; S.at = { room: 'hall', x: 0, z: 1.2, yaw: 0 }; T.save(); go('hall'); }
   const roomPic = r => r === 'foyer' && (T.S.act === 4 || T.S.act === 3 && T.S.escape === 3) ? 'foyer2' : r;
   /* ------------------------------------------------------------ the end of act III, and what happens when she reaches you in act IV. escape.js does it; this is what it needs */
-  const run = () => { mode('escape'); relist(); Z.start(); }, caught = o => { mode('escape'); relist(); Z.caught(o); };
+  const run = o => { mode('escape'); relist(); Z.start(o); }, caught = o => { mode('escape'); relist(); Z.caught(o); };
   const blit = (p, x0, y0, top = 0, end = H) => { for (let y = Math.max(0, top - y0); y < p.h && y + y0 < end; y++) for (let x = Math.max(0, -x0); x < p.w && x + x0 < W; x++) { const v = p.d[y * p.w + x]; if (v !== 255) buf[(y + y0) * W + x + x0] = v; } };
   const Z = G.escape({ get buf() { return buf; }, get W() { return W; }, get H() { return H; }, get tall() { return tall; }, pic, blit, text, mid, rect, say, width: s => F.width(s), flicker: () => T.set.flicker, touch: () => M.touch || coarse, held: d => keys.has(d) || (d === 'left' && keys.has('stepl')) || (d === 'right' && keys.has('stepr')) ? 1 : 0, changed: () => { dirty = true; },
     stand: (id, out) => H3.stand(id, out), hall: (d, c, doors, sy = 0, chained) => hallTo(0, H, d, sy ? Object.assign({}, c, { bob: c.bob + sy * .004 }) : c, { doors, chained }), ghosts: () => hallTo(0, H, .5, { x: 0, z: 1.6, yaw: 0, bob: 0 }, { them: true }), act4: () => begin(4),
-    ended: (kind, how) => { mode('after'); M.kind = kind; const b = Z.E && Z.E.back, seen = Z.E && Z.E.seen; M.next = kind === 'hall' ? () => { T.S.phase = 'gameplay'; caught({ back: b, seen }); } : run; A.bed(.5, 1.5); relist(); say(Z.SAY[kind].join(' ')); } });
+    ended: (kind, how) => { mode('after'); M.kind = kind; const b = Z.E && Z.E.back, seen = Z.E && Z.E.seen; M.next = kind === 'hall' ? () => { T.S.phase = 'gameplay'; caught({ back: b, seen }); } : () => run({ again: 1 }); A.bed(.5, 1.5); relist(); say(Z.SAY[kind].join(' ')); } });
   /* ------------------------------------------------------------ the hallway */
   let hallBuf = null, hallKey = '';
   const doorsNow = () => ({ dining: { open: .3, lit: .8 }, lounge: { open: T.S.act < 4 ? .55 : 0, lit: T.S.act < 4 ? .7 : 0 }, guest: { open: 0, lit: 0 }, vanity: { open: T.S.act < 4 ? 0 : .35, lit: .35 }, bathroom: { open: .2, lit: .6 } });
@@ -114,5 +114,5 @@
   on(document, 'visibilitychange', () => { if (document.hidden) { if (M.mode === 'hall') keep(); A.sleep(); } else { last = now(); A.wake(); } });
   new ResizeObserver(size).observe($('stage')); size(); title(); requestAnimationFrame(loop);
   /* for looking at any part of it without playing up to it: HBT.qa.act(3), .card(2), .fight(4), .go('vanity'), .state */
-  G.qa = { relist, act: begin, card: n => card(C.ACTS[n], () => title('cards')), run, caught, Z, night, go, title, get state() { return T.S; }, get M() { return M; }, cam, her, get W() { return W; }, get H() { return H; }, get buf() { return buf; }, get scale() { return scale; } };
+  G.qa = { get coarse() { return M.touch || coarse; }, relist, act: begin, card: n => card(C.ACTS[n], () => title('cards')), run, caught, Z, night, go, title, get state() { return T.S; }, get M() { return M; }, cam, her, get W() { return W; }, get H() { return H; }, get buf() { return buf; }, get scale() { return scale; } };
 })(globalThis);

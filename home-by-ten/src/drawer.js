@@ -1,11 +1,11 @@
-/* HOME BY TEN :: drawer.js : what is in the drawer, what moving it does, and how long the door has got. No drawing in here and no sound: step() and the rest say what happened */
+/* HOME BY TEN :: drawer.js : what is in the kitchen drawer, what moving it does, and how long the door has got. No drawing in here and no sound: step() and the rest say what happened */
 (function (root) {
   const G = root.HBT = root.HBT || {}, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
   /* hold: seconds the door lasts if you make no noise. loud: how much of that a knock costs. cover: things big enough to hide the one you want. win: seconds to swing in, wind: how long she takes to reach you */
   const BEATS = [
     { id: 'kitchen', room: 'dining', want: 'mallet', hold: 40, loud: .022, wind: [.75, 1.15], win: .62, big: ['menu', 'receipt', 'receipt', 'menu', 'cup', 'ladle', 'cord'], junk: ['spoon', 'fork', 'whisk', 'keys', 'pills', 'battery', 'tape', 'spoon', 'fork', 'receipt', 'battery', 'cord', 'keys', 'sponge'], ties: 0, death: 'The Kitchen Drawer' },
-    { id: 'night', room: 'vanity', want: 'torch', hold: 36, loud: .028, wind: [.6, 1.0], win: .52, big: ['photo', 'brush', 'necklace', 'tissue', 'necklace', 'beads', 'receipt'], junk: ['compact', 'scent', 'varnish', 'jar', 'lipstick', 'pins', 'pills', 'beads', 'necklace', 'pins', 'compact', 'tissue', 'photo'], ties: 4, death: 'The Nightstand' },
-    { id: 'closet', room: 'closet', want: 'chain', hold: 25, loud: .036, wind: [.5, .9], win: .46, big: ['folder', 'photo', 'folder', 'cord', 'cassette', 'receipt'], junk: ['keys', 'cassette', 'clip', 'ink', 'bracket', 'bolts', 'pen', 'battery', 'tape', 'photo', 'receipt', 'cord'], ties: 1, death: 'The Closet' }
+    { id: 'night', room: 'vanity', want: 'torch', hold: 36, loud: .024, wind: [.6, 1.0], win: .52, death: 'Under the Bed' },
+    { id: 'front', want: 'chain', hold: 30, wind: [.5, .9], win: .46, death: 'The Front Door' }
   ];
   const FAST = 640, HARD = { m: 1, g: 1.25, p: .55, s: 0 };           // points a second, and how much each sort of thing is heard
   class Drawer {
