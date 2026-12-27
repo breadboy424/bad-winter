@@ -1,6 +1,6 @@
 /* Going through her things. Seven pictures from close up, 640 by 640: a wide screen shows the middle rows of one, an upright one the middle columns, and all that matters is within 230 by 280 of the middle. Names: bag bag_shut panel dish cabinet jewel closet lock
    node bake/talk_look.js pics [names]    those, into art/look.json
-   node bake/talk_look.js bits [sheet.png]   what moves in them, into the same, and what has to turn or be bent, as tones, into art/look.fig.json. src/look.js has where each is held in [w, h, bits, x, y] */
+   node bake/talk_look.js bits [sheet.png]   what moves in them, into the same: [w, h, bits, x, y], held at x, y */
 const { Set3, V, draw } = require('./set.js'), { hash, noise, clamp, lerp, smooth } = require('./noise.js'), { Paint } = require('./paint.js'), { abs, hypot, max, min, sin, cos, PI, floor, atan2 } = Math, W = 640;
 const cold = (t, g, k) => ({ t, r: 'cold', gloss: g || 0, sharp: k || 14 }), wine = (t, g) => ({ t, r: 'wine', gloss: g || 0, sharp: 14 }), rose = t => ({ t, r: 'rose' }), steel = cold(.8, .9, 20), ink = { t: .03, r: 'ink' }, down = (ppm, h, x = 0, z = 0) => ({ p: [x, h, z], yaw: 0, down: PI / 2, f: ppm * h, hz: 320 }), front = (ppm, d, y = 0) => ({ p: [0, y, -d], yaw: 0, f: ppm * d, hz: 320 });
 const wood = (t, a = 60, b = 4) => p => ({ t: t + (noise(p[0] * b, p[2] * a + p[1] * a, 5) - .5) * .14, r: 'cold' });
