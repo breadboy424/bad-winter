@@ -57,7 +57,7 @@
   function night() { A.init(); T.act(4); const S = T.S; S.phase = 'gameplay'; S.at = { room: 'hall', x: 0, z: 1.2, yaw: 0 }; Q.forget(); hunt = new G.Hunt(); T.save(); go('hall'); }
   const roomPic = r => r === 'foyer' && (T.S.act === 4 || T.S.act === 3 && T.S.escape === 3) ? 'foyer2' + (T.S.act === 4 && T.S.chainsUnlocked ? '_' + T.S.chainsUnlocked : '') : r;
   /* ------------------------------------------------------------ the end of act III, and what happens when she reaches you in act IV. escape.js does it; this is what it needs */
-  const run = o => { mode('escape'); relist(); Z.start(o); }, caught = o => { mode('escape'); relist(); Z.caught(o); };
+  const run = o => { T.S.restraintProgress = 100; mode('escape'); relist(); Z.start(o); }, caught = o => { mode('escape'); relist(); Z.caught(o); };
   const blit = (p, x0, y0, top = 0, end = H) => { for (let y = Math.max(0, top - y0); y < p.h && y + y0 < end; y++) for (let x = Math.max(0, -x0); x < p.w && x + x0 < W; x++) { const v = p.d[y * p.w + x]; if (v !== 255) buf[(y + y0) * W + x + x0] = v; } };
   const EX = { get buf() { return buf; }, get W() { return W; }, get H() { return H; }, get tall() { return tall; }, pic, blit, text, mid, rect, say, width: s => F.width(s), flicker: () => T.set.flicker, touch: () => M.touch || coarse, held: d => keys.has(d) || (d === 'left' && keys.has('stepl')) || (d === 'right' && keys.has('stepr')) ? 1 : 0, changed: () => { dirty = true; },
     stand: (id, out) => H3.stand(id, out), hall: (d, c, doors, sy = 0, chained) => hallTo(0, H, d, sy ? Object.assign({}, c, { bob: c.bob + sy * .004 }) : c, { doors, chained }), ghosts: () => hallTo(0, H, .5, { x: 0, z: 1.6, yaw: 0, bob: 0 }, { them: true }), act4: () => begin(4),
