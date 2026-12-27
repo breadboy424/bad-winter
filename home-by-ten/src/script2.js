@@ -137,7 +137,7 @@
       rack: ["Do you do glasses first, or plates?", "I don't know. Whatever's there.", ">You're meant to do glasses. It's the grease. I read it on the, it was on the back of the bottle.", "bored|Just put them down."],
       stand: ["(Look at the knives)", "stare|Mind those, they're sharp.", "I'll do it. Go and sit down."] },
     tired: { say: ["tired|I could go to sleep right here. And then I'll get into bed and I won't."],
-      pills: ["Don't you take something for that?", "I do. They're in the bathroom cabinet. Two doesn't really touch it.", "I had four once and I was out till lunch."],
+      pills: ["Don't you take something for that?", "I do. They're in the bathroom cabinet. They don't really touch it.", "I'm nearly out, actually. I keep meaning to call them."],
       early: ["I'm the same. I wake up at four.", "Every night?", ">It's ten past, usually. There's a guy who starts his van. So then I'm lying there waiting for the van.", "bored|That sounds awful."],
       bed: ["You've been on your feet all day.", "smile|I have, actually. Thank you."] },
     again: { say: ["idle|We should do this again. I could do fish."],
@@ -168,7 +168,7 @@
     /* ---- what she's seen on the way round */
     dish: { say: ["stare|Were you at the dish by the door? It's all been moved."], say2: ["cold|You've been at that dish again."],
       change: ["I wanted some change. For the bus.", "You could have asked. How much is it?"],
-      wasnt: ["No. Which dish?", "The blue one."], wasnt_caught: ["stare|The one with my keys in.", "*She waits, but I don't say anything, so she sits down."],
+      wasnt: ["No. Which dish?", "The red one."], wasnt_caught: ["stare|The one with my keys in.", "*She waits, but I don't say anything, so she sits down."],
       knocked: ["I knocked it. I put it all back.", "I like it how I had it."] },
     jewel: { say: ["cold|You've been in my bedroom."], say2: ["cold|You've been in my jewellery again."],
       mirror: ["I just wanted a mirror.", "There's a mirror in the bathroom."],
@@ -324,7 +324,7 @@
   /* ---- she shuts you in the bedroom */
   const mirror = ["cold|I'm not doing this with you. You can stay in here till I've cleared up.", "*She goes out and shuts the door. I hear the key.", "I'll put the heater on. It takes a minute to catch.", "*It's a gas one. I can hear it, but it hasn't lit."];
   /* ---- the glass comes back to you */
-  const pour = ["*She puts one finger under the bottom of it and tips it.", "idle|All of it. You poured it.", "*It's bitter. There's grit in it.", "tired|I only take two. How many did you put in there?", "*She waits for me to say, and I can't get my mouth to do it."];
+  const pour = ["*She puts one finger under the bottom of it and tips it.", "idle|All of it. You poured it.", "*It's bitter. There's grit in it.", "tired|That was the last two. I'll be up all night now.", "*She waits for me to say, and I can't get my mouth to do it."];
   const botched = ["*She's standing right next to me. I don't know how long for.", "cold|Those are mine.", "*She picks the glass up and stirs it with her finger.", "idle|Well, I'm not wasting it. Open your mouth."];
   const see = {
     oven: ["*{time}."], counter: ["*Two clean glasses and the rest of the bottle.", "*There's nothing in the knife block. They're all in the sink."], counter2: ["*If I poured her glass, I could put the pills in it. She'd have to let me do it."],
@@ -332,7 +332,7 @@
     intercom: ["*It's still dead."], coat: ["*My phone's not in here. She said it was."], coat2: ["*Four other coats. There's a glove in this one, and a train ticket from two years ago."], records: ["*This one's got a phone number on the sleeve. It's crossed out."],
     lamp: ["*A glass of water and a pair of men's reading glasses."],
     jewel1: ["*There's a little key under the tray. It's the right size for the bottom lock.", "*There's a man's watch in here, and a work pass that isn't hers."], jewel0: ["*The little key's still under the tray. I need that one."],
-    pills1: ["*Her sleeping pills. I've got eight of them.", "*They'd have to go in her glass."], pills0: ["*I put them back. I might need them, though."],
+    pills1: ["*Her sleeping pills. There's two left in the bottle.", "*They'd have to go in her glass."], pills0: ["*I put them back. I might need them, though."],
     brushes: ["*Five toothbrushes. One of them's still wet, and it isn't mine."], tapes: ["*Four tapes, with people's names on. She's done a label for the new one.", "*It's got my name on it."], rail: ["*Everything on here's a different size."],
     door2: ["*Her key does the top. The bottom one wants something smaller, and I haven't got it."], door3: ["*It still wants the small key. I don't know how long she'll be asleep."],
     loud: ["*I've got both keys. I slide the first bolt and you could hear it all over the flat.", "*There are four of them. She'd be here before I'd done two. She'd have to be asleep."],

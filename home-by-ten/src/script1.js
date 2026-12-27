@@ -300,13 +300,13 @@
     door0: ["*Two locks, and there's no key in either of them. The bolts just slide.", "*She put the key in her bag. It's in the living room, on the sofa."], door1: ["*Her key does the top one. It won't go in the bottom one at all, it's too big.", "*So there's another key. A small one. It's not on this ring."], door2: ["*I still need the small key for the bottom one."],
     bag1: ["*That's the front door key."], bag0: ["*The key's still in there. I need that."], panel1: ["*There was a key on a hook, behind the switches. The tag says spare room."], panel0: ["*There's a key on a hook in there. I left it."], panel2: ["*There's an empty hook behind the switches. She's got whatever goes on it."],
     guest: ["*It's locked. There's a light on in there, under the door.", "*Something's running. It's like a small motor."], guest2: ["*Still locked. It's still running in there.", "*She opened something in the hall before she went in last time. I heard it click."], vanity: ["*That's her bedroom, I think. It's locked."],
-    cabinet: ["*Cotton wool, toothpaste. Sleeping pills, with her name on. Two bottles of them."], brushes: ["*There are five toothbrushes in the glass. She said it was just her."],
+    cabinet: ["*Cotton wool, toothpaste. Sleeping pills, with her name on. She's nearly out of them."], brushes: ["*There are five toothbrushes in the glass. She said it was just her."],
     screen: ["*It's the table. It's my chair, and I'm not in it.", "*That's how she knows."], tapes: ["*Four tapes, with people's names on.", "*There's another one in the machine. It hasn't got a label yet."], rail: ["*There's a suit on here with a rental tag on it. It's not her size. None of it's her size."],
     early: ["*If I turn this off she'll come straight in here. I want the front door key first."], early2: ["*She'll come if I turn this off. I should see if that key opens the front door first."]
   };
   /* ---- she's on the other side of the door */
   const hear = {
-    guest: [["*She's in there. Something stops, and then it winds back."], ["*She's in there. I can hear a man talking. He says no, honestly, it was lovely.", "*It winds back and he says it again."], ["*She's in there. That's my voice. It says, it's mostly paperwork, my part.", "*It winds back and it says it again."]],
+    guest: [["*She's in there. Something stops, and then it winds back."], ["*She's in there. I can hear a man talking. He says no, honestly, it was lovely.", "*It winds back and he says it again."], ["*She's in there. That's my voice. It says, sorry, am I early?", "*It winds back and it says it again."]],
     vanity: [["*She's in there. I can hear drawers."], ["*She's in there, talking quietly. There's no one else on the, I don't think there's anyone else.", "*She says do you want to stay a bit longer. Then she says it a different way."]],
     bathroom: [["*It's shut. The tap's running.", "idle|I'm in here. I won't be a minute."]]
   };
