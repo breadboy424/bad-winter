@@ -3,12 +3,12 @@
 (function (root) {
   const G = root.HBT, P = root.PLAN, { HALF, LEN, HT, DH, DEEP, DOORS, THINGS } = P, F0 = 300, EYE = 1.5; let M = null; const NAMES = Object.keys(DOORS), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   function half(m) { const w = m.w >> 1, h = m.h >> 1, d = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = 2 * y * m.w + 2 * x, a = m.d[k], b = m.d[k + 1], c = m.d[k + m.w], e = m.d[k + m.w + 1]; d[y * w + x] = Math.round(((a >> 3) + (b >> 3) + (c >> 3) + (e >> 3)) / 4) << 3 | (a & 7); } return { w, h, d, res: m.res / 2 }; }
-  function load(json, inflate, res = 84) { M = {}; for (const k in json) { const [w, h, b] = json[k], d = inflate(b, w * h); for (let y = 0; y < h; y++) for (let x = 1; x < w; x++) d[y * w + x] = d[y * w + x] + d[y * w + x - 1] & 255; const lv = [{ w, h, d, res: k.startsWith('p_') ? 40 : res }]; while (lv.length < 5 && lv[lv.length - 1].w > 9 && lv[lv.length - 1].h > 9) lv.push(half(lv[lv.length - 1])); M[k] = lv; } }
+  function load(json, inflate, res = 84) { M = {}; for (const k in json) { const [w, h, b] = json[k], d = inflate(b, w * h); for (let y = 0; y < h; y++) for (let x = 1; x < w; x++) d[y * w + x] = d[y * w + x] + d[y * w + x - 1] & 255; const lv = [{ w, h, d, res: k[0] === "p" && k[1] === "_" ? 40 : res }]; while (lv.length < 5 && lv[lv.length - 1].w > 9 && lv[lv.length - 1].h > 9) lv.push(half(lv[lv.length - 1])); M[k] = lv; } }
   /* a point of a picture, metres across and up. Leaves tone in T and colours in K */
   let T = 0, K = 0; function at(lv, n, u, v) { const m = lv[n < lv.length ? n : lv.length - 1]; let x = u * m.res - .5, y = v * m.res - .5; if (x < 0) x = 0; if (y < 0) y = 0; const i = Math.min(m.w - 1, x | 0), j = Math.min(m.h - 1, y | 0), a = x - i, b = y - j, i1 = i + 1 < m.w ? 1 : 0, j1 = j + 1 < m.h ? m.w : 0, k = j * m.w + i, d = m.d, p = d[k]; T = ((p >> 3) * (1 - a) + (d[k + i1] >> 3) * a) * (1 - b) + ((d[k + j1] >> 3) * (1 - a) + (d[k + j1 + i1] >> 3) * a) * b; K = p & 7; }
   const local = { L: (x, z) => [z, -x - HALF], R: (x, z) => [z, x - HALF], E: (x, z) => [x, z - LEN] };
   function render(buf, W, H, cam, doors = {}, look = {}) {
-    const f = look.f || F0, hz = Math.round((look.hz || H * .43) + (cam.bob || 0) * f * .5), cs = Math.cos(cam.yaw), sn = Math.sin(cam.yaw), ey = EYE + (cam.bob || 0), dim = look.dim === undefined ? 1 : look.dim, tab = G.COARSE, fine = G.FINE; let was = -1;
+    const f = look.f || F0, hz = Math.round((look.hz || H * .43) + (cam.bob || 0) * f * .5), cs = Math.cos(cam.yaw), sn = Math.sin(cam.yaw), ey = EYE + (cam.bob || 0), dim = look.dim === undefined ? 1 : look.dim, tab = G.COARSE, fine = G.FINE, zb = render.zb && render.zb.length >= W ? render.zb : (render.zb = new Float32Array(W)); let was = -1;
     const put = (x, y, t, k, edge) => { let l = t * 2.032 * dim; if (edge) l *= .25; l = l < 0 ? 0 : l > 63 ? 63 : l | 0; buf[y * W + x] = tab[(k * 64 + l) * 64 + ((y & 7) << 3) + (x & 7)]; };
     const near_ = NAMES.map(id => { const d = DOORS[id], s = doors[id] || {}; return { id, d, open: s.open || 0, lit: s.lit || 0 }; }), lit = near_.filter(d => d.lit > 0);
     /* light that gets round a door: across the floor and a little up the far wall */
@@ -18,7 +18,7 @@
       const hx = cam.x + dx * t, hzz = cam.z + dz * t, side = w === 'L' || w === 'R', u = side ? hzz : hx, U = side ? u : u + HALF, slope = Math.abs(side ? dz : dx) / Math.abs(side ? dx : dz), mip = Math.max(0, Math.min(3, Math.round(Math.log2(84 * t / f * (1 + Math.min(3, slope) * .35))))), door = near_.find(q => q.d.wall === w && u > q.d.a && u < q.d.b);
       const yc = Math.max(0, Math.ceil(y_(HT, t))), yf = Math.min(H, Math.ceil(y_(0, t))), yd = door ? clamp(Math.ceil(y_(DH, t)), 0, H) : yf; let seg = WALLN[w], id = (door ? 1000 : 0) + seg;
       const edge1 = id !== was && was >= 0 && !door; let end = t, tEnd = t, deepT = 1e9;
-      /* wall */ for (let y = yc; y < (door ? yd : yf); y++) { const h = ey + (hz - y - .5) * t / f; at(M[w], mip, U, h); const s = lit.length ? spill(hx, hzz, Math.max(.03, h)) : 0; put(sx, y, T + s, K); }
+      /* wall */ for (let y = yc; y < (door ? yd : yf); y++) { const h = ey + (hz - y - .5) * t / f; at(w === 'N' && look.chained && M.N2 ? M.N2 : M[w], mip, U, h); const s = lit.length ? spill(hx, hzz, Math.max(.03, h)) : 0; put(sx, y, T + s, K); }
       if (door) {
         const d = door.d, o = local[w], [ou, oq] = o(cam.x, cam.z), [e1, e2] = o(cam.x + dx, cam.z + dz), du = e1 - ou, dq = e2 - oq, tb = (DEEP - oq) / dq; let t2 = tb, tex = 'd_' + door.id, tu = ou + du * tb - d.a, kind = 1; const ta = du < 0 ? (d.a - ou) / du : (d.b - ou) / du; if (ta < tb) { t2 = ta; tex = (du < 0 ? 'ja_' : 'jb_') + door.id; tu = oq + dq * ta; kind = 0; }
         let dark = 1; if (kind && door.open > 0) {
@@ -29,11 +29,16 @@
         for (let y = Math.max(ys, 0); y < y2; y++) { const h = ey + (hz - y - .5) * t2 / f; if (kind === 2) { const p = M[tex]; if (p && door.lit) at(p, 0, tu + 1.6, h + .25); else { T = 1.5; K = 0; } put(sx, y, T * (door.lit || 1), K); } else { at(M[tex], m2, tu, h); const g = kind && door.lit && !door.open && h < .035 ? 28 * door.lit : 0; put(sx, y, T * dark + g, K); } }
         end = t2; deepT = tb; if (id !== was) { for (let y = Math.max(0, ys); y < y2; y++) buf[y * W + sx] = 0; }
       }
-      was = id;
+      was = id; zb[sx] = end;
       /* ceiling and floor */
       for (let y = 0; y < yc && y < H; y++) { const q = (HT - ey) * f / (hz - y - .5), x = cam.x + dx * q, z = cam.z + dz * q; at(M.C, Math.max(0, Math.min(3, Math.round(Math.log2(84 * q / f)))), x + HALF, z); put(sx, y, T, K); }
       const y3 = Math.max(0, Math.ceil(y_(0, end))); for (let y = y3; y < H; y++) { const q = ey * f / (y + .5 - hz), x = cam.x + dx * q, z = cam.z + dz * q; if (q > deepT) { put(sx, y, 5 + 5 * (door.lit || 0), 0); continue; } at(M.F, Math.max(0, Math.min(3, Math.round(Math.log2(84 * q / f)))), x + HALF + DEEP, z); put(sx, y, T + (lit.length ? spill(x, z, 0) : 0), K); }
     }
+  }
+  /* somebody standing in it. f: a figure, lo: the row its feet are on, ppm: its points to a metre. ghost 0..1: how much of them is there */
+  function someone(buf, W, H, cam, f, x, z, o = {}) {
+    const F = F0, hz = Math.round(H * .43 + (cam.bob || 0) * F * .5), ey = EYE + (cam.bob || 0), cs = Math.cos(cam.yaw), sn = Math.sin(cam.yaw), a = x - cam.x, b = z - cam.z, t = a * sn + b * cs; if (t < .3) return null; const X = W / 2 + (a * cs - b * sn) * F / t, ppm = o.ppm || 146, k = F / t / ppm, lo = o.lo || 257, y1 = hz + ey * F / t, y0 = y1 - lo * k, x0 = X - f.w / 2 * k, dim = o.dim === undefined ? 1 : o.dim, tab = G.FINE, zb = render.zb, n = k < .75 ? 2 : 1;
+    for (let sy = Math.max(0, Math.ceil(y0)); sy < Math.min(H, y0 + f.h * k); sy++) for (let sx = Math.max(0, Math.ceil(x0)); sx < Math.min(W, x0 + f.w * k); sx++) { if (zb[sx] < t) continue; let l = 0, c = 0, r = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const u = ((o.flip ? f.w * k - (sx - x0) - 1 : sx - x0) + (i + .5) / n) / k | 0, v = (sy - y0 + (j + .5) / n) / k | 0; if (u < 0 || u >= f.w || v >= f.h) continue; const p = f.d[v * f.w + u]; if (p === 255) continue; c++; l += p >> 3; r = p & 7; } if (c * 2 < n * n) continue; l /= c; if (o.ghost !== undefined && .84 * o.ghost * (1 - 1.7 * Math.max(0, (sy - y0) / (f.h * k) - .55)) < G.grain(sx + (o.t || 0), sy)) continue; const L = Math.max(0, Math.min(63, l * 2.032 * dim | 0)); buf[sy * W + sx] = o.ghost !== undefined ? ((l - 9) / 6.5 > G.grain(sx + 1, sy + 2) ? 3 : 2) : tab[(r * 64 + L) * 64 + ((sy & 7) << 3) + (sx & 7)]; } return { x: X, t };
   }
   const WALLN = { L: 1, R: 2, N: 3, E: 4 };
   /* what is in front of you, near enough to touch */
@@ -43,6 +48,6 @@
   function walk(cam, dx, dz) { cam.x = clamp(cam.x + dx, -HALF + .24, HALF - .24); cam.z = clamp(cam.z + dz, .5, LEN - .45); }
   /* where a thing is on the screen: [x, y, w, h] or null */
   function rect(id, cam, W, H) { const d = DOORS[id] || THINGS[id], f = F0, hz = Math.round(H * .43), cs = Math.cos(cam.yaw), sn = Math.sin(cam.yaw), pts = [d.a, d.b].map(q => d.wall === 'L' ? [-HALF, q] : d.wall === 'R' ? [HALF, q] : d.wall === 'N' ? [q, 0] : [q, LEN]); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, ok = 0; for (const [x, z] of pts) { const a = x - cam.x, b = z - cam.z, t = a * sn + b * cs, X = a * cs - b * sn; if (t < .15) continue; ok++; x0 = Math.min(x0, W / 2 + X * f / t); x1 = Math.max(x1, W / 2 + X * f / t); y0 = Math.min(y0, hz - ((d.h1 || DH) - EYE) * f / t); y1 = Math.max(y1, hz - ((d.h0 || 0) - EYE) * f / t); } if (ok < 2) return null; x0 = clamp(x0, 0, W); x1 = clamp(x1, 0, W); y0 = clamp(y0, 0, H); y1 = clamp(y1, 0, H); return x1 - x0 > 4 && y1 - y0 > 4 ? [x0, y0, x1 - x0, y1 - y0] : null; }
-  G.hall = { load, render, near, stand, walk, rect, EYE, F: F0 };
+  G.hall = { load, render, someone, near, stand, walk, rect, EYE, F: F0 };
   if (typeof module !== 'undefined') module.exports = G.hall;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

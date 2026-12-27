@@ -1,0 +1,11 @@
+/* node test/look.js outdir : every screen, across and upright */
+const { chromium } = require('playwright'), out = process.argv[2]; (async () => {
+  const b = await chromium.launch(), url = 'file://' + __dirname + '/../dist/index.html', errs = [];
+  const run = async (tag, opt) => { const c = await b.newContext(opt), p = await c.newPage(); p.on('pageerror', e => errs.push(tag + ' ' + e.message)); p.on('console', m => m.type() === 'error' && errs.push(tag + ' ' + m.text())); await p.goto(url); await p.waitForTimeout(500); const shot = n => p.screenshot({ path: `${out}/${tag}_${n}.png` });
+    await shot('title'); await p.evaluate(() => HBT.qa.card(4)); await p.waitForTimeout(3300); await shot('card');
+    await p.evaluate(() => { HBT.qa.night(); HBT.qa.cam.z = 1.2; }); await p.waitForTimeout(5600); await p.evaluate(() => { HBT.qa.her.z = 4.4; }); await p.waitForTimeout(120); await shot('night');
+    await p.evaluate(() => { HBT.qa.cam.z = 2.2; HBT.qa.cam.yaw = Math.PI; HBT.qa.her.z = 9; HBT.state.S.pursuit.downFor = 30; HBT.qa.her.on = false; }); await p.waitForTimeout(200); await shot('chained'); await p.evaluate(() => { HBT.qa.cam.z = 5; HBT.qa.cam.yaw = 0; }); await p.waitForTimeout(200); await shot('them'); await p.evaluate(() => { HBT.qa.cam.z = 1.4; HBT.qa.cam.yaw = .05; }); await p.waitForTimeout(200); await shot('them2');
+    await p.evaluate(() => HBT.qa.go('foyer')); await p.waitForTimeout(200); await shot('foyer2');
+    for (const [st, act, mv, ph, tele, op, sg, w] of [[0, 3, 'lunge', 'wind', .6, 0, 18, 'She is coming at you.'], [1, 3, 'lunge', 'wind', 1, 1, 48, 'Now.'], [2, 3, 'hold', 'hold', .5, 0, 80, 'She has hold of you.'], [3, 4, 'lunge', 'wind', 1, 1, 30, 'Now.']]) { await p.evaluate(([st, act, mv, ph, tele, op, sg, w]) => { HBT.qa.fight(act); const m = HBT.qa.M, f = m.f; f.step = () => []; Object.assign(f, { stage: st, move: mv, phase: ph, tele, open: !!op, stagger: sg, stamina: 88 - st * 20 }); m.word = w; }, [st, act, mv, ph, tele, op, sg, w]); await p.waitForTimeout(260); await shot('f' + st); }
+    await c.close(); };
+  await Promise.all([run('d', { viewport: { width: 1280, height: 720 } }), run('p', { viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })]); console.log(errs.length ? errs.join('\n') : 'no errors'); await b.close(); })();

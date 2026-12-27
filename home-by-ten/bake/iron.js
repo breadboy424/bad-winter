@@ -1,0 +1,10 @@
+/* A frame bolted to a wall: a square inside a ring, five feet and a half across, four cuffs. Nobody in it */
+const { Set3 } = require('./set.js'), { hash, noise } = require('./noise.js'), { abs, hypot, max, sin, cos, PI } = Math;
+module.exports = () => {
+  const s = new Set3(), T = require('./things.js')(s); s.amb = .2; const B = 2.5, cy = 1.22, m = (p, n) => ({ t: n[1] > .6 ? .8 : .34 + (noise(p[0] * 40, p[1] * 40, 2) - .5) * .2, r: 'cold', gloss: .3, sharp: 20 });
+  s.box(-3, 0, B, 3, 2.7, B + .1, p => { /* plaster with the shape of whoever stood there worn into it: rubbed, not dirty */ const y = p[1] - cy, x = p[0], q = hypot(x / .26, (y - .1) / .62); return { wall: 1, t: .62 + (noise(x * 5, p[1] * 5, 3) - .5) * .1 - (q < 1 ? .14 * (1 - q) : 0), r: 'cold' }; }); s.box(-3, -.1, -1, 3, 0, B, p => ({ wall: 1, t: .4 + (hash(Math.floor((p[0] + 9) / .16)) - .5) * .14, r: 'cold' }));
+  s.add([0, cy, B - .05], 1.1, (x, y, z) => hypot(max(abs(hypot(x, y) - .96) - .028, 0), max(abs(z) - .012, 0)) - .004, { m }); s.add([0, cy - .1, B - .06], 1.3, (x, y, z) => hypot(max(abs(max(abs(x), abs(y)) - .8) - .026, 0), max(abs(z) - .012, 0)) - .004, { m });
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 2 * PI + PI / 8; s.add([.96 * cos(a), cy + .96 * sin(a), B - .068], .03, (x, y, z) => max(hypot(x, y) - .018, abs(z) - .012), { m: { t: .9, r: 'cold', gloss: .6 } }); }
+  for (const [x, y] of [[-.8, cy + .52], [.8, cy + .52], [-.52, .32], [.52, .32]]) { T.chain([x, y, B - .09], [x * .9, y - .12, B - .14], { k: .05, sag: .02 }); s.add([x * .88, y - .2, B - .15], .1, (a, b, c) => hypot(max(abs(hypot(a, b) - .062) - .005, 0), max(abs(c) - .022, 0)) - .003, { m: { t: .85, r: 'cold', gloss: .8 } }); s.add([x * .88 + .062, y - .2, B - .15], .04, (a, b, c) => hypot(a, b) - .012 > abs(c) - .03 ? hypot(a, b) - .012 : abs(c) - .03, { m: { t: .7, r: 'wine' } }); }
+  s.lamp([.5, 2.4, .7], 2.3, 1.5, { size: .12 }); return { name: 'iron', set: s, cam: { p: [.12, 1.15, -.35], yaw: -.03, f: 330, hz: 128 }, gain: 1 };
+};

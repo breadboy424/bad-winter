@@ -1,0 +1,27 @@
+/* HOME BY TEN :: state.js : everything the game remembers, in one object, and the only place it is written down */
+(function (root) {
+  const G = root.HBT = root.HBT || {}, KEY = 'home-by-ten-1', num = (v, a, b, d) => typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d, bool = (o, k) => !!(o && o[k] === true), one = (v, l, d) => l.includes(v) ? v : d;
+  const fresh = (o = {}) => ({
+    phase: one(o.phase, ['cold_open', 'title_card', 'gameplay', 'death', 'ending'], 'cold_open'), act: num(o.act, 1, 4, 1) | 0, repulsion: num(o.repulsion, 0, 100, 0), fixation: num(o.fixation, 0, 100, 0), suspicion: num(o.suspicion, 0, 100, 0),
+    keys: { foyer: bool(o.keys, 'foyer'), study: bool(o.keys, 'study'), vanity: bool(o.keys, 'vanity'), cellarLatch: bool(o.keys, 'cellarLatch') }, cameraDisabled: o.cameraDisabled === true, drinkDrugged: o.drinkDrugged === true, restraintProgress: num(o.restraintProgress, 0, 100, 0), dateAlive: o.dateAlive !== false,
+    act4Tasks: { photo: bool(o.act4Tasks, 'photo'), record: bool(o.act4Tasks, 'record'), mirror: bool(o.act4Tasks, 'mirror'), ash: bool(o.act4Tasks, 'ash') }, chainsUnlocked: num(o.chainsUnlocked, 0, 4, 0) | 0, deathLog: (Array.isArray(o.deathLog) ? o.deathLog : []).filter(s => typeof s === 'string').slice(-40),
+    /* what she looks like: 0 intact, 1 scuffed, 2 fractured, 3 the one that got up. Set by the struggle, read by whatever draws her */
+    damageStage: num(o.damageStage, 0, 3, 0) | 0,
+    /* the two of them, once two of the four things are done. downFor: seconds she stays where you put her. knocked: how many times you have */
+    pursuit: { tandem: bool(o.pursuit, 'tandem'), body: bool(o.pursuit, 'body'), spirit: bool(o.pursuit, 'spirit'), downFor: num(o.pursuit && o.pursuit.downFor, 0, 60, 0), knocked: num(o.pursuit && o.pursuit.knocked, 0, 999, 0) | 0 },
+    at: { room: one(o.at && o.at.room, ['hall', 'foyer', 'dining', 'lounge', 'guest', 'vanity', 'bathroom'], 'hall'), x: num(o.at && o.at.x, -.5, .5, 0), z: num(o.at && o.at.z, .5, 9.2, 1.1), yaw: num(o.at && o.at.yaw, -7, 7, 0) },
+    seenColdOpen: o.seenColdOpen === true, unlockedActs: (Array.isArray(o.unlockedActs) ? o.unlockedActs : []).filter((a, i, l) => a >= 1 && a <= 4 && a === (a | 0) && l.indexOf(a) === i)
+  });
+  const read = () => { try { return JSON.parse(root.localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }, disk = read(), T = {
+    KEY, fresh, S: fresh(disk.state), set: { flicker: disk.set ? disk.set.flicker !== false : null, audio: !disk.set || disk.set.audio !== false }, saved: !!disk.state,
+    save() { try { root.localStorage.setItem(KEY, JSON.stringify({ v: 1, state: T.S, set: T.set })); T.saved = true; } catch (e) { /* private window: it plays, it just doesn't keep */ } },
+    /* a new evening. What you have seen and how you have died stays */
+    again() { const { seenColdOpen, unlockedActs, deathLog } = T.S; T.S = fresh({ seenColdOpen, unlockedActs, deathLog }); return T.S; }, wipe() { try { root.localStorage.removeItem(KEY); } catch (e) { /* nothing to remove */ } T.S = fresh(); T.saved = false; },
+    tasks: () => Object.values(T.S.act4Tasks).filter(Boolean).length,
+    act(n) { const S = T.S; S.act = n; if (!S.unlockedActs.includes(n)) S.unlockedActs.push(n); if (n === 4) { S.dateAlive = false; S.damageStage = 3; } T.hunt(); return S; },
+    /* who is out there with you */
+    hunt() { const S = T.S, on = S.act === 4 && S.damageStage === 3; S.pursuit.spirit = on; S.pursuit.tandem = S.pursuit.body = on && T.tasks() >= 2; if (!on) S.pursuit.downFor = 0; },
+    /* the end of a struggle, either way */
+    settle(r) { const S = T.S; if (r.won && r.act === 3) { S.restraintProgress = 100; S.dateAlive = false; S.damageStage = 2; } else if (r.won) { S.pursuit.downFor = 14; S.pursuit.knocked++; } else { S.phase = 'death'; S.deathLog.push(r.act === 3 ? 'Over-Straining the Rig' : 'Tandem Corner'); if (r.act === 3) { S.restraintProgress = 0; S.damageStage = 0; } } T.hunt(); T.save(); }
+  }; G.state = T; if (typeof module !== 'undefined') module.exports = T;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

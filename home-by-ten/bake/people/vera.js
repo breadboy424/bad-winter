@@ -1,7 +1,7 @@
 /* Vera. Thirty-four, straight-backed, turned three-quarters to your left hand and looking at you. Black hair put up in a low knot with the front swept across; long neck; high-necked satin, bare shoulders, one long earring. The lamp is up on the left */
 const { Paint } = require('../paint.js'), { clamp, lerp, smooth, noise } = require('../noise.js'), { sin, abs, exp, PI, hypot } = Math;
 module.exports = (o = {}) => {
-  const P = new Paint(260, 270), sm = o.smile === undefined ? .5 : o.smile, shut = o.shut || 0, open = o.open || 0, skin = 'skin', lim = (v, m) => clamp(v || 0, -m, m);
+  const P = o.P || new Paint(260, 270), sm = o.smile === undefined ? .5 : o.smile, shut = o.shut || 0, open = o.open || 0, skin = 'skin', lim = (v, m) => clamp(v || 0, -m, m);
   /* what her face is allowed to do before the fourth act: tenths of an inch. gaze, one brow, the jaw, the cords of the neck. Anything asked for past that is cut off here */
   const gx = lim(o.gx, 2.4), gy = lim(o.gy, 1.4), arch = lim(o.arch, 2), knit = lim(o.brow, 1.6), jaw = clamp(o.jaw || 0), taut = clamp(o.taut === undefined ? .35 + jaw * .5 : o.taut);
   /* ---------------------------------------------- knot and the back of the head */
@@ -59,7 +59,10 @@ module.exports = (o = {}) => {
   P.comb([[93, 104], [95, 114], [98, 122]], [[97, 106], [99, 114], [101, 120]], { n: 12, w: .7, seed: 16, ragged: .5, ramp: 'hair', tone: () => .04 });
   /* the pieces she has left out on purpose */
    P.line([[101, 82], [97.6, 96], [100, 112], [97.4, 124], [100, 132]], t => 1.7 * sin(PI * clamp(t * .86 + .12)), 0, { over: 1 }); P.line([[91, 118], [94, 127], [91, 135]], t => 1.1 * (1 - t), 0, { over: 1 }); P.line([[78, 93], [72, 87], [73, 81]], t => .9 * (1 - t), 0, { over: 1 });
+  /* loose 1: what comes out of the pins when somebody pulls away hard. 2: most of the front */
+  const LS = [[[101, 82], [97, 98], [101, 116], [96, 136], [99, 156]], [[106, 72], [100, 88], [104, 104], [102, 122], [107, 142]], [[156, 68], [161, 84], [158, 100], [161, 116], [157, 132]], [[118, 60], [108, 74], [109, 90], [105, 108]], [[126, 56], [116, 70], [118, 84], [113, 98], [115, 112]], [[90, 114], [94, 130], [88, 148], [92, 168]], [[148, 52], [156, 66], [153, 80], [157, 94]], [[84, 116], [87, 138], [80, 160], [84, 182]]]; for (let i = 0; i < [0, 3, 8][o.loose | 0]; i++) { P.line(LS[i], t => 2.3 * sin(PI * clamp(t * .84 + .14)), 0, { over: 1 }); P.line(LS[i].map(q => [q[0] - .5, q[1]]), t => .8 * sin(PI * t), .42, { ramp: 'hair', over: 1 }); P.line(LS[i].map(q => [q[0] + 1.7, q[1] + 2]), t => .9 * sin(PI * t), 0, { over: 1 }); }
   /* earring: a bar and a drop */
-  P.line([[96, 111], [95.6, 116]], 1, 1, { ramp: 'cold' }); P.line([[95.6, 115], [95, 131]], 2.8, 0); P.line([[95.2, 115.4], [94.7, 130.6]], 1.3, 1, { ramp: 'cold' }); P.line([[96.2, 116], [95.8, 130]], .7, .4, { ramp: 'cold' }); P.fill([[95, 130], [97.4, 135], [95, 139], [92.6, 135]], 'silk', (x, y) => x < 95 ? .9 : .45, { line: 1 });
+  if ((o.loose | 0) < 2) {
+  P.line([[96, 111], [95.6, 116]], 1, 1, { ramp: 'cold' }); P.line([[95.6, 115], [95, 131]], 2.8, 0); P.line([[95.2, 115.4], [94.7, 130.6]], 1.3, 1, { ramp: 'cold' }); P.line([[96.2, 116], [95.8, 130]], .7, .4, { ramp: 'cold' }); P.fill([[95, 130], [97.4, 135], [95, 139], [92.6, 135]], 'silk', (x, y) => x < 95 ? .9 : .45, { line: 1 }); }
   return P;
 };
