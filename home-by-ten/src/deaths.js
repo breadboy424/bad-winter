@@ -54,8 +54,7 @@
         if (H - y <= hi && froth(i, x, x + 320 - (W >> 1), y + 300, H - y, u)) continue; const v = dy - sink, p = (400 + dx * c + v * s) / 2 | 0, q = (y0 + 30 + v * c - dx * s) / 2 | 0; if (p < 0 || q < 0 || p >= h.w || q >= h.h) { buf[i] = 0; continue; } const e = h.d[q * h.w + p]; tone(i, x, y, (e >> 3) / 30 * dimmer, e & 7); }
       vign(.35 + 1.1 * clamp((u - 1) / 3.4)); }
     const HOW = { toast, mirror, rig, pour };
-    /* the engine only draws again when something says so */
-    function draw(kind, u = 0, quiet) { const f = HOW[kind]; X.buf.fill(0); if (!f) return; if (!quiet) cue(kind, CUES[kind], u); f(u); if (u > 4) whole(() => (u - 4) / 5); if (X.mode === 'after' && u < 4.2) setTimeout(X.changed, 0); }
+    function draw(kind, u = 0, quiet) { const f = HOW[kind]; X.buf.fill(0); if (!f) return; if (!quiet) cue(kind, CUES[kind], u); f(u); if (u > 4) whole(() => (u - 4) / 5); }
     /* ---------------------------------------------------------- the other five, as they were, whatever is going on now. Nothing in here is written down */
     const STAGE = { kitchen: [3, 0], night: [3, 1], front: [3, 2], late: [3, 2], hall: [4, 3] }, HOT = [0, 5, 2, 4, 4, 5];
     function old(kind, u) { const S = T.S, [act, damageStage] = STAGE[kind], none = { photo: false, record: false, mirror: false, ash: false }; T.S = Object.assign({}, S, { act, damageStage, escape: min(2, damageStage), act4Tasks: none, carry: Object.assign({}, none), chainsUnlocked: 0 }); try { if (kind !== 'late') return Z.after(kind, u); const { buf, W, H } = X; buf.fill(0); X.hall(.7, { x: 0, z: 1.3, yaw: 0, bob: 0 }); for (let i = 0; i < buf.length; i++) buf[i] = HOT[buf[i]]; const q = G.pic('h2_lunge'); pic('h2_lunge', ((W - q.w) >> 1) - 6, H - q.h + 8); whole((x, y) => 2.2 * max(0, hypot((x / W - .5) * 1.1, y / H - .55) - .34)); if (u > 4) whole(() => (u - 4) / 5); } finally { T.S = S; } }
