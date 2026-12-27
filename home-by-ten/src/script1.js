@@ -88,7 +88,7 @@
       cosy: ["No, I'm good. It's cosy.", "smile|I put the fire on in there as well. For later."],
       window: ["Could we have a window open?", "They don't really open. It's the height.", "I can turn the heating down, if you want."] },
     table: { say: ["idle|Oh, use the mat. It marks."],
-      coaster: ["Sorry. I've got the same thing at home.", "The same table?", ">No, a ring. On mine. I tried the thing with the salt, and then I tried, what is it, toothpaste.", "bored|Did it work?", ">It's a different color now."],
+      coaster: ["Sorry. I've got the same thing at home.", "The same table?", ">No, a ring. On mine. I tried the thing with the salt, and then I tried, what is it, toothpaste.", "bored|Did it work?", ">It's a different colour now."],
       hers: ["Sorry. Is it old?", "It was my mother's. She had the six chairs as well, but I only kept these."],
       lovely: ["Sorry. It's a really nice table.", "smile|It's fine. I'm fussy about it, that's all."] },
     shoes: { say: ["idle|You can take your shoes off, you know."],
@@ -154,7 +154,7 @@
       nice: ["I was just thinking this is nice.", "smile|It is, isn't it? I was worried it'd be dry."],
       going: ["I was working out how to get back.", "hurt|I've got dessert in the fridge."] },
     ask: { say: ["idle|You can ask me things as well, you know."],
-      bins: ["What day do they do the bins here?", "What?", ">Ours moved. It was Wednesday, and now it's every other, and it's a different color each time.", "bored|There's a chute."],
+      bins: ["What day do they do the bins here?", "What?", ">Ours moved. It was Wednesday, and now it's every other, and it's a different colour each time.", "bored|There's a chute."],
       you: ["Okay. What did you do today?", "smile|I went to the shop. Then I did the floors, and then I got all this on.", "I had a bath. I nearly fell asleep in it."],
       own: ["How come you're on your own?", "hurt|I'm not. I've got you here."] },
     nice: { say: ["smile|You're a lot easier than I thought you'd be."],
@@ -208,7 +208,7 @@
     m_hall1: { say: ["stare|There you are."], say2: ["stare|What are you doing out here?"], say3: ["cold|Your dinner's on the table."],
       bathroom: ["I was trying to find the bathroom.", "It's that one, at the end.", "Come on, come and finish your food first."], bathroom_caught: ["The bathroom's right behind me. You know that.", "Come and sit down."],
       you: ["I was looking for you.", "smile|Were you? I was only in there.", "Come on, it's getting cold."],
-      air: ["I just needed a bit of air.", "In the hall?", ">It's cooler. I don't know. I'm fine now.", "Come and sit down. You've gone a funny color."] },
+      air: ["I just needed a bit of air.", "In the hall?", ">It's cooler. I don't know. I'm fine now.", "Come and sit down. You've gone a funny colour."] },
     m_hall2: { say: ["cold|I wish you'd just sit down."], say2: ["cold|Is it something I've done?"], say3: ["cold|This is a bit much now."],
       sorry: ["Sorry. I'm coming.", "I've had to warm it up twice."],
       what: ["Am I not allowed to stand up?", "hurt|I didn't say that. I cooked, that's all."],
@@ -216,7 +216,7 @@
     m_foyer1: { say: ["stare|Are you going?"], say2: ["stare|What are you doing with the door?"], say3: ["cold|Come away from there, please."],
       coat: ["No, I was, I was after my coat.", "Are you cold? I'll turn the heating up.", "Leave it there, it's fine there."], coat_caught: ["You've got your jacket on.", "Come and sit down."],
       home: ["I think I should get home.", "hurt|It's {clock}. You said ten.", "At least finish what's on your plate."],
-      draught: ["There's a draft. Under here.", "Is there?", ">You can get a strip for it. It's a brush, it just sticks on. I did mine and I did it upside down.", "bored|I'll remember that. Come and sit down."] },
+      draught: ["There's a draught. Under here.", "Is there?", ">You can get a strip for it. It's a brush, it just sticks on. I did mine and I did it upside down.", "bored|I'll remember that. Come and sit down."] },
     m_foyer2: { say: ["cold|You've left all the lights on in there."], say2: ["cold|I don't know what you want me to say."], say3: ["cold|You're going to break that."],
       bolts: ["Why have you got so many of these?", "I live on my own. I like it shut.", "Come on. Come and sit down."],
       knock: ["I thought someone knocked.", "Did you? I didn't hear anything.", "They'd buzz up, anyway."], knock_caught: ["No one's knocked.", "Come and sit down."],
@@ -235,7 +235,7 @@
       minute: ["Can I just have a minute?", "hurt|I only knocked."] },
     m_bathroom2: { say: ["stare|Were you looking for something?"], say2: ["cold|You've had that open again."],
       headache: ["I've got a bit of a headache.", "Oh. You should have said, I'd have got you something.", "Sit down and I'll find you one."],
-      plaster: ["Just a band-aid. I caught my finger.", "Show me.", "*There's nothing on my finger. She holds on to it for a bit.", "It's not too bad. Come on."],
+      plaster: ["Just a plaster. I caught my finger.", "Show me.", "*There's nothing on my finger. She holds on to it for a bit.", "It's not too bad. Come on."],
       open: ["It was open.", "Was it?"], open_caught: ["*She shuts the cabinet.", "Come and sit down."] },
     m_guest1: { say: ["*She stands there with her hand on the door.", "cold|That room's a mess. I didn't want you to see it."],
       film: ["Are you filming me?", "hurt|It's for me. It's just so I've got it.", "Can I have the key, please?", "*She keeps her hand out until I give it to her."],
@@ -264,7 +264,7 @@
     idle2: { say: ["*She tops my glass up."], say2: ["idle|Here. You've let that go warm."], say3: ["*She turns my glass round so the handle, there isn't a handle. She turns it anyway."],
       hush: [HUSH, "bored|You're welcome."], thanks: ["Thanks. That's lovely.", "smile|Good."], dull: ["I can't tell them apart. Wines.", "bored|That one's red."] },
     idle3: { say: ["idle|Go on. What else?"], say2: ["idle|Say something, then."], say3: ["idle|You're not saying much."],
-      dull: ["They changed the car park at work.", "bored|Did they?", ">It's just the lines."], what: ["I don't know. What do you want to know?", "Anything. I'm not fussy."], listen: ["I like hearing you talk.", "smile|Do you? I go on."] },
+      dull: ["They moved the lockers at work.", "bored|Did they?", ">It's only along a bit."], what: ["I don't know. What do you want to know?", "Anything. I'm not fussy."], listen: ["I like hearing you talk.", "smile|Do you? I go on."] },
     idle4: { say: ["*It says {time} on the oven."], say2: ["*She sees me look at the oven. It says {time}."], say3: ["*{time}."],
       dull: ["Mine's an hour out. I never changed it.", "bored|Since when?", ">Since the clocks went."], hush: [HUSH, "bored|It's {clock}. If that's what you're doing."], time: ["It's early yet.", "smile|It is, isn't it?"] },
     idle5: { say: ["*She folds her napkin up small."], say2: ["*She gets some wax off the table with her nail."], say3: ["*She's stacking the plates without getting up."],
@@ -284,12 +284,12 @@
   const again = [["idle|There we are. Give me that, I'll warm it up."], ["*She waits for me to sit down, and then she sits down."], ["idle|You want to sit up straighter. You'll get indigestion."], ["cold|I'm going to have to throw this away in a minute."], ["idle|There. That's all I wanted."]];
   /* ---- when it's getting to be too much */
   const warn = {
-    sour1: ["hurt|You've been funny with me since you got here.", "*She's stopped pouring for herself."], sour2: ["cold|I don't have to put up with this, you know. Not here.", "*She's got another glass out. She pours it with her back to me and leaves it by her plate."],
-    sweet1: ["smile|I'm having such a nice time. I don't really want you to go."], sweet2: ["smile|You're going to stay, aren't you? You said it's nice here.", "*She's got another glass out. She pours it with her back to me and leaves it by her plate."]
+    sour1: ["hurt|You've been funny with me since you got here.", "*She's stopped pouring for herself."], sour2: ["cold|I don't have to put up with this, you know. Not here.", "*She puts her glass down too hard and it cracks. She doesn't get another one."],
+    sweet1: ["smile|I'm having such a nice time. I don't really want you to go."], sweet2: ["smile|You're going to stay, aren't you? You said it's nice here.", "*She's got hold of my sleeve. Her glass is cracked and she's still drinking out of it."]
   };
   const toast = {
-    sour: ["cold|Here. Have this one. Yours has gone warm.", "*It's the glass from by her plate. There's something white in the bottom of it.", "Drink it, please. I'm not asking you to do anything else.", "*She holds the back of my head so it doesn't spill. It tastes of chalk.", "idle|There. Now we can have a nice evening."],
-    sweet: ["smile|Here. I poured you a fresh one. Cheers.", "*It's the glass from by her plate. I drink some of it. It tastes of chalk.", "smile|All of it. Go on, it's only small.", "*I can't feel my hands very well.", "smile|You can put your head down. I'll do the plates."]
+    sour: ["cold|Give me your hand a second.", "*She puts it flat on the table and leans on it. I can't lift it.", "*Her glass has gone over. She's still holding the bottom half of it.", "hurt|I went to a lot of trouble tonight.", "cold|Keep still. You're getting it on the cloth."],
+    sweet: ["smile|Give me your hand.", "*She holds it flat on the table. I go to take it back and I can't.", "smile|I don't want you going home. I don't like it when it gets to this bit.", "*Her glass has broken. She's still holding the stem.", "idle|Keep still. You're getting it on the cloth."]
   };
   /* ---- what you look at */
   const see = {
@@ -301,7 +301,7 @@
     bag1: ["*That's the front door key."], bag0: ["*The key's still in there. I need that."], panel1: ["*There was a key on a hook, behind the switches. The tag says spare room."], panel0: ["*There's a key on a hook in there. I left it."], panel2: ["*There's an empty hook behind the switches. She's got whatever goes on it."],
     guest: ["*It's locked. There's a light on in there, under the door.", "*Something's running. It's like a small motor."], guest2: ["*Still locked. It's still running in there.", "*She opened something in the hall before she went in last time. I heard it click."], vanity: ["*That's her bedroom, I think. It's locked."],
     cabinet: ["*Cotton wool, toothpaste. Sleeping pills, with her name on. Two bottles of them."], brushes: ["*There are five toothbrushes in the glass. She said it was just her."],
-    screen: ["*It's the table. It's my chair, and I'm not in it.", "*That's how she knows."], tapes: ["*Four tapes with names on. Martin, Dennis, Ruth, Callum.", "*There's another one in the machine. It hasn't got a label yet."], rail: ["*There's a suit on here with a rental tag on it. It's not her size. None of it's her size."],
+    screen: ["*It's the table. It's my chair, and I'm not in it.", "*That's how she knows."], tapes: ["*Four tapes, with people's names on.", "*There's another one in the machine. It hasn't got a label yet."], rail: ["*There's a suit on here with a rental tag on it. It's not her size. None of it's her size."],
     early: ["*If I turn this off she'll come straight in here. I want the front door key first."], early2: ["*She'll come if I turn this off. I should see if that key opens the front door first."]
   };
   /* ---- she's on the other side of the door */
