@@ -29,7 +29,8 @@ module.exports = (s, o) => {
   const A = { w1: [wl, 1.86], w2: [wl - .015, 1.13], w3: [wr, 1.79], w4: [wr + .01, .6], d1: [.2, 1.83], d2: [-.19, 1.63], d3: [.12, 1.31], d4: [-.13, .67], j2: [-.535, .33] };
   plate(...A.w1, .06, .07, .06); plate(...A.w2, -.09, .058, .072); plate(...A.w3, -.05, .066, .07); plate(...A.w4, .14, .066, .062); plate(...A.d1, .03, .078, .058); plate(...A.d2, -.12, .062, .055); plate(...A.d3, .1, .085, .06); plate(...A.d4, -.04, .064, .07); plate(...A.j2, .02, .036, .075); strap(.27, .57, 1.03, -.05); strap(-.6, -.3, .52, .07);
   const J = [.51, 1.03], q = .062, k = o.k || .066, S1 = [-W + .035, 1.42, .3], S2 = [W - .035, 1.5, .22], S3 = [-W + .035, .74, .42], S4 = [W - .035, 1.36, .3];
-  const go = (sd, ...p) => list.push(...links(run(p.map(([x, y, z, g]) => [...at(x, y, z), g])), k * [1, 1.14, .84][sd % 3], sd));
+  const OF = { 1: 0, 3: 0, 4: 0, 13: 0, 15: 0, 5: 1, 6: 1, 7: 1, 17: 1, 2: 2, 12: 2, 14: 2, 8: 3, 9: 3, 10: 3, 16: 3, 18: 3 }; /* which lock each of them was held by: it goes when the lock does */
+  const go = (sd, ...p) => OF[sd] < off || list.push(...links(run(p.map(([x, y, z, g]) => [...at(x, y, z), g])), k * [1, 1.14, .84][sd % 3], sd));
   /* a slack one straight over the top, wall to door to wall */
   go(1, [...A.w1, q, .075], [...A.d1, q, .05], [...A.w3, q]);
   /* off the same plate, down across everything to the hasp on the jamb. This one is tight */
@@ -43,11 +44,15 @@ module.exports = (s, o) => {
   /* along the bottom, one long belly in it, and one that somebody dragged tight afterwards */
   go(8, [wl, 1.08, q, .05], [...A.d4, q + .01, .14], [...A.w4, q]); go(9, [...S3, .06], [-.15, .63, q + .03]); go(10, [...A.j2, q, .12], [wr - .02, .56, q + .02]);
   /* round and round the handle, three turns, pulled off to the jamb */
-  const h = []; for (let i = 0; i <= 60; i++) { const a = i / 60 * PI * 5.6; h.push(at(-.3 + .035 * i / 60 + .012 * sin(a * 1.3), 1.0 + .05 * cos(a), .06 + .045 * sin(a) + .01)); } list.push(...links(h, k * .92, 11)); go(12, [-.27, .97, .1, .09], [-.14, .73, q + .02]);
+  const h = []; for (let i = 0; i <= 60; i++) { const a = i / 60 * PI * 5.6; h.push(at(-.3 + .035 * i / 60 + .012 * sin(a * 1.3), 1.0 + .05 * cos(a), .06 + .045 * sin(a) + .01)); } if (off < 3) list.push(...links(h, k * .92, 11)); go(12, [-.27, .97, .1, .09], [-.14, .73, q + .02]);
   /* what was left over hangs */
   const tail = (sd, x, y, z, l, dx) => go(sd, [x, y, z, 0], [x + dx * .4, y - l * .5, z - .004, 0], [x + dx, y - l, z - .008]); tail(13, .19, 1.25, q + .03, .5, .012); tail(14, .515, .99, q + .02, .42, -.02); tail(15, -.21, 1.57, q + .02, .2, .01); tail(16, wl - .01, 1.06, q, .3, .015); tail(17, wr + .03, 1.72, q, .24, -.01); tail(18, S1[0] + .02, S1[1] - .05, S1[2], .26, .01);
   /* and the end of the reel, on the floor where she dropped it */
-  const fl = []; for (let i = 0; i <= 80; i++) { const a = i / 80 * 11, r = .05 + .012 * i / 10; fl.push(at(.12 + r * 1.7 * cos(a) + .002 * i, .022 + .014 * (i % 27 > 20), .2 + r * sin(a) * .8)); } list.push(...links(fl, k, 19)); heap(s, list);
+  const fl = []; for (let i = 0; i <= 80; i++) { const a = i / 80 * 11, r = .05 + .012 * i / 10; fl.push(at(.12 + r * 1.7 * cos(a) + .002 * i, .022 + .014 * (i % 27 > 20), .2 + r * sin(a) * .8)); } list.push(...links(fl, k, 19));
+  for (const [sd, ...p] of o.more || []) go(sd, ...p);
+  /* and what has come off since, where it fell */
+  for (let j = 0; j < off; j++) { const f = [], cx = [-.3, .3, -.08, .42][j], cz = [.3, .34, .5, .16][j], r = .075; for (let i = 0; i <= 70; i++) { const a = i / 70 * 9 + j; f.push(at(cx + (r + .0012 * i) * 1.5 * cos(a), .02 + .012 * (i % 23 > 16) + .01 * (i / 70) * j, cz + (r + .0008 * i) * .8 * sin(a))); } list.push(...links(f, k, 31 + j)); }
+  heap(s, list);
   /* side-wall plates, seen edge on */
   for (const [x, y, z, sg] of [[...S1, 1], [...S2, -1], [...S3, 1], [...S4, -1]]) { s.box(X(x) - .03 * abs(1), y - .062, Z(z) - .06, X(x) + .03, y + .062, Z(z) + .06, iron(.4), { round: .005, fine: 1 }); s.add([X(x + sg * .035), y, Z(z)], .05, (a, b, c) => hypot(hypot(a, b) - .026, c) - .0085, { m: iron(.5), fine: 1 }); }
   lock(0, -.17, 1.585, q + .035, 1.35); lock(1, .1, 1.27, q + .05, 1.5); lock(2, .505, .985, q + .035, 1.35); lock(3, wr - .03, .555, q + .03, 1.3);
@@ -58,3 +63,6 @@ module.exports = (s, o) => {
   return (x, y) => { for (let i = 0; i < seams.length; i++) { const [a, b, r] = seams[i], dx = x - a, dy = y - b, d = hypot(dx, dy); if (d > .34) continue; const e = max(abs(dx), abs(dy)) - r; if (e > -.01 && e < .012 + .03 * noise(x * 45, y * 45, i) ** 2) return { t: e < .006 ? .12 : 1.05, r: 'cold' }; for (const [u, v] of [[.7, -.9], [-.8, .75]]) if (hypot(dx - u * r * 1.5 * (i & 1 ? 1 : -1), dy - v * r * 1.45) < .007) return { t: .02, r: 'ink' }; /* what ran out of the holes: thin, and it stops */ const s_ = abs(dx - (hash(i, 71) - .5) * r * 1.3 - .004 * sin(y * 60)); if (dy < -r && dy > -r - .05 - .12 * hash(i, 72) && s_ < .0045 && hash(i, 73) > .35) return { t: .6, r: 'rose' }; }
     for (const [x0, y0, x1, y1, w] of M) { const ex = x1 - x0, ey = y1 - y0, L = ex * ex + ey * ey, t = clamp(((x - x0) * ex + (y - y0) * ey) / L), d = hypot(x - x0 - ex * t, y - y0 - ey * t), ww = w * (1 - .6 * t); if (d < ww) return { t: .1, r: 'cold' }; if (d < ww + .003 && (y - y0 - ey * t) < 0) return { t: 1.15, r: 'cold' }; } return null; };
 };
+
+/* how the front door is before that: two rings, one chain three times through them, and one lock */
+module.exports.one = (s, o) => { const { X, Z } = o, at = (x, y, z) => [X(x), y, Z(z)], L = [.27, 1.22], R = [.56, 1.2], k = .06, list = []; for (const [x, y] of [L, R]) s.box(X(x) - .045, y - .06, Math.min(Z(0), Z(.014)), X(x) + .045, y + .06, Math.max(Z(0), Z(.014)), iron(.5), { round: .004, fine: 1 }); [[.03, .05, 41], [.1, .06, 42], [.2, .05, 43]].forEach(([sag, z, sd]) => list.push(...links(run([[...at(...L, z), sag], at(...R, z + .01)]), k, sd))); list.push(...links(run([[...at(R[0] - .04, 1.12, .07), 0], at(R[0] - .02, .86, .06)]), k, 44)); heap(s, list); const x = (L[0] + R[0]) / 2, y = .98, q = 1.35; s.add(at(x, y, .1), .14 * q, (u, v, w) => Math.min(V.box(u, v, w, .036 * q, .034 * q, .017 * q, .006 * q), max(hypot(hypot(u, max(v - .057 * q, 0)) - .023 * q, w) - .0062 * q, -(v - .027 * q))) * .9, { fine: 1, m: (p, n, l) => ({ t: n[1] > .7 ? .95 : l[1] > .018 * q && l[1] < .026 * q ? .75 : .4, r: l[1] > .018 * q && l[1] < .026 * q ? 'wine' : 'cold' }) }); };
