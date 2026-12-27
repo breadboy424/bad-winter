@@ -5,7 +5,8 @@
    busts/*.js say who it is. A person: { stage[4], expr, left(g), right(g), depth, lumps(g), nose, eyes, brows, lips, folds, wear, behind, body, hair } */
 (function () {
   const KD = globalThis.KD, { T, C, hash, vnoise, clamp, lerp, smooth, Surface, CLEAR } = KD, { P, B, V, S, F, M } = KD.R;
-  const BLACK = 0, BONE = 1, SAGE = 2, MUST = 3, SCAB = 4, RED = 5, W = 220, H = 200, FW = 140, FH = 156, OX = 66, OY = 80;
+  const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
+  const BLACK = 0, BONE = 1, SAGE = 2, MUST = 3, SCAB = 4, RED = 5, W = 260, H = 200, FW = 140, FH = 156, OX = 66, OY = 80;
 
   function spl(tab, t) {
     const n = tab.length; if (t <= tab[0][0]) return tab[0][1]; if (t >= tab[n - 1][0]) return tab[n - 1][1];
@@ -46,12 +47,13 @@
       }
     }
     /* light: hard, from the upper left, with real cast shadows */
-    const lx = -.60, ly = -.44, lz = .67, TN = new Float32Array(FW * FH), hy = Math.hypot(lx, ly), sl = lz / hy, ux = lx / hy, uy = ly / hy;
+    const lx = -.52, ly = -.47, lz = .71, TN = new Float32Array(FW * FH), hy = Math.hypot(lx, ly), sl = lz / hy, ux = lx / hy, uy = ly / hy;
     for (let j = 1; j < FH - 1; j++) for (let i = 1; i < FW - 1; i++) {
       const k = j * FW + i; if (!IN[k]) continue; const zz = (q, o) => IN[q] ? Z[q] : Z[k] + o, gx = (zz(k + 1, -3) - zz(k - 1, -3)) / 2, gy = (zz(k + FW, -3) - zz(k - FW, -3)) / 2, l = Math.sqrt(gx * gx + gy * gy + 1); let nl = (-gx * lx - gy * ly + lz) / l, occ = 0;
       for (let q = 2; q < 26; q++) { const a = Math.round(i + ux * q), b = Math.round(j + uy * q); if (a < 0 || b < 0) break; const w = b * FW + a; if (!IN[w]) break; occ = Math.max(occ, Z[w] - Z[k] - q * sl); }
-      nl = Math.max(0, nl) * (1 - .85 * smooth(.2, 1.6, occ)); TN[k] = clamp(.10 + .12 * clamp(gx / 4) + .05 * clamp(gy) + smooth(.22, .84, nl) * 1.05);
+      nl = Math.max(0, nl) * (1 - .62 * smooth(.3, 3.4, occ)); TN[k] = clamp(.13 + .17 * clamp(gx / 3) + .05 * clamp(gy) + smooth(.12, 1.02, nl) * .86);
     }
+    for (let r = 0; r < 2; r++) { const o = TN.slice(); for (let j = 1; j < FH - 1; j++) for (let i = 1; i < FW - 1; i++) { const k = j * FW + i; if (!IN[k]) continue; let a = o[k] * 4, n = 4; for (const [q, w] of [[1, 2], [-1, 2], [FW, 2], [-FW, 2], [FW + 1, 1], [FW - 1, 1], [1 - FW, 1], [-1 - FW, 1]]) if (IN[k + q]) { a += o[k + q] * w; n += w; } TN[k] = a / n; } }
     return p.plates[d] = { IN, TN, XL, XR, y0, y1 };
   }
 
@@ -68,10 +70,10 @@
       if (!shut) for (let y = up[i]; y <= dn[i]; y++) {
         const dx = x - ix, dy = y - iy, e = Math.sqrt(dx * dx + dy * dy); let p;
         if (e < 1.5 * pup + .35) p = BLACK; else if (e < r - .9) p = dy > -.6 ? MUST : dy < -2 ? BLACK : SAGE; else if (e < r + .15) p = BLACK;
-        else { const dep = y - up[i]; p = dep <= 1 ? MUST : BONE; if (side > 0 && t > .78) p = MUST; if (red > 1 && dep > 1 && hash(x, y, 5) < .17) p = RED; if (red === 1 && dep > 1 && (t < .2 || t > .84)) p = SCAB; } s.px(x, y, C(p));
+        else { const dep = y - up[i]; p = dep < 1 ? BLACK : dep < 2 ? MUST : BONE; if (t > .84 || (side > 0 && t < .1)) p = MUST; if (red > 1 && dep > 1 && hash(x, y, 5) < .17) p = RED; if (red === 1 && dep > 1 && (t < .2 || t > .84)) p = SCAB; } s.px(x, y, C(p));
       }
       const th = shut ? (t > .25 && t < .97 ? 2 : 1) : t > .35 ? 2 : 1; for (let k = 0; k < th; k++) s.px(x, up[i] - k, C(BLACK));
-      if (!shut) { if (red > 1 || (red === 1 && t < .7)) s.px(x, dn[i] + 1, C(red > 1 && t > .1 ? RED : SCAB)); else if (t > .45) s.px(x, dn[i] + 1, C(BLACK)); else s.px(x, dn[i] + 1, T(.42, S)); if (bag > 1 && t > .5) s.px(x, dn[i] + 2, C(BLACK)); } else if (red) s.px(x, up[i] + 1, C(SCAB));
+      if (!shut) { if (red > 1 || (red === 1 && t < .7)) s.px(x, dn[i] + 1, C(red > 1 && t > .1 ? RED : SCAB)); else s.px(x, dn[i] + 1, C(t > .62 ? SAGE : MUST)); } else if (red) s.px(x, up[i] + 1, C(SCAB));
       if (t > .08 && t < .96) { const cr = Math.round(cy - lerp(Hh * .86, Hh * (o.hood || 1.32), Math.sin(Math.PI * t)) - (open > 1 ? 1 : 0) + (sag ? 2 * t * sag : 0)); if (cr < up[i] - 1) { s.px(x, cr, C(side < 0 && t < .75 ? MUST : BLACK)); if (o.heavy && t > .3) s.px(x, cr + 1, C(BLACK)); } }
     }
     if (!shut) { const hx = Math.round(ix - 1.1), c = hx - x0, hy = Math.max(Math.round(iy - 1), up[clamp(c, 0, n - 1)] + 1); if (c >= 0 && c < n && hy > up[c] && hy <= dn[c]) { s.px(hx, hy, C(BONE)); if (red < 2 && side > 0) s.px(hx, hy + 1, C(BONE)); } s.px(side < 0 ? x0 + n - 1 : x0, up[side < 0 ? n - 1 : 0] + 1, C(SCAB)); }
@@ -79,9 +81,9 @@
   }
   /* o.w thick at the nose, o.grey = how many of the hairs have gone */
   function brow(s, side, pts, dy, o, seed) {
-    const L = side < 0, c = sample(pts.map((p, i) => [p[0], p[1] + dy[i]]), .8), wd = t => t < .1 ? o.w * .5 : lerp(o.w, .9, Math.pow(t, 1.2));
-    if (!L) for (const [x, y, t] of c) if (t > .03 && t < .9) { s.px(x, y - wd(t) / 2 - 1.2, C(o.edge && t < .55 ? BONE : MUST)); s.px(x, y + wd(t) / 2 + 1, C(MUST)); }
-    for (const [x, y, t] of c) { const w = wd(t); for (let k = -w / 2; k <= w / 2; k += .7) s.px(x, y + k, C(o.grey && hash(Math.round(x), Math.round(k * 2), seed) < o.grey ? L ? BONE : MUST : BLACK)); if (L && hash(Math.round(x), seed, 3) < (o.wild || .3)) { s.px(x - 1, y - w / 2 - 1, C(BLACK)); if (t < .3) s.px(x, y - w / 2 - 2, C(BLACK)); } }
+    /* hairs, not a shape: they stand up at the nose, lie down along the bone and thin out at the end */
+    const c0 = sample(pts.map((p, i) => [p[0], p[1] + dy[i]]), 1);
+    for (const [x, y, t] of c0) { const w = (t < .12 ? lerp(.55, 1, t / .12) : lerp(1, .35, Math.pow((t - .12) / .88, 1.4))) * o.w; for (let k = 0; k < 3; k++) { const h = hash(Math.round(x * 2), k, seed), u = (k / 2 - .5) * w + (h - .5), up = lerp(1.6, .2, smooth(0, .45, t)), len = 2 + h * 1.6; if (hash(Math.round(x * 3), k + 5, seed) > lerp(.9, .62, t)) continue; const g = o.grey && hash(Math.round(x), k + 9, seed) < o.grey, col = g ? (side < 0 ? SAGE : MUST) : k === 0 && t > .2 ? SAGE : BLACK; for (let q = 0; q < len; q++) s.px(x + side * q, y + u - up * q * .5 + q * smooth(.6, 1, t) * .4, C(col)); } }
   }
   function mouth(s, e, A, p) {
     const { d, open } = A, K = Object.assign({ x0: -17, x1: 8, y: 37, up: 3.9, low: 4.6, a: MUST, b: SAGE, split: 0, pull: 0 }, p.lips(d, e)), sq = open === 2 ? 2 : 0, xl = Math.round(K.x0 + e.dx - e.w / 2 + sq), xr = Math.round(K.x1 + e.dx + e.w / 2 - sq), n = xr - xl, cy = K.y, gap = [0, 2.4, 6][open] + (K.ajar || 0);
@@ -92,7 +94,7 @@
       for (let y = ob + 1; y <= Math.round(bot); y++) { const v = (y - ob) / (bot - ob + .01), lit = d >= 2 ? t > .2 && t < .44 && v > .45 && v < .72 : t > .17 && t < .48 && v > .38 && v < .85; s.px(x, y, C(lit ? BONE : t < .7 ? K.a : K.b)); }
       if (t > .25 && t < .85) { s.px(x, Math.round(bot) + 1, T(.12, S)); if (t > .45) s.px(x, Math.round(bot) + 2, T(.35, S)); }
     }
-    const yl = Math.round(cy + e.cl + K.pull), yr = Math.round(cy + e.cr - K.pull * .4); s.px(xl - 1, yl, C(BLACK)); s.px(xr + 1, yr, C(BLACK)); s.px(xr + 2, yr + (e.cr > 0 ? 1 : -1), C(BLACK)); s.px(xl - 2, yl + (e.cl > 0 ? 1 : -1), C(MUST));
+    const yl = Math.round(cy + e.cl + K.pull), yr = Math.round(cy + e.cr - K.pull * .4); s.px(xl - 1, yl, C(SAGE)); s.px(xr + 1, yr, C(BLACK)); s.px(xr + 2, yr + 1, C(SAGE));
     const b = Math.round(cy + gap + 1); if (K.split) { for (const [x, l] of [[-11, 2], [-6, 4], [0, 3]].slice(0, K.split + 1)) s.line(x, b, x + (x > -7 ? 1 : 0), b + l - 1, C(SCAB)); if (K.split > 1) { s.sprite(['.rr.', 'rkkr', '.krr'], xr - 8, b + 1, { r: C(SCAB), k: C(BLACK) }); s.px(-6, b, C(RED)); s.px(-6, b + 1, C(RED)); } }
     return { xl, xr, yl, yr, b };
   }
@@ -100,18 +102,24 @@
   function face(A, p) {
     const { d, e } = A, pl = plate(p, d), st = p.stage[d], s = new Surface(FW, FH), { TN, IN } = pl, N = Object.assign({ tip: 20, w: 7.2, lean: -4 }, p.nose);
     const L = { d, e, A, pl, px: (x, y, q) => s.px(x + OX, y + OY, q), line: (a, b, c, f, q, w) => s.line(a + OX, b + OY, c + OX, f + OY, q, w), sprite: (r, x, y, l, f) => s.sprite(r, x + OX, y + OY, l, f), curve: (q, c, w = 1) => s.curve(q.map(v => [v[0] + OX, v[1] + OY]), c, w), poly: (q, c) => s.poly(q.map(v => [v[0] + OX, v[1] + OY]), typeof c === 'function' ? (x, y) => c(x - OX, y - OY) : c), s };
-    const E = p.eyes, soak = p.soak || (() => 0), hard = [.9, .9, .6, .8][d];
+    const cut = new Float32Array(FW * FH);
+    /* wrinkles and folds are dips in the light, soft on the far side and sharp on the near one, not lines */
+    if (p.folds) {
+      const deep = { [BLACK]: .34, [SAGE]: .2, [MUST]: .15, [SCAB]: 0, [RED]: 0 }, groove = (pts, q, w = 1) => { const c = q && q.c !== undefined ? q.c : MUST; if (c === SCAB || c === RED) return; const a = deep[c] || .15, n = sample(pts, .7); for (const [x, y, t] of n) { const f = a * Math.sin(Math.PI * clamp(t * .88 + .08)); for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const X = Math.round(x + OX + i), Y = Math.round(y + OY + j); if (X < 0 || Y < 0 || X >= FW || Y >= FH) continue; const e = Math.hypot(i, j) / (1.1 + w * .5), v = -f * Math.exp(-e * e), k = Y * FW + X; if (v < cut[k]) cut[k] = v; } } };
+      p.folds(Object.assign({}, L, { curve: groove, line: (a, b, c, f, q, w) => groove([[a, b], [c, f]], q, w), px: () => 0 }), d, e, { BLACK, BONE, SAGE, MUST, SCAB, RED });
+    }
+    const E = p.eyes, soak = p.soak || (() => 0), hard = [.62, .62, .55, .6][d];
     for (let j = 0; j < FH; j++) for (let i = 0; i < FW; i++) {
-      const k = j * FW + i; if (!IN[k]) continue; const x = i - OX, y = j - OY; let t = TN[k] * st.gain, bag = 0;
+      const k = j * FW + i; if (!IN[k]) continue; const x = i - OX, y = j - OY; let t = TN[k] * st.gain + cut[k], bag = 0;
       if (d >= 2) t -= .12 * (vnoise(x * .16, y * .16, 9) - .35) * (d === 2 ? 1.6 : 1);
       E.forEach((q, n) => { const dx = (x - q.cx - (n ? 1 : -1)) / (q.w * .6), dy = (y - 8.5 - n) / 5.7, v = dx * dx + dy * dy; if (v < 1.5) bag = 1; if (v < 1) t -= st.bag * .62 * (1 - v); });
       t -= .2 * smooth(24, 38, x - Math.abs(y - 6) * .12) * (t < .45 ? 1 : 0); if (p.shade) t = p.shade(x, y, t, d);
-      const w = bag ? 0 : soak(x, y, d); if (w) t = p.flush ? clamp(t, .3, .8) - .04 : t - .08; t = flat(clamp(t + [.07, .09, .06, .055][d] * (t < .4 ? 1 : 0)), hard); s.px(i, j, w ? raw(t) : skin(t));
+      const w = bag ? 0 : soak(x, y, d); if (w && !p.flush) t -= .08; t = flat(clamp(t + [.07, .09, .06, .055][d] * (t < .4 ? 1 : 0)), hard); s.px(i, j, p.flush ? (w > BAY[(j & 3) * 4 + (i & 3)] && t > .42 ? C(SCAB) : skin(t)) : w ? raw(t) : skin(t));
     }
     for (let y = Math.max(-20, pl.y0); y < pl.y1; y++) L.px(Math.round(pl.XL[y + OY]), y, C(BLACK));
-    const ax = Math.round(-4.5 + N.lean), nt = N.tip, nw = Math.round(N.w); L.sprite(['kk..', '.kkk'], ax - nw + 1, nt + 3, { k: C(BLACK) }); L.sprite(['..kkk.', '.kkkk.'], ax + nw - 4, nt + 3, { k: C(BLACK) });
-    L.line(ax + nw + 5, nt - 3, ax + nw + 6, nt, C(BLACK)); L.line(ax + nw + 6, nt, ax + nw + 5, nt + 3, C(BLACK)); L.line(ax - nw - 1, nt - 2, ax - nw - 1, nt + 1, C(MUST)); L.px(ax - nw, nt + 2, C(BLACK));
-    if (p.folds) p.folds(L, d, e, { BLACK, BONE, SAGE, MUST, SCAB, RED });
+    const ax = Math.round(-4.5 + N.lean), nt = N.tip, nw = Math.round(N.w); for (const [x, w] of [[ax - nw * .5, 1.8], [ax + nw * .62, 2.6]]) for (let k = -w; k <= w; k++) { const y = nt + 3 + Math.abs(k) * .35; L.px(x + k, y, C(BLACK)); if (Math.abs(k) < w * .6) L.px(x + k, y - 1, C(BLACK)); }
+    L.curve([[ax + nw + 1, nt + 3], [ax + nw + 3.4, nt], [ax + nw + 2.4, nt - 4]], C(SAGE)); L.curve([[ax - nw * .2, nt + 5], [ax + nw * .4, nt + 6]], C(MUST));
+    if (p.skin) p.skin(L, d, e, { BLACK, BONE, SAGE, MUST, SCAB, RED });
     const fur = e.furrow || 0; if (fur) { L.line(-7, -14, -8, -7, C(BLACK)); if (fur > 1) { L.line(-4, -15, -4, -7, C(d ? BLACK : MUST)); L.line(-9, -4, -5, -5, C(BLACK)); } }
     const lip = mouth(L, e, A, p), lid = (p.lids || (() => [1, 1]))(d, e);
     E.forEach((q, n) => { const side = n ? 1 : -1; eye(L, Object.assign({ side, cy: 1, open: A.shut ? 0 : (n ? e.oR : e.oL) * lid[n], lo: e.lo, gx: e.gx * (n ? 1 : .8), gy: e.gy, pup: e.pup, red: (p.red || [0, 0, 1, 2])[d], bag: d, slant: 0, sag: 0, lash: 1 }, q, p.eyeAt ? p.eyeAt(d, n) : 0)); });
@@ -146,10 +154,10 @@
     const button = (x, y) => s.sprite(['.kkkk.', 'kbmmsk', 'kmkmkk', 'kmmmsk', '.kkkk.'], Math.round(x) - 3, Math.round(y) - 2, { k: out, b: C(BONE), m: C(MUST), s: C(SAGE) });
     /* neck: throat in light, everything under the jaw black, cords and collarbones on top. jl, jr = where the jaw meets it */
     const neck = (o = {}) => {
-      const { jl, jr, d } = K, wl = o.l || 20, wr = o.r || 30, skinT = (x, y) => clamp(1.04 - (x - (nx - wl)) / 44 - .75 * smooth(jl[1] + 24, jl[1] + 6, y - (x - jl[0]) * .3) + .25 * smooth(ny - 6, ny + 4, y) * smooth(nx + 26, nx - 6, x));
+      const { jl, jr, d } = K, wl = o.l || 20, wr = o.r || 30, skinT = (x, y) => clamp(1.04 - (x - (nx - wl)) / 44 - .75 * smooth(jl[1] + 24, jl[1] + 6, y - (x - jl[0]) * .3) + .25 * smooth(ny - 6, ny + 4, y) * smooth(nx + 26, nx - 6, x), .27 - .27 * smooth(jl[1] + 10, jl[1] - 2, y - (x - jl[0]) * .1));
       s.poly([[jl[0] + 3, jl[1] - 12], [jr[0], jr[1] - 6], [jr[0] + 1, ny - 18], [nx + wr + 12, ny - 4], [nx + wr + 12, 199], [nx - wl - 26, 199], [nx - wl - 20, ny + 2], [nx - wl, ny - 11], [jl[0] + 5, jl[1] + 10]], (x, y) => skin(flat(skinT(x, y), .75)));
-      s.curve([[jr[0] - 8, jr[1] + 8], [nx + 14, ny - 15], [nx + 4, ny + 1]], out, t => 2.4 - t); s.curve([[jr[0] - 5, jr[1] + 12], [nx + 18, ny - 12], [nx + 8, ny - 1]], C(MUST), 1); s.curve([[jl[0] + 9, jl[1] + 16], [nx - 11, ny - 9], [nx - 4, ny + 1]], C(o.cords ? BLACK : MUST), 1); if (o.cords) s.curve([[nx + 2, ny - 20], [nx + 1, ny - 10], [nx, ny - 3]], C(SAGE), 1);
-      if (!o.fat) { s.sprite(['kkkk', '.kk.'], nx - 2, ny + 2, { k: out }); s.curve([[nx - 6, ny + 3], [nx - 18, ny + 1], [nx - 38, ny - 4]], out, 1); s.curve([[nx - 7, ny + 5], [nx - 18, ny + 4], [nx - 32, ny + 1]], C(MUST), 1); s.curve([[nx + 6, ny + 2], [nx + 18, ny - 1], [nx + 36, ny - 7]], C(MUST), 1); s.curve([[nx + 6, ny + 3], [nx + 18, ny + 1], [nx + 36, ny - 4]], out, 1); }
+      s.curve([[jr[0] - 8, jr[1] + 8], [nx + 14, ny - 15], [nx + 4, ny + 1]], C(SAGE), t => 2.4 - t);  s.curve([[jl[0] + 9, jl[1] + 16], [nx - 11, ny - 9], [nx - 4, ny + 1]], C(o.cords ? BLACK : MUST), 1); if (o.cords) s.curve([[nx + 2, ny - 20], [nx + 1, ny - 10], [nx, ny - 3]], C(SAGE), 1);
+      if (!o.fat) { s.sprite(['mmmm', '.ss.'], nx - 2, ny + 2, { m: C(MUST), s: C(SAGE) }); s.curve([[nx - 6, ny + 3], [nx - 18, ny + 1], [nx - 38, ny - 4]], C(MUST), 1);  s.curve([[nx + 6, ny + 2], [nx + 18, ny - 1], [nx + 36, ny - 7]], C(MUST), 1); s.curve([[nx + 6, ny + 3], [nx + 18, ny + 1], [nx + 36, ny - 4]], C(SAGE), 1); }
     };
     /* a hand is drawn like the face: a lit plane, a shadow plane, black only where one finger goes behind another.
        finger: from the knuckle to the tip, w thick; the far side of it is in shadow */
@@ -166,10 +174,13 @@
 
   /* --------------------------------------------------------------- the lot */
   function build(p, A) {
-    const { d, e } = A, st = p.stage[d], s = new Surface(W, H), th = (st.tilt + (e.tilt || 0) * (d === 3 ? .5 : 1)) * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th), ax = st.x + (e.hx || 0), ay = st.y + (e.dy || 0) - A.hd;
+    const { d, e } = A, st = p.stage[d], s = new Surface(W, H), th = (st.tilt + (e.tilt || 0) * (d === 3 ? .5 : 1)) * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th), ax = st.x + 20 + (e.hx || 0), ay = st.y + (e.dy || 0) - A.hd;
     const Q = (x, y) => [ax + x * cs - y * sn, ay + x * sn + y * cs], sway = [0, .6, 1, .4][A.breath], G = (x, y, k = .7) => { const q = Q(x, y); return y > 0 ? [q[0] + y * sn * k + sway * y / 60, q[1]] : q; };
-    const K = { s, d, e, A, st, Q, G, nx: st.nx || 115, ny: 150 + st.slump * .55 - A.sh, jl: Q(...(p.jaw || [[-14, 46], [34, 34]])[0]), jr: Q(...(p.jaw || [[-14, 46], [34, 34]])[1]), lock: (pts, w, o) => lock(s, pts.map(q => G(q[0], q[1])), w, o), hang: (pts, w, o) => lock(s, pts, w, o), dot: (x, y, c) => dot(s, x, y, c), sample, hash, vnoise, lerp, smooth, clamp, skin, flat, raw, T, C, W, H, c: { BLACK, BONE, SAGE, MUST, SCAB, RED }, R: KD.R };
-    Object.assign(K, tailor(K)); if (p.behind) p.behind(K); p.body(K);
+    const K = { s, d, e, A, st, Q, G, nx: (st.nx || 115) + 20, ny: 150 + st.slump * .55 - A.sh, jl: Q(...(p.jaw || [[-14, 46], [34, 34]])[0]), jr: Q(...(p.jaw || [[-14, 46], [34, 34]])[1]), lock: (pts, w, o) => lock(s, pts.map(q => G(q[0], q[1])), w, o), hang: (pts, w, o) => lock(s, pts, w, o), dot: (x, y, c) => dot(s, x, y, c), sample, hash, vnoise, lerp, smooth, clamp, skin, flat, raw, T, C, W, H, c: { BLACK, BONE, SAGE, MUST, SCAB, RED }, R: KD.R };
+    Object.assign(K, tailor(K)); if (p.behind) p.behind(K);
+    /* the clothes are cut round the neck and then let out to the width of the person: neck by build[0], shoulders by build[1] */
+    const [nk, bk] = p.build || [1.15, 1.2], wx = x => { const a = x - K.nx, m = Math.abs(a); return K.nx + Math.sign(a) * (m < 26 ? m * nk : 26 * nk + (m - 26) * bk); }, X = l => l.map(q => [wx(q[0]), q[1]]);
+    const wide = { px: (x, y, c) => s.px(wx(x), y, c), curve: (q, c, w) => s.curve(X(q), c, w), path: (q, c, w) => s.path(X(q), c, w), poly: (q, c) => s.poly(X(q), c), line: (a, b, c, f, q, w) => s.line(wx(a), b, wx(c), f, q, w), rect: (x, y, w, h, c) => s.rect(wx(x), y, w, h, c), frame: (x, y, w, h, c) => s.frame(wx(x), y, w, h, c), sprite: (r, x, y, l) => s.sprite(r, Math.round(wx(x)), y, l) }, BK = Object.assign({}, K, { s: wide }); Object.assign(BK, tailor(BK)); p.body(BK);
     const f = face(A, p), ta = Math.tan(th / 2), bx = Math.round(ax), by = Math.round(ay);
     for (let j = 0; j < FH; j++) for (let i = 0; i < FW; i++) { const k = j * FW + i; if (!f.ramp[k]) continue; const ly = j - OY, x1 = i - OX - Math.round(ta * ly), y1 = ly + Math.round(sn * x1), x = bx + x1 - Math.round(ta * y1), y = by + y1; if (x < 0 || y < 0 || x >= W || y >= H) continue; const q = y * W + x; s.tone[q] = f.tone[k]; s.ramp[q] = f.ramp[k]; s.hard[q] = f.hard[k]; }
     p.hair(K); if (p.front) p.front(K); return s;
@@ -178,7 +189,7 @@
   function finish(s) {
     const o = s.resolve(), seen = new Uint8Array(W * H);
     for (let k = 0; k < W * H; k++) { if (o[k] !== CLEAR || seen[k]) continue; const st = [k], all = []; let edge = false; seen[k] = 1; const go = i => { if (!seen[i] && o[i] === CLEAR) { seen[i] = 1; st.push(i); } }; while (st.length) { const i = st.pop(), x = i % W, y = (i / W) | 0; all.push(i); if (!x || !y || x === W - 1 || y === H - 1) edge = true; if (x) go(i - 1); if (x < W - 1) go(i + 1); if (y) go(i - W); if (y < H - 1) go(i + W); } if (!edge && all.length < 30) for (const i of all) o[i] = BLACK; }
-    const src = o.slice(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (src[i] === CLEAR) continue; const l = x > 0 && src[i - 1] === CLEAR, r = x < W - 1 && src[i + 1] === CLEAR, u = y > 0 && src[i - W] === CLEAR; if (r || (u && x > 110)) o[i] = hash(x >> 1, y >> 2, 8) < .85 ? MUST : SAGE; else if (l || u) o[i] = hash(x >> 1, y >> 2, 8) < .6 ? MUST : BLACK; }
+    const src = o.slice(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (src[i] === CLEAR) continue; const l = x > 0 && src[i - 1] === CLEAR, r = x < W - 1 && src[i + 1] === CLEAR, u = y > 0 && src[i - W] === CLEAR; if (r || (u && x > 130)) o[i] = hash(x >> 1, y >> 2, 8) < .85 ? MUST : SAGE; else if (l || u) o[i] = hash(x >> 1, y >> 2, 8) < .6 ? MUST : BLACK; }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (src[i] === CLEAR && ((x && src[i - 1] !== CLEAR) || (x < W - 1 && src[i + 1] !== CLEAR) || (y && src[i - W] !== CLEAR) || (y < H - 1 && src[i + W] !== CLEAR))) o[i] = BLACK; }
     return o;
   }
