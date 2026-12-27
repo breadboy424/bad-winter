@@ -27,9 +27,11 @@
     if (M.mode === 'room') { for (const s of S.act === 4 ? Q.spots() : V.spots()) add(s.name, () => { if (S.act !== 4) return V.open(s.id); mode('task'); Q.open(s.id); relist(); }, { spot: s }); add('Go back out', () => leave()); }
     if (M.mode === 'task' && Q.E && !['unlock', 'rise', 'touch', 'out', 'last', 'hide'].includes(Q.E.step)) add('Step back', () => Q.leave(), { menu: 1 });
     if (M.mode === 'scene' && SC && SC.items) for (const i of SC.items()) l.push(i);
-    if (M.mode === 'hall') { const n = H3.near(cam); if (n && (n.door || n.id === 'front')) add(n.id === 'front' ? 'Front door' : n.name, () => go(n.id === 'front' ? 'foyer' : n.id), { near: 1 }); add('Stop', () => { keep(); title(); }, { menu: 1 }); }
+    if (M.mode === 'hall') { const n = H3.near(cam); const own = n && near(n.id); if (own) add(own.label, own.run, { near: 1 }); else if (n && (n.door || n.id === 'front')) add(n.id === 'front' ? 'Front door' : n.name, () => go(n.id === 'front' ? 'foyer' : n.id), { near: 1 }); add('Stop', () => { keep(); title(); }, { menu: 1 }); }
     M.items = l; M.sel = clamp(M.sel, -1, l.length - 1); lay();
   }
+  /* the act you are in may have something to say about what you are standing at: a door that is locked, the breaker panel, the closet */
+  const near = id => { const o = T.S.act === 4 ? Q : T.S.act < 3 ? V : null; return o && o.near ? o.near(id) : null; };
   /* where they all go */
   function lay() {
     const m = M.mode, l = M.items, big = M.touch || coarse, rh = big ? Math.max(18, Math.ceil(40 / scale)) : 14; M.foot = [];
@@ -80,7 +82,7 @@
     if (M.route) { const R = M.route, dx = R.x - cam.x, dz = R.z - cam.z, l = Math.hypot(dx, dz), da = Math.atan2(Math.sin(R.yaw - cam.yaw), Math.cos(R.yaw - cam.yaw)); cam.yaw += clamp(da, -2.6 * dt, 2.6 * dt); if (l > .04 && !(R.t > 1.6)) { const v = Math.min(l, 1.35 * dt); H3.walk(cam, dx / l * v, dz / l * v); M.walk += v; R.t = (R.t || 0) + dt; } else if (Math.abs(da) < .02) { M.route = null; relist(); } dirty = true; }
     if (r) { cam.yaw += r * 1.9 * dt; dirty = true; } if (f || s) { const v = (running() ? 2.4 : 1.35) * dt / Math.hypot(f, s), sn = Math.sin(cam.yaw), cs = Math.cos(cam.yaw), x = cam.x, z = cam.z; H3.walk(cam, (f * sn + s * cs) * v, (f * cs - s * sn) * v); M.walk += Math.hypot(cam.x - x, cam.z - z); dirty = true; }
     cam.bob = Math.sin(M.walk * 8.4) * .012; const now_ = cam.x + ',' + cam.z + ',' + cam.yaw; if (now_ !== M.was) { M.was = now_; dirty = true; } const fast = running() && (f || s), q = M.walk / (fast ? .95 : .75) | 0; if (q !== M.stepped) { M.stepped = q; if (M.walk > .1) { A.play('step', { pan: q & 1 ? .12 : -.12, gain: fast ? 1.5 : .8 }); if (Math.random() < .14) A.play('board', { gain: .7 }); } }
-    const n = H3.near(cam), id = n && (n.door || n.id === 'front') ? n.id : ''; if (id !== M.nearId) { M.nearId = id; relist(); }
+    const n = H3.near(cam), id = n && (n.door || n.id === 'front' || near(n.id)) ? n.id : ''; if (id !== M.nearId) { M.nearId = id; relist(); }
     if (S.act < 3) { dirty = true; V.tick(dt, { where: 'hall', x: cam.x, z: cam.z, yaw: cam.yaw, moving: !!(f || s || M.route) }); if (M.mode !== 'hall') return; }
     if (S.act === 4 && S.phase === 'gameplay') { dirty = true; stalk(dt, { x: cam.x, z: cam.z, yaw: cam.yaw, run: running() && !!(f || s), lit: LIT.some(([a, b]) => cam.z > a && cam.z < b) }); }
   }
