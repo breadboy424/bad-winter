@@ -12,7 +12,7 @@ const POSE = {
   /* holding something small between the ends of two fingers and the thumb */
   pinch: { F: fingers([[.45, .75, .35], [.62, .86, .5], [.95, 1.2, .8], [1.08, 1.3, .9]], [.0, .02, -.02, -.08]), T: [[2.3, 2, -1], [4.3, 5.2, -3], [4.1, 9, -4.7], [3.1, 12, -5.7]] },
   /* open under a bowl, thumb over its edge */
-  cup: { F: fingers([[.25, .3, .25], [.2, .3, .22], [.2, .32, .25], [.25, .35, .3]], [.16, .04, -.08, -.2]), T: [[2.3, 1.9, -.7], [4.7, 3.5, -3], [5.5, 4.6, -5.6], [4.7, 6, -7.6]] }
+  cup: { F: fingers([[.1, .2, .2], [.05, .2, .2], [.05, .2, .2], [.1, .25, .2]], [.16, .04, -.08, -.2]), T: [[2.3, 1.9, -.7], [4.7, 3.5, -3.6], [5.5, 4.4, -6.8], [4.7, 5.6, -9]] }
 };
 /* where the ends of the first finger and the thumb meet when it is pinching */ const TIP = [2.75, 12.9, -6.1];
 /* flesh of it and the forearm. e: which way the elbow is, in the hand's space */
@@ -49,24 +49,29 @@ const VIEW = {
   tool: { W: 230, H: 330, F: 480, c: [90, 200], P: [6, -14, 27], u: [-.32, .9, .28], b: [.2, .3, -.93] },
   turn: { W: 200, H: 260, F: 420, c: [80, 150], P: [5, -13, 33], u: [-.25, .86, .45], b: [.2, .45, -.87] },
   /* hers */
-  spoon: { W: 240, H: 220, F: 330, c: [130, 30], P: [-7, -6, 46], u: [.42, .2, -.88], b: [-.16, .94, -.05] },
+  spoon: { W: 230, H: 240, F: 330, c: [130, 10], P: [-8, -7.5, 47], u: [.27, -.02, -.96], b: [-.16, .94, -.05] },
   stir: { W: 200, H: 170, F: 330, c: [130, 20], P: [-12, -4.5, 48], u: [.72, -.42, -.55], b: [-.1, .8, -.6] },
-  bowl: { W: 230, H: 150, F: 330, c: [110, 40], P: [12, -13, 49], u: [-.78, -.02, -.5], b: [.05, -1, .05], mir: 1 }
+  /* a screw with two wings on it, from above */
+  wing: { W: 44, H: 40, F: 560, c: [22, 22], P: [0, 0, 68], u: [0, .5, .86], b: [-.1, .86, -.5] },
+  bowl: { W: 230, H: 150, F: 330, c: [110, 40], P: [12, -14.4, 49], u: [-.78, -.06, -.5], b: [.05, -1, .05], mir: 1 }
 };
 /* turned round to the space of the thing itself */
 const frame = V => { const u = unit(V.u), b = unit(sub(V.b, u.map(k => k * dot(V.b, u)))), t = cross(u, b).map(k => V.mir ? -k : k), loc = p => { const q = sub(p, V.P); return [dot(t, q), dot(u, q), dot(b, q)]; }, dir = n => [dot(t, n), dot(u, n), dot(b, n)]; return { u, b, t, loc, dir }; };
 function build(v, o = {}) {
-  const V = Object.assign({}, VIEW[v], o.V), { b, loc, dir } = frame(V), her = /^(spoon|stir|bowl)$/.test(v), H = handOf(POSE[o.pose || { tool: 'pinch', turn: 'pinch', spoon: 'pinch', stir: 'pinch', bowl: 'cup' }[v] || 'limp'], her ? { thin: .84, smooth: 1 } : { pull: o.pose === 'tight' }), C = cuffOf(o), up = unit(sub([0, 1, 0], b.map(k => k * b[1]))), side = cross(up, b), post = p => { const q = sub(p, V.P); return [dot(side, q), dot(up, q), dot(b, q)]; };
-  if (HAND[v]) return Object.assign({ V, H, loc: (i, p, n) => [loc(p), dir(n)] }, { parts: HAND[v](H, loc, o, V) });
+  const V = Object.assign({}, VIEW[v], o.V); /* the wrist rolling as it turns something */ if (o.roll !== undefined) { const f = frame(V), a = (o.roll - 1) * .5; V.b = f.b.map((k, i) => k * cos(a) + f.t[i] * sin(a)); V.u = f.u; } const { u, b, t, loc, dir } = frame(V), her = /^(spoon|stir|bowl)$/.test(v), H = handOf(POSE[o.pose || { tool: 'pinch', turn: 'pinch', spoon: 'pinch', stir: 'pinch', bowl: 'cup' }[v] || 'limp'], her ? { thin: .84, smooth: 1 } : { pull: o.pose === 'tight' }), C = cuffOf(o), up = unit(sub([0, 1, 0], b.map(k => k * b[1]))), side = cross(up, b), post = p => { const q = sub(p, V.P); return [dot(side, q), dot(up, q), dot(b, q)]; };
+  if (END[v]) V.at = [0, 1, 2].map(i => V.P[i] + t[i] * END[v][0] + u[i] * END[v][1] + b[i] * END[v][2]); if (HAND[v]) return Object.assign({ V, H, loc: (i, p, n) => [loc(p), dir(n)] }, { parts: HAND[v](H, loc, o, V) });
   /* what is nearest you is darkest */ const far = p => .42 + .58 * smooth(-24, -7, loc(p)[1]);
-  return { V, H, far, parts: [['arm', p => H.flesh(loc(p)), 'skin'], ['arm', p => H.sleeve(loc(p)), 'linen'], ['bar', p => { const [x, y, z] = post(p); return box(x - .3, y, z + 4.95, 3.2, 90, 1.1, .2); }, p => { const [x, y, z] = post(p); return iron(.72, -.04)([x * .5, y * .16, z]); }], ['plate', p => C.plate(loc(p)), iron(.95)], ['plate', p => C.fixed(loc(p)), iron(.9, .12)], ['strap', p => C.strap(loc(p)), iron(1.1)], ['strap', p => C.hinge(loc(p)), iron(1)], ['bolt', p => C.bolt(o.out || 0)(loc(p)), iron(1.5, -.2)]], loc: (i, p, n) => i === 2 ? [p, n] : [loc(p), dir(n)] };
+  return { V, H, far, parts: [['arm', p => H.flesh(loc(p)), 'skin'], ['arm', p => H.sleeve(loc(p)), 'linen'], ['bar', p => { const [x, y, z] = post(p); return box(x - .3, y, z + 4.95, 3.2, 90, 1.1, .2); }, p => { const [x, y, z] = post(p); return iron(.72, -.04)([x * .5, y * .16, z]); }], ['plate', p => C.plate(loc(p)), iron(.95)], ['plate', p => C.fixed(loc(p)), iron(.9, .12)], ['strap', p => C.strap(loc(p)), iron(1.1)], ['strap', p => C.hinge(loc(p)), iron(1)], ['bolt', p => C.bolt(o.out || 0)(loc(p)), iron(1.5, -.2)], ...(v === 'left' ? [['pin', p => { const [x, y, z] = loc(p), r = hypot(x + RX + .45, z + .55); return min(max(r - .36, abs(y - AT) - 2.2), box(r, y - AT - 2.45, 0, .66, .3, 9, .12)); }, iron(1.5, -.2)]] : [])], loc: (i, p, n) => i === 2 ? [p, n] : [loc(p), dir(n)] };
 }
 /* the hands that hold something. A spoon: bowl of it out in front, handle back over the hand */
 const spoonOf = (a, dir, up, L = 11, dip) => { const d = unit(dir), n = unit(sub(up, d.map(k => k * dot(up, d)))), s = cross(d, n), at = p => { const q = sub(p, a); return [dot(q, d), dot(q, s), dot(q, n)]; }; return [p => { const [x, y, z] = at(p), h = -.35 * smooth(L * .3, L, x) * sin(clamp((x + 8) / (L + 8)) * PI), w = lerp(.6, .42, smooth(-8, L, x)); return box(x - (L - 8) / 2, y, z - h, (L + 8) / 2, w, .24, .18); }, dip ? () => 9 : p => { const [x, y, z] = at(p), X = (x - L - 2.6) / 2.9, Y = y / 1.95, r = hypot(X, Y, z / 1.25); return max(abs(r - 1) * 1.2 - .13, z - .1); }, dip ? () => 9 : p => { const [x, y, z] = at(p); return max(hypot((x - L - 2.6) / 2.7, y / 1.75) * 1.75 - 1.7, abs(z + .12 - .05 * sin(x * 3)) - .1); }]; };
+/* what each of them is put down by: the end of the bolt, the finger ends, the middle of the spoon, the end of the one that stirs. The bowl is where it is */
+const END = { tool: [TIP[0] - .1, TIP[1] + 7.2, TIP[2] + .1], turn: TIP, spoon: [TIP[0] - .3, TIP[1] + 13.4, TIP[2] + 2.2], stir: [TIP[0] - .5, TIP[1] + 10, TIP[2] + 1] };
 const steel = p => ['metal', 1.6 + .2 * noise(p[0] * 2, p[1] * 2, 5), .9];
 const HAND = {
   tool: (H, loc) => [['a', p => H.flesh(loc(p)), 'skin'], ['a', p => H.sleeve(loc(p)), 'linen'], ['a', p => { const q = loc(p), y = q[1] - TIP[1], x = q[0] - TIP[0] + .1, z = q[2] - TIP[2] - .1; return min(max(hypot(x, z) - .52 + .07 * sin(y * 8 + atan2(z, x)), abs(y - 2.6) - 4.6), box(x, y + 2.3, z, 1, .5, 1, .16)); }, iron(1.5, -.2)]],
   turn: (H, loc) => [['a', p => H.flesh(loc(p)), 'skin'], ['a', p => H.sleeve(loc(p)), 'linen']],
+  /* the first of the parts is taken for skin, so there is an empty one */ wing: (H, loc, o) => { const c = cos(o.a || 0), s = sin(o.a || 0); return [['a', () => 9, 'skin'], ['a', p => { const q = loc(p), x = q[0] * c + q[1] * s, y = -q[0] * s + q[1] * c, z = q[2], w = hypot(max(abs(abs(x) - 1.5) - .45, 0), max(abs(z - 1.3 - .35 * (abs(x) - 1)) - .3, 0)) - .5; return min(max(hypot(x, y) - .75, abs(z - .9) - .9), max(w, abs(y) - .26), max(hypot(x, y) - .42, abs(z - 1.6) - 1.4)) * .8; }, iron(1.5, -.2)]]; },
   spoon: (H, loc) => { const [h, b, s] = spoonOf(add(TIP, [0, 0, 0]), [-.02, .98, .16], [0, -.2, 1]); return [['a', p => H.flesh(loc(p)), 'skin'], ['a', p => h(loc(p)), steel], ['a', p => b(loc(p)), steel], ['a', p => s(loc(p)), 'paint']]; },
   stir: (H, loc) => { const [h] = spoonOf(TIP, [-.05, .98, .1], [0, -.2, 1], 10, 1); return [['a', p => H.flesh(loc(p)), 'skin'], ['a', p => h(loc(p)), steel]]; },
   bowl: (H, loc, o, V) => { const C = [0, -7.2, 43], R = 8.6, up = unit([0, .9, -.44]), at = p => { const q = sub(p, C), y = dot(q, up); return [hypot(...sub(q, up.map(k => k * y))), y]; }; return [['a', p => H.flesh(loc(p)), 'skin'], ['a', p => { const [r, y] = at(p); return max(abs(hypot(r, y * 1.55) - R) - .28, y - .1) * .8; }, p => { const [r, y] = at(p); return ['linen', y > -.5 ? .8 : .66, .15]; }], ['a', p => { const [r, y] = at(p); return max(r - R + .5, abs(y + 1.5 + .04 * noise(r * 2, p[0], 3)) - .12); }, p => ['paint', .72 + .2 * noise(p[0] * .8, p[2] * .8, 6)]]]; }
