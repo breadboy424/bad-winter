@@ -10,10 +10,10 @@
     { away: ["That fan's been making a noise since Sunday.", 'I had a man out to look at it. He wiped it down and left.'], ask: 'Can you hear it from there?', him: 'Yeah. A bit.' },
     { away: ["I got the good glasses down. They can't go in the dishwasher.", "So I'll do those by hand, after."], ask: 'Are you finding everything?', him: "Yeah. I'm just, I'm nearly there." },
     { away: ["The light's terrible in here. I bought a new bulb and it was the wrong end."], ask: "You don't have to do that, you know.", him: "No, it's fine. Sit down." },
-    { away: ["There's a tart in the fridge. I took it out too early, so it's gone back in."], ask: 'Do you like lemon?', him: 'I do. My mum used to, yeah. I like it.' },
+    { away: ["I put some cream in a jug. I took it out too early, so it's gone back in."], ask: 'Do you like cream?', him: 'I do. My mum used to, yeah. I like it.' },
     { away: ['I need to get a proper corkscrew. That one came with the flat.'], ask: 'Did it break the cork?', him: 'No, it came out okay.' },
     { away: ['I meant to wipe that down before you got here.', "It's only flour."], ask: 'What are you looking for?', him: "Just a cloth. I've got one." },
-    { away: ["The rice can sit for ten minutes. It's better if it sits.", 'I read that on the bag.'], ask: 'Not too much in mine.', him: 'Okay. Half?' },
+    { away: ["The cheesecake can sit out for ten minutes. It's better if it's not too cold.", 'It said that in the recipe.'], ask: 'Not too much in mine.', him: 'Okay. Half?' },
     { away: ['I moved the plates to the other cupboard and I still go to the old one.'], ask: "Is that the red? The other one's for tomorrow.", him: "It's the one that was open." }
   ];
   const LINE = { tap: ["You can turn that off. It's been going a while.", 'Sorry. Yeah.'], heard: 'What was that?', caught: [['her', 'What are you doing?'], ['him', 'Nothing. There was a bit of cork in it.'], ['her', "Leave it. I'll do it."]], good: [['her', 'Thanks. Bring yours through.']], late: [['her', "I'll take mine. It's getting cold in there."]], cloudy: [['her', "There's something in this."], ['him', 'It might be the cork.'], ['her', "I'll get a clean one."]], wrong: [['her', "That one's yours. Mine's got lipstick on it."], ['him', 'Oh. Sorry.'], ['her', "I'll pour my own."]], spilt: [['her', "What's all this on the side?"], ['him', "I'll get it. I was just going to."], ['her', "No, move. I'll do it."]], none: [['her', "You haven't poured mine."], ['him', 'I was getting to it.'], ['her', "It's fine. I'll do it."]] };
