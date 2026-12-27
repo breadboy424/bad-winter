@@ -30,7 +30,7 @@
     wear: (L, d) => {
       const C = KD.C, K = C(0), B = C(1), M = C(3); L.poly([[46, -8], [52, -13], [59, -10], [60, 0], [57, 11], [52, 18], [47, 16], [46, 6]], (x, y) => KD.T(clamp(.62 - (x - 49) * .03 - (y > 8 ? .2 : 0)), KD.R.V)); L.curve([[46, -9], [52, -14], [60, -10], [61, 0], [58, 12], [52, 19], [47, 17]], K); L.curve([[49, -7], [55, -8], [56, 1], [52, 9]], K); L.curve([[50, -8], [55, -10], [58, -4]], M); L.curve([[48, 3], [51, 6], [49, 10]], K);
       /* he has started to sweat */
-      const w = [[-24, -28, 5], [-12, -36, 3], [4, -30, 6], [-30, 4, 4], [20, -22, 4], [-2, 29, 2], [-8, 30, 2], [-33, 34, 5], [28, 34, 5], [10, -38, 3]].slice(0, [0, 3, 7, 10][d]); for (const [x, y, n] of w) { for (let i = 0; i < n; i++) L.px(x, y + i, i === n - 1 ? B : i ? M : B); L.px(x + 1, y + n - 1, B); L.px(x + 1, y + n, K); L.px(x, y + n, K); }
+      const w = [[-24, -28, 5], [-12, -36, 3], [4, -30, 6], [-30, 4, 4], [20, -22, 4], [-2, 29, 2], [-8, 30, 2], [-33, 34, 5], [28, 34, 5], [10, -38, 3]].slice(0, [0, 3, 7, 10][d]); for (const [x, y, n] of w) { for (let i = 0; i < n; i++) L.px(x, y + i, i === n - 1 ? B : i ? M : B); L.px(x + 1, y + n - 1, B); L.px(x + 1, y + n, M); L.px(x, y + n, M); }
     },
     jaw: [[-18, 50], [35, 42]],
     behind: K => { const q = [[28, -46], [44, -42], [52, -24], [52, -4], [49, 14], [40, 20], [38, 0]].map(p => K.Q(p[0], p[1])); K.poly(q.concat([q[0]]), K.out, 3); },
@@ -66,10 +66,14 @@
       K.s.poly([[-34, -20], [-36, -36], [-30, -50], [-16, -60], [4, -64], [24, -61], [41, -51], [51, -34], [53, -10], [47, -6], [45, -20], [40, -31], [33, -37], [22, -42], [6, -44], [-8, -43], [-19, -39], [-27, -31], [-31, -20]].map(p => K.Q(p[0], p[1])), K.out);
       /* the sides, clipped close enough to see him through */
       for (let k = 0; k < 90; k++) { const f = hash(k, 21), x = lerp(43, 52, hash(k, 22)) - Math.max(0, f - .6) * 6, y = lerp(-36, 10, f), q = K.Q(x, y), u = K.Q(x + 1, y + 3 + hash(k, 23) * 2); K.s.line(...q, ...u, K.C(hash(k, 24) < .55 ? K.c.SAGE : hash(k, 25) < .5 ? K.c.MUST : K.c.BLACK)); }
-      /* parted on the far side, wetted, and put across with his hand. Going at the temples */
-      const n = 17, px = -17, thin = [0, 0, 1, 2][d]; for (let k = 0; k < n; k++) { const f = k / (n - 1), h = hash(k, d, 3); W([[px + f * 6, -41 - f * 18], [lerp(-2, 6, f), lerp(-47.5, -65, f) + h * thin], [lerp(17, 27, f), lerp(-46, -61, f) + h * thin], [lerp(32, 43, f), lerp(-37, -48, f)], [lerp(40, 52, f), lerp(-25, -24, f) + h * 3]], [5, 4.8, 4.4, 4][d], { seed: k + 40 + d, n: 2, sheen: [.14, .46], lit: .42, tip: .3, root: .9 }); }
-      for (let k = 0; k < 9; k++) { const f = k / 8, h = hash(k, d, 5); W([[px + f * 5, -41 - f * 17], [lerp(-22, -20, f), lerp(-40, -57, f)], [lerp(-28, -32, f), lerp(-34, -46, f)], [lerp(-31, -36, f), lerp(-26, -30, f)], [lerp(-32, -35, f), -19 + h * 4]], 4, { seed: k + 80, n: 2, sheen: [.2, .7], lit: .5, tip: .4, root: .9 }); }
-      for (let k = 0; k < 24; k++) { const f = k / 23, h = hash(k, d, 14), x = lerp(-26, 36, f), y = -42 + Math.pow(Math.abs(f - .42) * 2, 2.2) * 13; for (const p of K.sample([[x - 2, y - 1], [x + 1.5, y - .4 + h], [x + 5 + h * 2, y - .5 + h * 1.6]].map(p => K.Q(p[0], p[1])), .8)) if (h > .3) K.dot(p[0], p[1], x > 14 ? K.c.SAGE : K.c.MUST); }
+      /* parted on the far side, wetted, and put across with his hand: every hair starts somewhere along the front and lies back over the one behind it. Going at the temples */
+      const px = -17, thin = [0, 0, 1, 2][d], lane = f => K.sample([[px + f * 6, -41 - f * 18], [lerp(-2, 6, f), lerp(-46.5, -65, f)], [lerp(17, 27, f), lerp(-45, -61, f)], [lerp(32, 43, f), lerp(-36, -48, f)], [lerp(40, 51, f), lerp(-22, -20, f)]], .5), L = Array.from({ length: 33 }, (_, i) => lane(i / 32)), at = (f, t) => { const l = L[Math.round(clamp(f) * 32)], p = l[Math.round(clamp(t) * (l.length - 1))]; return K.Q(p[0], p[1]); };
+      /* the light goes by lock, a few hairs at a time, so it lies in bands and not in specks */
+      const comb = (P, n, sd, lit) => { for (let k = 0; k < n; k++) { const f0 = 1.02 - k / n * 1.02, t0 = hash(k, sd, 1) * 1.05 - .2, dt = .34 + hash(k, sd, 2) * .4, df = .05 + hash(k, sd, 3) * .1, g = hash(Math.round(f0 * 15), Math.round(t0 * 2.2), sd) * .72 + hash(k, sd, 4) * .28; for (let q = 0; q <= 1; q += .01) { const t = t0 + dt * q, f = f0 + df * q * (1.6 - q); if (t < 0 || t > 1 || f > 1) continue; const e = Math.exp(-(((t - .34 - (g - .5) * .1) / .17) ** 2) - ((f - .52) / .36) ** 2) * lit; const [x, y] = P(f, t); K.dot(x, y, e > .5 && hash(k, sd, 6) < .3 ? K.c.BONE : (e > .3 && hash(k, sd, 6) < .72) || g < .22 ? K.c.MUST : g < .62 ? K.c.SAGE : K.c.BLACK); } } };
+      comb(at, [300, 290, 260, 230][d], 40, 1);
+      const S = Array.from({ length: 17 }, (_, i) => { const f = i / 16; return K.sample([[px + f * 5, -41 - f * 17], [lerp(-22, -20, f), lerp(-39, -57, f)], [lerp(-28, -32, f), lerp(-33, -46, f)], [lerp(-31, -36, f), lerp(-25, -30, f)], [lerp(-32, -35, f), -17]], .5); }); comb((f, t) => { const l = S[Math.round(clamp(f) * 16)], p = l[Math.round(clamp(t) * (l.length - 1))]; return K.Q(p[0], p[1]); }, 90, 80, .9);
+      K.parting([[px, -41], [px + 3, -50], [px + 7, -58]], .4);
+      K.hairline([[-32, -16], [-30, -27], [-24 + thin, -36 - thin], [px, -41 - thin], [-6, -43.5], [8, -44], [20, -42.5 - thin], [30, -38 - thin], [36, -31], [41, -22], [44, -10]], { from: px, seed: 53, depth: 5.5, reach: 3, lean: .9, thin: d * .6 });
     }
   });
 })();

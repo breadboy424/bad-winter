@@ -60,8 +60,12 @@
       for (let k = 0; k < 9; k++) { const f = k / 8, h = hash(k, 2); W([[lerp(33, 40, f), lerp(-34, -47, f)], [lerp(39, 50, f), lerp(-28, -34, f)], [lerp(41, 54, f), lerp(-16, -18, f)], [lerp(41, 53, f) + h, lerp(-4, 14, f) + d * h * 4]], 4, { seed: k + 20, n: 2, sheen: [.2, .6], lit: .55, tip: .4 }); }
       W([[39, -10], [40, 2], [38, 12], [36, 18]], 5, { seed: 44, n: 3, sheen: [.2, .8], lit: .5, tip: .5 }); W([[42, -12], [42, 0], [40, 8]], 4, { seed: 45, n: 2, sheen: [.2, .8], lit: .4, tip: .5 });
       for (let k = 0; k < 4; k++) W([[-29 - k, -40 + k * 2], [-34 - k * .7, -26], [-35 - k * .5, -12 + k]], 2.6, { seed: k + 30, n: 1, sheen: [.1, .8], lit: .8, tip: .5 });
-      /* what he combs over, wet. It has stopped staying there */
-      const n = [11, 9, 7, 5][d]; for (let k = 0; k < n; k++) { const f = k / (n - 1), h = hash(k, d, 6), drop = [0, 3, 9, 17][d] * h; W([[40, -42 - f * 6], [lerp(26, 24, f), lerp(-50, -63, f)], [lerp(2, 0, f), lerp(-52, -67.5, f) + drop * .4], [lerp(-20, -22, f), lerp(-43, -58, f) + drop], [-28 + h * 5, lerp(-33, -47, f) + drop * 1.5]], 2.6, { seed: k + 60 + d, n: 2, sheen: [.2, .75], lit: .62, tip: .5, root: 1 }); }
+      /* where it stops at the sides */
+      K.hairline([[31, -46], [35, -36], [37, -24], [37, -10]], { dir: 1, seed: 31, depth: 5, lean: 1.1, thin: d * .5 }); K.hairline([[-25, -42], [-29, -32], [-31, -20], [-31, -8]], { dir: -1, seed: 37, depth: 2, reach: 2, lean: 1.2, thin: d * .5 });
+      /* what he combs over, wet: a few damp strips that start thick over one ear and thin out before they get to the other. Scalp between them. It has stopped staying there */
+      const n = [6, 5, 4, 3][d]; for (let k = 0; k < n; k++) { const f = [.3, .44, .57, .7, .84, .98][k], h = hash(k, d, 6), drop = [0, 2, 7, 13][d] * h, end = [.5, .78, .66, .96, .8, .92][k], hairs = 3 - (k === 0 || k === 3);
+        for (let m = 0; m < hairs; m++) { const u = (m - (hairs - 1) / 2) * 1.25, g = hash(k, m, 9), c = K.sample([[39, -40 - f * 9 + u], [lerp(27, 25, f), lerp(-49, -63, f) + u], [lerp(4, 2, f), lerp(-52, -67, f) + u * .9 + drop * .4], [lerp(-18, -20, f), lerp(-47, -59, f) + u * .5 + drop], [-29 + h * 4, lerp(-37, -47, f) + drop * 1.5]].map(p => K.Q(p[0], p[1])), .6);
+          for (const [x, y, t] of c) { if (t > end - g * .22 || (t > .5 && hash(k * 9 + m, Math.round(t * 22), 10) < (t - .5) * 1.2)) continue; K.dot(x, y, t < .34 ? (g < .4 ? K.c.BLACK : g < .75 ? K.c.SAGE : K.c.MUST) : m === 0 || (k < 2 && g < .5) ? K.c.MUST : g < .3 && k > 2 ? K.c.BLACK : K.c.SAGE); } } }
     }
   });
 })();

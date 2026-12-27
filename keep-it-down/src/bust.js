@@ -136,8 +136,22 @@
     for (const [x, y, t] of c) { const r = Math.max(.5, wd(t) / 2), q = Math.ceil(r); for (let j = -q; j <= q; j++) for (let i = -q; i <= q; i++) if (i * i + j * j <= r * r + .3) dot(s, x + i, y + j, BLACK); }
     for (let k = 0; k < n; k++) {
       const u = n === 1 ? -.3 : lerp(-.82, .7, k / (n - 1)), h1 = hash(seed, k, 1), ph = hash(seed, k, 2) * .12, lit = o.lit === undefined ? .5 : o.lit;
-      for (const [x, y, t, nx, ny] of c) { const w = wd(t) / 2; if (w < .8) continue; let col = -1; if (t > a + ph && t < b + ph * 1.6 && h1 < lit) col = dim ? MUST : BONE; else if (t > a - .1 && t < b + .28 + ph && h1 < lit + .35) col = dim > 1 ? SAGE : MUST; else if (h1 > .55 && t < .9) col = SAGE; if (col >= 0) dot(s, x - nx * u * w, y - ny * u * w, col); }
+      for (const [x, y, t, nx, ny] of c) { const w = wd(t) / 2; if (w < .8) continue; let col = -1; if (t > a + ph && t < b + ph * 1.6 && h1 < lit) col = dim ? MUST : BONE; else if (t > a - .1 && t < b + .28 + ph && h1 < lit + .35) col = dim > 1 ? SAGE : MUST; else if ((h1 > .55 || (o.fill && t < a)) && t < .9) col = o.fill && t < a && h1 < .45 ? MUST : SAGE; if (col >= 0) dot(s, x - nx * u * w, y - ny * u * w, col); }
     }
+  }
+
+  /* where hair starts. Not an edge: skin shows between the roots, single hairs start a little in front of the rest, and they lean the way it is combed.
+     edge: along the forehead, in the head's own units. o.from: the parting it falls away from, or o.dir: combed one way (1 right, -1 left) */
+  function hairline(K, bare, edge, o = {}) {
+    const s = K.s, c = sample(edge.map(p => K.Q(p[0], p[1])), .5), mid = K.Q(2, 0), part = K.Q(o.from || 0, -47), seed = o.seed || 1, depth = o.depth || 7, reach = o.reach || 3, lean = o.lean === undefined ? .6 : o.lean, thin = o.thin || 0;
+    const at = (x, y) => { x = Math.round(x); y = Math.round(y); return x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x; }, show = (x, y, k) => { const i = at(x, y); if (i < 0 || !bare.ramp[i]) return; s.tone[i] = Math.max(0, bare.tone[i] - k); s.ramp[i] = bare.ramp[i]; s.hard[i] = bare.hard[i]; };
+    const way = c.map(([x, y, t, nx, ny], i) => { const a = c[Math.max(0, i - 2)], b = c[Math.min(c.length - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let tx = (b[0] - a[0]) / l, ty = (b[1] - a[1]) / l, ox = -ty, oy = tx; if (ox * (x - mid[0]) + oy * (y - mid[1]) < 0) { ox = -ox; oy = -oy; } const g = o.dir ? tx * o.dir : tx * (x - part[0]) + ty * (y - part[1]) * .2; if (g < 0) { tx = -tx; ty = -ty; } return [x, y, tx, ty, ox, oy, t]; });
+    const run = (w, a, len, f) => { let [x, y, tx, ty, ox, oy] = w; x += ox * a; y += oy * a; for (let q = 0; q <= len; q += .5) { f(x, y, q); const k = lerp(lean + .5, lean * .5, clamp(q / 9)), l = Math.hypot(tx + ox * k, ty + oy * k); x += (tx + ox * k) / l * .5; y += (ty + oy * k) / l * .5; } };
+    /* nothing of the hair behind shows in front of it; then the scalp, seen between */
+    if (o.clear !== 0) for (const [x, y, , , ox, oy] of way) for (let q = 0; q <= (o.clear || 6); q += .5) show(x - ox * q, y - oy * q, q < 2.5 ? .1 : 0);
+    way.forEach((w, i) => { const h = hash(i, seed, 1), e = Math.sin(Math.PI * clamp(w[6] * .96 + .02)); if (h > .78 + thin * .12) return; run(w, -1, 2 + Math.pow(hash(i, seed, 2), 1.5) * (depth + thin * 4) * lerp(.5, 1, e) * 1.5, (x, y, q) => show(x, y, .1 + q * .02)); });
+    /* and the hairs */
+    way.forEach((w, i) => { for (let k = 0; k < 2; k++) { const h = hash(i, seed + k, 3); if (h > (k ? .16 : .5) - thin * .07) continue; const a = -Math.pow(hash(i, seed + k, 4), 2.4) * reach, j = at(w[0], w[1]), t = j < 0 ? 0 : bare.tone[j], g = hash(i, seed + k, 5), on = t > .72 ? (g < .55 ? MUST : g < .9 ? SAGE : BLACK) : t > .42 ? (g < .6 ? SAGE : BLACK) : g < .3 ? SAGE : BLACK, len = 5 + hash(i, seed + k, 6) * 9; run(w, a, len, (x, y, q) => { if (q > len - 2 && hash(i, q * 2, 8) < .4) return; const z = at(x, y); if (z >= 0 && s.ramp[z]) dot(s, x, y, on); }); } });
   }
 
   /* ----------------------------------------------------------------- cloth */
@@ -183,6 +197,10 @@
     const wide = { px: (x, y, c) => s.px(wx(x), y, c), curve: (q, c, w) => s.curve(X(q), c, w), path: (q, c, w) => s.path(X(q), c, w), poly: (q, c) => s.poly(X(q), c), line: (a, b, c, f, q, w) => s.line(wx(a), b, wx(c), f, q, w), rect: (x, y, w, h, c) => s.rect(wx(x), y, w, h, c), frame: (x, y, w, h, c) => s.frame(wx(x), y, w, h, c), sprite: (r, x, y, l) => s.sprite(r, Math.round(wx(x)), y, l) }, BK = Object.assign({}, K, { s: wide }); Object.assign(BK, tailor(BK)); p.body(BK);
     const f = face(A, p), ta = Math.tan(th / 2), bx = Math.round(ax), by = Math.round(ay);
     for (let j = 0; j < FH; j++) for (let i = 0; i < FW; i++) { const k = j * FW + i; if (!f.ramp[k]) continue; const ly = j - OY, x1 = i - OX - Math.round(ta * ly), y1 = ly + Math.round(sn * x1), x = bx + x1 - Math.round(ta * y1), y = by + y1; if (x < 0 || y < 0 || x >= W || y >= H) continue; const q = y * W + x; s.tone[q] = f.tone[k]; s.ramp[q] = f.ramp[k]; s.hard[q] = f.hard[k]; }
+    const bare = { tone: s.tone.slice(), ramp: s.ramp.slice(), hard: s.hard.slice() };
+    K.hairline = (edge, o) => hairline(K, bare, edge, o);
+    /* a parting: skin, narrow, and not quite straight */
+    K.parting = (pts, k = .3) => { for (const [x, y, t] of sample(pts.map(q => Q(q[0], q[1])), .5)) { const X = Math.round(x), Y = Math.round(y), i = Y * W + X; if (Y < 0 || hash(Y, 91) < t * .55) continue; for (const j of t < .3 ? [i, i + 1] : [i]) if (bare.ramp[j]) { s.tone[j] = Math.max(0, bare.tone[j] - k - t * .25); s.ramp[j] = bare.ramp[j]; s.hard[j] = bare.hard[j]; } } };
     p.hair(K); if (p.front) p.front(K); return s;
   }
   /* pinholes shut, the outline picked out in mustard, then one black line outside that */
