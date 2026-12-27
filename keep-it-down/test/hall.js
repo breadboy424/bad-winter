@@ -1,5 +1,5 @@
 /* node test/hall.js : the hallway. Every door can be walked to, seen and tapped, nothing shut can be walked through, and nothing breaks from anywhere */
-require('../src/gfx.js'); require('../src/hall.js'); const KD = globalThis.KD, H = KD.hall, bad = [], ok = (v, s) => { if (!v) bad.push(s); }, IDS = Object.keys(H.DOORS), POSTS = Object.keys(H.THINGS);
+require('../src/gfx.js'); require('../src/hallwreck.js'); require('../src/hall.js'); const KD = globalThis.KD, H = KD.hall, bad = [], ok = (v, s) => { if (!v) bad.push(s); }, IDS = Object.keys(H.DOORS), POSTS = Object.keys(H.THINGS);
 const all = o => Object.fromEntries(IDS.map(id => [id, { open: o, light: .8, feet: 0, sound: null }])), shut = all(0), wide = all(1), near = (a, b, e = .03) => Math.hypot(a.x - b.x, a.z - b.z) < e, turn = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
 ok(IDS.slice().sort().join() === 'bathroom,front,kitchen,livingroom,mine,spare,theirs', 'doors ' + IDS); ok(KD.rooms.hallway.name === 'HALLWAY', 'the room has no name');
 /* walk a path the way the engine does, a few centimetres at a time, through move() */

@@ -145,7 +145,9 @@
   const SIDE = [(u, h) => h < .12 ? put(.6, P) : put(paper(u, h), P), (u, h) => h < 1.3 ? put((u * 7) % 1 < .07 || (h * 7) % 1 < .07 ? .4 : .84, B) : put(.62, P)];
   const STREET = (u, h) => { const x = u - 7.5; if (h < .5) return put(.3 + (noise(u * 4, h * 9) - .5) * .3, D); for (const [a, b, t] of [[-6, -2.2, 1.75], [1.6, 5.6, 1.65]]) { const m = (a + b) / 2, top = t + .5 * (1 - Math.abs(x - m) / 2.4); if (x > a && x < b && h < top) return h > 1.0 && h < 1.4 && Math.abs(x - m + .8) < .3 ? put(.8, S | LIT) : put(.12, D); } if (Math.abs(x - .6) < .05 && h < 2.3) return put(.05, D); return put(.42 + (h - .5) * .16 + (noise(u * .8, h * 4) - .5) * .2, B | LIT); };
 
-  let T = null;
+  let T = null, FIRST = null; const LOOKS = [];
+  /* the pictures for a stage. behind(), under and the rest are the same objects in all of them */
+  const look = d => { if (!FIRST) { paint(); FIRST = LOOKS[0] = T; } return T = LOOKS[d] || (LOOKS[d] = KD.wreckHall ? KD.wreckHall(FIRST, d, { DOORS, NAMES, BOX, copies, LEN, HT, DH }) : FIRST); };
   function paint() {
     if (T) return T; noiseTable(); T = {}; const R = 96;
     let was = -1, list = []; const shade = (w, u, h) => { if (u !== was) { was = u; list = BOX.filter(b => b[0] === w && !b.card && u > b[1] - .05 && u < b[2] + .05); } let k = 1; for (const [, a, b, h0, h1] of list) { const x = u < a ? a - u : u > b ? u - b : 0, y = h < h0 ? h0 - h : h > h1 ? h - h1 : 0; if (x < .05 && y < .07 && x + y > 0) k = Math.min(k, (h < h0 ? .45 : .72) + (x + y) * 5); } return k; };
@@ -200,7 +202,7 @@
   /* f(x, h, z, wall, index) over every point of the grid */
   const each = f => { for (let w = 0; w < 4; w++) { const n = w < 2 ? GZ : GX; for (let u = 0, k = OFF[w]; u < n; u++) for (let v = 0; v < GH; v++, k++) f(w === 0 ? -1 : w === 1 ? 1 : u / GR - 1, v / GR, w === 2 ? 0 : w === 3 ? LEN : u / GR, w, k); } for (let c = 4; c < 6; c++) for (let x = 0, k = OFF[c]; x < GX; x++) for (let z = 0; z < GZ; z++, k++) f(x / GR - 1, c === 4 ? 0 : HT, z / GR, c, k); };
   function base(d) {
-    if (BASE[d]) return BASE[d]; const o = new Float32Array(GN), lamp = [.88, .8, .46, .36][d], amb = [.58, .5, .34, .28][d];
+    if (BASE[d]) return BASE[d]; const o = new Float32Array(GN), lamp = [.88, .74, .62, .6][d], amb = [.58, .5, .4, .3][d];
     each((x, h, z, w, k) => { const dz = z - 2.9, dl = dz * dz + x * x * .5 + (w === 5 ? 0 : (2.3 - h) * (2.3 - h) * .3), corner = Math.min(w < 2 ? 9 : 1 - Math.abs(x), w === 2 || w === 3 ? 9 : Math.min(z, LEN - z), w === 5 ? 9 : HT - h + .1, w === 4 ? 9 : h + .12); o[k] = (amb + lamp / (1 + dl * .34)) * (.68 + .32 * smooth(0, .4, corner)) * (d > 1 ? 1 + .35 * smooth(3, 0, LEN - z) : 1); }); return BASE[d] = o;
   }
   /* what one door throws into the hall. Open: its room's lamp, through the gap past the edge of the leaf, onto the floor and the far wall. Shut: a line on the floor, broken where there are feet, or the dark under it */
@@ -264,22 +266,22 @@
      Writes the 270 rows of the picture into out, W wide and H high, from row y0 (which can run off either end).
      cam { x, z, yaw, bob, tilt }; tilt is how many rows she's looking down; left out, she looks down at a door as she comes up to it. She can be a little way through a doorway */
   function render(out, W, H, y0, cam, st) {
-    paint(); const d = clamp(st.d | 0, 0, 3), doors = st.doors || {}, tv = level(st), dark = clamp(st.dark || 0), sn = Math.sin(cam.yaw), cs = Math.cos(cam.yaw), cx = W / 2; light(st, d); const wet = damp(d);
-    if (Z.length !== W * RH) { Z = new Float32Array(W * RH); out_ = new Uint8Array(W * RH); } Z.fill(1e9); W_ = W; dk_ = 1 - dark; eye_ = EYE + (cam.bob || 0); cy_ = HZ - Math.round(cam.tilt === undefined ? tilt(cam) : cam.tilt); map_ = d > 2 ? DULL : PLAIN; br_ = (st.br || 0) * 16;
+    const d = clamp(st.d | 0, 0, 3); look(d); const doors = st.doors || {}, tv = level(st), dark = clamp(st.dark || 0), sn = Math.sin(cam.yaw), cs = Math.cos(cam.yaw), cx = W / 2; light(st, d); const wet = null;
+    if (Z.length !== W * RH) { Z = new Float32Array(W * RH); out_ = new Uint8Array(W * RH); } Z.fill(1e9); W_ = W; dk_ = 1 - dark; eye_ = EYE + (cam.bob || 0); cy_ = HZ - Math.round(cam.tilt === undefined ? tilt(cam) : cam.tilt); map_ = PLAIN; br_ = (st.br || 0) * 16;
     const lampOn = dk_ * [1, 1, .72, .5][d] * (st.lamp === undefined ? 1 : .35 + .65 * st.lamp), sf = sn / FOC, cf = cs / FOC, ddP = [-sf, -sf, cf, cf], ddQ = [-cf, cf, sf, -sf], hang = {}; Q0[0] = -(cam.x + 1); Q0[1] = cam.x - 1; Q0[2] = -cam.z; Q0[3] = cam.z - LEN; P0[0] = P0[1] = cam.z; P0[2] = P0[3] = cam.x;
     for (const id of NAMES) { const s = doors[id] || {}; hang[id] = DOORS[id].leaves.map(([h, dir, len, late]) => { const a = swing(s.open || 0, late); return { h, dir, len, ex: h + dir * Math.cos(a) * len, ey: JAMB + Math.sin(a) * len, a, late }; }); if ((s.open || 0) > .005) behind(id); }
     for (let i = 0; i < W; i++) {
       const a = (i + .5 - cx) / FOC, dx = cs * a + sn, dz = cs - sn * a; dP[0] = dP[1] = dz; dP[2] = dP[3] = dx; dQ[0] = -dx; dQ[1] = dx; dQ[2] = -dz; dQ[3] = dz; let t = 1e9, w = 0; for (let k = 0; k < 4; k++) if (dQ[k] > 1e-6) { const q = -Q0[k] / dQ[k]; if (q < t) { t = q; w = k; } } if (t < .02) t = .02; T1[i] = t;
       const p = P0[w] + dP[w] * t, foot = Math.abs((ddP[w] * dQ[w] - dP[w] * ddQ[w]) * t / dQ[w]); let door = null; for (const id of NAMES) { const o = DOORS[id]; if (o.w === w && p > o.a && p < o.b) door = o; }
-      const m = T.wall[w], uu = w < 2 ? p : p + 1, wt = wet[w], wo = clamp(uu * WR | 0, 0, wt.w - 1) * wt.h; m.up = 1;
-      column(i, t, door ? DH : 0, HT, m, uu * m.res, foot * m.res, 1, gcol(w, p), 0, d ? wt.a : null, wo); if (door) through(i, t, door, w, p, dP[w], dQ[w], P0[w], Q0[w], hang[door.id], doors[door.id] || {}, d, tv);
+      const m = T.wall[w], uu = w < 2 ? p : p + 1; m.up = 1;
+      column(i, t, door ? DH : 0, HT, m, uu * m.res, foot * m.res, 1, gcol(w, p), 0, null, 0); if (door) through(i, t, door, w, p, dP[w], dQ[w], P0[w], Q0[w], hang[door.id], doors[door.id] || {}, d, tv);
       /* what stands off the walls, or one of its sides */
-      for (let b = 0; b < BOX.length; b++) { const q = BOX[b]; if (q.card && !st.card) continue; const k = q.w, a0 = q[1], b0 = q[2], h0 = q[3], h1 = q[4], dep = q[5], sd = q[7], DP = dP[k], DQ = dQ[k], tq = DQ > 1e-6 ? (-dep - Q0[k]) / DQ : 1e9, pp = P0[k] + DP * tq, mb = T.box[b];
+      for (let b = 0; b < BOX.length; b++) { const q = BOX[b]; if (q.card && !st.card) continue; if (d && q[5] === .022) continue; const k = q.w, a0 = q[1], b0 = q[2], h0 = q[3], h1 = q[4], dep = q[5], sd = q[7], DP = dP[k], DQ = dQ[k], tq = DQ > 1e-6 ? (-dep - Q0[k]) / DQ : 1e9, pp = P0[k] + DP * tq, mb = T.box[b];
         if (tq > .05 && tq < 1e8 && pp >= a0 && pp <= b0) { if (tq < t + .001) column(i, tq, h0, h1, mb, (pp - a0) * mb.res, Math.abs((ddP[k] * DQ - DP * ddQ[k]) * tq / DQ) * mb.res, 1, gcol(k, pp), 0, null, 0); continue; }
         const e = DP > 0 ? a0 : b0, te = (e - P0[k]) / DP; if (te > .05 && te < t + .03) { const qe = Q0[k] + DQ * te; if (qe > -dep && qe < 0) plain(i, te, h0, h1, sd * (DP > 0 ? .8 : 1.1) * gcol(k, e)[30] * fog(te), P); } }
       for (let b = 0; b < STACK.length; b++) stack(i, STACK[b], cam, dx, dz, t, lampOn);
     }
-    ground(cam, sn, cs, cx, d ? wet[4] : null);
+    ground(cam, sn, cs, cx, wet);
     for (const q of (st.sprites || []).slice().sort((a, b) => far(cam, b) - far(cam, a))) figure(q, cam, sn, cs, cx, d);
     const ya = Math.max(0, -y0), yb = Math.min(RH, H - y0); if (yb > ya) out.set(ya === 0 && yb === RH ? out_ : out_.subarray(ya * W, yb * W), (ya + y0) * W); seen.cam = cam;
   }
@@ -399,7 +401,7 @@
   }
 
   /* get a stage ready before it's wanted; with an id as well, what's behind that door */
-  const warm = (d, id) => { paint(); damp(d); base(d); if (id) behind(id); };
+  const warm = (d, id) => { look(d); base(d); if (id) behind(id); };
 
   KD.rooms.hallway = { name: 'HALLWAY', spots: {} };
   KD.hall = { DOORS, THINGS, LEN, EYE, FOC, HZ, START: { x: 0, z: .62, yaw: 0 }, render, move, facing, place, stand, out: outOf, at, within, rect, path, tilt, warm };
