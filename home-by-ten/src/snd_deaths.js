@@ -4,6 +4,14 @@
   d_snap: () => times(3, .7, function* (d, n, sr) { yield* hit(d, sr, .003, 1, [[rnd(900, 1100), .05, .8], [rnd(1500, 1900), .03, .5], [260, .05, .6]], { soft: .002, len: .003, cut: 2100 }); for (let i = 0; i < 9; i++) yield* hit(d, sr, .03 + rnd(0, .35), rnd(.08, .35), [[rnd(1000, 1700), .025, 1], [rnd(300, 420), .015, .5]], { soft: .002, len: .002, cut: 1900 }); level(d, .045); }),
   /* a hand coming down flat on a laid table, and everything on it jumping */
   d_press: () => times(3, .8, function* (d, n, sr) { yield* hit(d, sr, .003, 1.1, [[66, .2, 1.5], [122, .13, 1], [240, .06, .3]], { soft: .006, len: .025, cut: 460, push: .5 }); for (let i = 0; i < 4; i++) yield* hit(d, sr, .02 + rnd(0, .14), rnd(.06, .2), [[rnd(700, 1200), .05, 1]], { soft: .003, len: .003, cut: 1700 }); yield* brush(d, sr, .04, .3, .3, 220, 1100, 45, down); level(d, .09); }, .5),
+  /* glass going through a hand and into a table */
+  d_through: () => times(3, .6, function* (d, n, sr) { yield* brush(d, sr, 0, .12, 1, 180, 900, 70, down); yield* hit(d, sr, .035, 1, [[rnd(95, 120), .06, 1.2], [rnd(260, 320), .03, .8]], { soft: .004, len: .02, cut: 700, push: .4 }); yield* hit(d, sr, .06, .6, WOOD, { soft: .003, cut: 900 }); yield* brush(d, sr, .12, .4, .35, 160, 640, 50, down); level(d, .085); }, .5),
+  /* two shoulders */
+  d_joint: () => times(3, .9, function* (d, n, sr) { for (const [t, a] of [[.01, 1], [rnd(.32, .4), .85]]) { yield* hit(d, sr, t, a, [[rnd(120, 150), .05, 1.2], [rnd(420, 520), .02, .7]], { soft: .003, len: .012, cut: 1000 }); yield* brush(d, sr, t, .2, .4 * a, 200, 1200, 60, down); } level(d, .08); }, .5),
+  /* hands on a mirror, and wet hands coming down it. No squeal: only the drag of it */
+  d_palm: () => times(4, .3, function* (d, n, sr) { yield* hit(d, sr, .004, 1, [[rnd(150, 190), .06, 1], [rnd(330, 400), .03, .5]], { soft: .008, len: .02, cut: 620 }); level(d, .055); }),
+  d_squeak: () => times(4, 1.1, function* (d, n, sr) { yield* brush(d, sr, 0, 1.05, 1, 240, 1100, 40, u => swell(u) * (.55 + .45 * Math.sin(u * 23 + 3 * Math.sin(u * 9)))); level(d, .035); }),
+  d_choke: () => times(3, .8, function* (d, n, sr) { for (let i = 0; i < 5; i++) yield* hit(d, sr, .01 + i * .12 + rnd(0, .04), rnd(.4, 1), [[rnd(110, 210), .05, 1.1], [rnd(300, 420), .025, .5]], { soft: .015, len: .03, cut: 560, push: .6 }); yield* brush(d, sr, 0, .75, .5, 160, 760, 26, swell); level(d, .075); }, .5),
   /* wine going into the cloth, and off the edge of the table */
   d_drip: () => times(5, .25, function* (d, n, sr) { yield* hit(d, sr, .004, 1, [[rnd(320, 460), .035, 1], [rnd(150, 200), .05, .7]], { soft: .005, len: .006, cut: 900 }); yield* brush(d, sr, .01, .08, .25, 300, 1000, 90, down); level(d, .03); }),
   d_soak: () => times(3, 1.8, function* (d, n, sr) { yield* brush(d, sr, 0, 1.75, 1, 160, 900, 110, u => Math.pow(1 - u, 1.4) * Math.min(1, u * 14)); level(d, .022); }),
