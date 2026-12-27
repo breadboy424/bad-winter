@@ -31,4 +31,4 @@ module.exports = (v = 'wide') => {
   hairs([[145, 50.4], [130, 54], [114, 64], [103, 78], [94, 92], [86, 100]], [[148, 40], [124, 32], [102, 38], [88, 56], [84, 76], [82, 96]], 190, 31, .42);
   return P;
 };
-if (require.main === module) { const [,, v, out] = process.argv, P = module.exports(v), d = P.resolve(); require('./png.js')(out, P.W, P.H, d.map(c => c === 255 ? 0 : c), 1); }
+if (require.main === module && process.argv[2] === 'make') for (const v of ['wide', 'tall']) { const P = module.exports(v); require('./hands_keep.js').pic('g_face_' + v, P.W, P.H, P.resolve().map(c => c === 255 ? 0 : c)); } else if (require.main === module) { const [,, v, out] = process.argv, P = module.exports(v), d = P.resolve(); require('./png.js')(out, P.W, P.H, d.map(c => c === 255 ? 0 : c), 1); }
