@@ -10,7 +10,7 @@
     /* she comes in and you are awake */
     wake: ["You're up.", "Don't pull on it, you'll only hurt yourself."],
     /* ---------------------------------------------- the soup */
-    pills: { h: 'You put my pills in my glass. It was all at the bottom, I could see it.', you: [["I'm sorry.", { h: "I'd only just opened that bottle.", m: -8, to: 'bowl' }], ["I don't, what pills?", { h: 'You left the packet out.', m: 8, to: 'bowl', k: .8 }], ['How long was I asleep?', { h: "A while. I've cleared the table.", to: 'bowl' }]] },
+    pills: { h: 'You put my pills in my glass. It was all at the bottom, I could see it.', you: [["I'm sorry.", { h: "That was nice wine, as well.", m: -8, to: 'bowl' }], ["I don't, what pills?", { h: "The bottle's still on the counter.", m: 8, to: 'bowl', k: .8 }], ['How long was I asleep?', { h: "A while. I've cleared the table.", to: 'bowl' }]] },
     nightly: 'I take those every night. You really thought two was gonna do it?',
     soup: { h: "Open your mouth. It's cold if you wait.", you: [[EAT, { h: 'There.', m: -6, eat: 1, to: 'bowl' }], ['What is it?', { h: "It's the chicken. I had to do something with it.", next: 'soup2' }], ["I'm not hungry.", { h: "Now it's all down you. Hold on.", m: 7, to: 'wipe' }]] },
     soup2: { h: 'Come on. Open.', you: [[EAT, { h: "It's not too hot, is it?", m: -6, eat: 1, to: 'bowl' }], ['No. Please.', { h: 'I stood there and made this.', m: 7, to: 'wipe' }]] },
@@ -21,7 +21,7 @@
     hurt: { h: 'Is it too tight?', you: [['This one is. The left.', { h: 'Let me see. Keep your arm up.', to: 'left' }], ['The right one, a bit.', { h: 'Let me see.', to: 'right' }], ["No, it's fine.", { h: 'Well, say if it is.', m: -3, to: 'bowl' }]] },
     name: { h: 'I made dessert. It had to go in the bin.', you: [["I'm sorry, Vera.", { h: "It was a lot of work, that's all.", m: -8, to: 'bowl', k: .8 }], ["I'm really tired.", { h: "Finish this and I'll leave you alone.", next: 'soup2' }], [NO, { h: 'Fine.', m: 8, to: 'wipe' }]] },
     more: { h: "There's a bit left.", you: [[EAT, { h: "That's better.", m: -5, eat: 1, to: 'bowl' }], ["I can't. Sorry.", { h: "You'll only want it later.", m: 6, to: 'wipe' }], ['Did you make this just now?', { h: 'When you were asleep. It must have been, what, eleven.', to: 'tapes', k: .8 }]] },
-    home: { h: 'You could have stayed for coffee. It was only coffee.', you: [["I've got work in the morning.", { h: "They'll manage without you for a bit.", to: 'bowl' }], ['I just wanted to go home.', { h: 'I know. You kept looking at the door.', m: 5, to: 'wipe', k: 1.1 }], ['What time is it now?', { h: "I don't know. I'll look.", to: 'tapes' }]] },
+    home: { h: 'You could have stayed for coffee. It was only coffee.', you: [["I've got work in the morning.", { h: "Don't think about work now.", to: 'bowl' }], ['I just wanted to go home.', { h: 'I know. You kept looking at the door.', m: 5, to: 'wipe', k: 1.1 }], ['What time is it now?', { h: "I don't know. I'll look.", to: 'tapes' }]] },
     /* said into the bowl, not to you */
     facts: ["There's a stain on that tablecloth. I don't know if it'll come out.", "I've got it soaking. You have to use cold water.", "I don't know why I bothered with the good glasses.", "It wants salt. I can't taste anything tonight.", "I was going to do fish. Then I thought, he might not like fish.", "It's getting a skin on it.", "I did the whole flat this morning. I did the windows.", "I've got to be up at seven.", "I've still got all that chicken in the fridge.", "We hadn't even got to the cheese."],
     /* ---------------------------------------------- the dust */
@@ -30,7 +30,7 @@
     desk: ['I had this all set up this afternoon.', "Where's the, I just had it.", "That's the last one. I'll have to get more.", "You keep moving about. It's all blurred.", "There. That's going."],
     /* ---------------------------------------------- she goes to wash up */
     wash: { h: "I'm going to do these dishes.", you: [['Could I get some water? Please.', { h: 'Let me do these first.', tap: 1.35 }], ['Thanks for the soup.', { eaten: ["That's all right.", -8], not: ["It's still in the bowl.", 6] }], ['Can you leave the light on?', { h: 'I was going to.', m: -2 }]] },
-    knock: { h: 'What are you doing in there?', you: [['Nothing. I was coughing.', { h: "I'll bring you some water.", m: 2, soon: 1 }], ["It's the chain. I just moved.", { h: 'Well, keep still.', m: 5 }], [NO, { h: 'I can hear you, you know.', m: 9 }]] },
+    knock: { h: 'What are you doing in there?', you: [['Nothing. I was coughing.', { h: "I'll bring you some water.", m: 2, soon: 1 }], ["It's the chain. I just moved.", { h: 'Well, keep still.', m: 5 }], [NO, { h: 'Hello?', m: 9 }]] },
     back: { h: 'There was some left in the pan.', you: [[EAT, { h: "That's the last of it.", m: -6, eat: 1 }], ["I'm all right, thanks.", { h: "I've warmed it up now.", m: 5 }]] },
     arm: { h: "You're shaking.", you: [["My arm's gone dead.", { h: "I'll bring a chair in tomorrow.", stay: 1 }], ["It's cold in here.", { h: "There's a blanket somewhere.", stay: 1, to: 'bed' }], [NO, { h: 'You should have eaten more.', m: 5, stay: 2 }]] },
     go: "I've left the tap running.",
