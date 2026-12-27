@@ -39,7 +39,7 @@
     whole: f => BITS.every(k => f.got[k]),
     /* a coin, a knife or a nail file, by where it was */ kind: f => ({ kdrawer: 'knife', jewel: 'file' })[f.at.driver] || 'coin',
     /* what there is to take in a place: [thing, still there] */
-    inside(f, p) { return Object.keys(MAYBE).filter(k => k !== 'valve' && MAYBE[k].includes(p)).map(k => ({ k, here: f.at[k] === p && !f.got[k] && !(k === 'matches' && f.did.fire) && !(k === 'needle' && f.did.needle) && !(k === 'driver' && f.did.grate), was: f.at[k] !== p })); },
+    inside(f, p) { if (p === 'film') return [{ k: 'film', here: !f.got.film, was: false }]; return Object.keys(MAYBE).filter(k => k !== 'valve' && MAYBE[k].includes(p)).map(k => ({ k, here: f.at[k] === p && !f.got[k] && !(k === 'matches' && f.did.fire) && !(k === 'needle' && f.did.needle) && !(k === 'driver' && f.did.grate), was: f.at[k] !== p })); },
     /* carry: state.S.carry, done: state.S.act4Tasks */
     take(f, k, carry) { f.got[k] = 1; if (['film', 'bitsA', 'bitsB', 'record'].includes(k)) { f.last = f.last.filter(q => q !== k).concat(k); } if (k === 'record') carry.record = true; if (BITS.includes(k)) carry.photo = Finds.whole(f); },
     /* she has been through you. One thing goes: the last you picked up. It is where you found it. The tin you keep; the ash is back in the oven */
