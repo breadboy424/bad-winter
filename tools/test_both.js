@@ -45,7 +45,7 @@ const quiet = (a, w) => ok(!a.loops && !a.audio && !a.every && !a.bw && !a.kd &&
       const n = ['BW', 'KD'][i]; await pick(p, touch, i); await wait(1500); await shot(n); let a = await alive(p); ok(a.loops === 1, `${w} ${n}: ${a.loops} loops`); await play[n](p, touch); a = await alive(p); ok(a.loops === 1 && a.audio === 1, `${w} ${n} playing: ${JSON.stringify(a)}`);
       if (i) { await p.reload(); await pick(p, touch, i); } else await p.evaluate(() => BW.game.title()); await wait(200);      // both ways to a title without playing to an ending
       const saved = await p.evaluate(n => JSON.stringify(window[n].game.disk.save), n); await leave(p, touch); v = await start(p); ok(v.says[i].endsWith('. Act 1.'), `${w}: after playing it says ${v.says[i]}`); a = await alive(p); quiet(a, w + ' after ' + n); ok(a.ears === idle.ears, `${w}: ${a.ears} listeners after ${n}, ${idle.ears} before`);
-      const kept = await p.evaluate(k => JSON.stringify(JSON.parse(localStorage.getItem(k)).save), ['badwinter.v1', 'keepitdown.v2'][i]); ok(kept === saved && kept.length > 20, `${w}: save of ${n} changed on the way out`);
+      const kept = await p.evaluate(k => JSON.stringify(JSON.parse(localStorage.getItem(k)).save), ['badwinter.v1', 'keepitdown.v3'][i]); ok(kept === saved && kept.length > 20, `${w}: save of ${n} changed on the way out`);
     }
     for (let q = 0; q < 5; q++) for (const i of [0, 1]) { await pick(p, touch, i); const a = await alive(p); ok(a.loops === 1 && a.audio <= 1 && a.canvases === (i ? 1 : 2), `${w} round ${q}: ${JSON.stringify(a)}`); await leave(p, touch); }
     await start(p); await wait(250); const last = await alive(p); quiet(last, w + ' after ten changes'); ok(last.ears === idle.ears, `${w}: listeners ${idle.ears} -> ${last.ears}`);

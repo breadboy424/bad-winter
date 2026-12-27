@@ -1,7 +1,7 @@
 /* KEEP IT DOWN :: wreck.js
    The same thing that happens to them, happening to the house. The paper is its skin. Stage 1 it is damp and nothing hangs straight; stage 2 the paper
    lets go along its seams and there is wet lath behind it; stage 3 there is no lath, there are ribs, and the ceiling is coming down like a stomach.
-   It starts at the kitchen door casing, at the height of my head.
+   It goes along the seams first, then through them.
      room(id, d) -> 640x270 palette indices.  PLAN says what goes wrong in which room and where. */
 (function () {
   const KD = globalThis.KD, { T, C, hash, vnoise, fbm, clamp, lerp, smooth, Surface, Light } = KD, { P, R, B, V, X, M, S, D, U, Q } = KD.R, Q_ = KD.R.Q, W = 640, H = 270, INK = 0, BONE = 1, SAGE = 2, MUST = 3, SCAB = 4, RED = 5, CLEAR = 255;
@@ -78,6 +78,9 @@
     s.copy(o);
   }
 
+  /* dry bits of ceiling lying on something: grey, with the dust round them. Never anything wet on a bed */
+  const plaster = (s, x0, x1, y0, y1, d) => { for (let i = 0; i < d * 9; i++) { const x = lerp(x0, x1, hash(i, 31)), y = lerp(y0, y1, hash(i, 32)), r = 1.5 + hash(i, 33) * (1 + d * 1.6); s.blot(x, y + 1, r * 2.2, r * .9, C(SAGE), 2, .6); s.poly([[x - r, y], [x - r * .4, y - r * .8], [x + r * .7, y - r * .6], [x + r, y + r * .3], [x, y + r * .5]], C(hash(i, 34) < .6 ? MUST : BONE)); s.line(x - r, y + r * .5, x + r, y + r * .6, C(INK)); } };
+
   /* ----------------------------------------------------------------------- room by room
      floor: y where it starts, van: where its boards run to.  seams: [x, y0, y1, how far gone] where the paper joins.  bad: [x, y, rx, ry] where it is worst, from stage 2; bad3 only at the end
      flaps, sacks, runs, pools: at stage 2 and 3.  turn: [cx, cy, r, degrees at 3] things on the wall that no longer hang straight.  belly: [x, across, how low] */
@@ -86,9 +89,9 @@
       floor: 200, van: [320, 90], belly: [470, 130, 34], seams: [[96, 24, 118, .8], [440, 24, 194, 1], [534, 24, 194, 1.2], [274, 24, 118, .7]], bad: [[556, 92, 22, 46], [92, 40, 14, 22]], bad3: [[500, 118, 60, 54], [160, 100, 44, 16], [452, 40, 40, 22], [92, 90, 16, 30]], turn: [[504, 56, 24, 38], [124, 78, 44, -11], [226, 76, 60, 3]],
       flaps: [[534, 40, 26, 70, 16], [440, 60, 22, 84, -12], [276, 98, 12, 26, 4]], sacks: [[86, 176, 17, 40, 0], [92, 120, 13, 26, 0], [470, 26, 30, 28, 0], [430, 25, 16, 16, 0]], runs: [[470, 52, 60, 3], [556, 140, 58, 3], [548, 128, 74, 2], [92, 200, 14, 3]], pools: [[560, 214, 56, 9], [110, 226, 60, 9], [196, 232, 50, 8]],
       more: (s, d, h) => {
-        /* where my head went. It has been painted over */
-        if (d) { s.rect(573, 84, 7, 22, T(.5, V)); s.blot(576, 94, 4, 9, C(SCAB), 3); run(s, 575, 100, 16 + d * 22, d > 1 ? 2 : 1, SCAB); }
-        if (d > 1) { crack(s, [[577, 34], [574, 66], [578, 94], [573, 130], [578, 190]], d > 2 ? 7 : 3, BONE); s.blot(576, 94, 6 + d * 2, 15 + d * 3, C(INK), 4); s.blot(576, 94, 4 + d * 2, 12 + d * 3, (x, y) => T(step(.4 + vnoise(x * .5, y * .12, 3) * .6, 3), R), 4); run(s, 574, 106, 84, 3); run(s, 580, 110, 60, 2, SCAB); }
+        /* the casing: it buckles, then it opens from top to bottom */
+        if (d) { crack(s, [[577, 26], [575, 48], [577, 70]], 1, SCAB); run(s, 576, 150, 14 + d * 12, 1, SCAB); }
+        if (d > 1) { crack(s, [[577, 34], [574, 66], [578, 94], [573, 130], [578, 190]], d > 2 ? 7 : 3, BONE); run(s, 574, 106, 84, 3); run(s, 580, 110, 60, 2, SCAB); }
         if (d > 2) { Z.row(Z.pen(s), 566, 588, () => 84, { h: 7, mid: 576, seed: 3, bad: .4 }); Z.row(Z.pen(s), 567, 587, () => 112, { h: 6, dir: -1, mid: 576, seed: 5, bad: .5 }); }
         /* drain: it comes back up */
         if (d) { s.curve([[186, 150], [196, 153], [208, 151]], C(SCAB), 1); run(s, 200, 154, d * 6, 1, SCAB); } if (d > 1) { s.poly([[150, 153], [240, 153], [236, 160], [214, 159], [190, 162], [160, 158]], (x, y) => T(step(.9 - (y - 153) * .08 - vnoise(x * .2, y, 4) * .4, 3), R)); s.curve([[150, 153], [196, 151], [240, 153]], C(BONE), 1); for (const [x, n, w] of [[158, 40, 2], [170, 58, 3], [186, 30, 2], [204, 62, 4], [219, 44, 2], [231, 54, 3]]) run(s, x, 157, d > 2 ? n : n * .5, d > 2 ? w : 1); for (let i = 0; i < 9 * (d - 1); i++) s.curve([[190 + i * 2, 152], [186 + i * 4 + hash(i, 1) * 8, 164], [182 + i * 4 + hash(i, 2) * 16, 172 + hash(i, 3) * 26]], C(INK), 1); }
@@ -129,17 +132,17 @@
     mine: {
       floor: 214, van: [330, 60], belly: [330, 120, 30], seams: [[232, 14, 168, 1], [288, 14, 150, .9], [380, 14, 150, 1], [450, 14, 140, 1], [578, 14, 140, 1]], bad: [[234, 90, 16, 46], [452, 40, 14, 26]], bad3: [[300, 110, 60, 34], [430, 104, 36, 40], [610, 70, 26, 60], [240, 40, 30, 34]], turn: [[258, 76, 24, 14], [308, 96, 20, -18], [428, 84, 22, 21], [352, 44, 60, 7]],
       flaps: [[288, 40, 24, 70, 12], [380, 66, 26, 66, -14], [450, 34, 16, 60, 8]], sacks: [[330, 20, 38, 30, 0], [286, 16, 18, 18, 0], [612, 30, 20, 26, 0], [218, 28, 12, 22, 0]], runs: [[330, 48, 90, 4], [312, 44, 50, 2], [366, 40, 30, 2], [612, 54, 80, 3]], pools: [[330, 256, 90, 8], [170, 250, 40, 6]],
-      more: (s, d) => { /* the bed, where the ceiling has been dripping on it */ if (d) s.blot(340, 178, 14 * d, 5 * d, (x, y) => T(clamp(.5 - vnoise(x * .2, y * .2, 2) * .5), d > 1 ? X : Q), 5, .5); if (d > 1) { s.blot(340, 177, 9 * d, 3 * d, C(INK), 6, .5); for (const [x, n] of [[250, 24], [304, 40], [330, 46], [372, 34], [410, 20]]) run(s, x, 196, d > 2 ? n : n * .4, d); s.curve([[430, 160], [460, 158], [500, 166]], C(SCAB), 2); } if (d > 1) for (const [x, n] of [[124, 70], [142, 110], [168, 90], [196, 60]]) run(s, x, 34 + hash(x, 1) * 30, d > 2 ? n : n * .4, d, SCAB); if (d > 2) { crack(s, [[150, 20], [158, 90], [150, 158]], 5, BONE); drop(s, 556, 138, 62, 26, 11, C(INK), { px: 0 }); } }
+      more: (s, d) => { /* the ceiling is coming down on the bed a piece at a time */ plaster(s, 250, 440, 172, 192, d); if (d > 1) for (const [x, n] of [[124, 70], [142, 110], [168, 90], [196, 60]]) run(s, x, 34 + hash(x, 1) * 30, d > 2 ? n : n * .4, d, SCAB); if (d > 2) { crack(s, [[150, 20], [158, 90], [150, 158]], 5, BONE); drop(s, 556, 138, 62, 26, 11, C(INK), { px: 0 }); } }
     },
     theirs: {
       floor: 212, van: [300, 60], belly: [270, 130, 34], seams: [[98, 14, 200, 1], [184, 14, 90, .9], [246, 14, 90, .8], [402, 14, 190, 1], [560, 14, 130, .9]], bad: [[100, 60, 18, 40], [404, 70, 14, 40]], bad3: [[140, 60, 30, 46], [290, 100, 80, 14], [330, 26, 60, 12], [586, 80, 30, 60]], turn: [[212, 66, 24, -9], [268, 66, 24, 12], [324, 66, 20, -13], [365, 70, 20, 16], [286, 128, 70, -3]],
       flaps: [[120, 30, 30, 76, 14], [402, 40, 20, 84, -8]], sacks: [[268, 26, 40, 30, 0], [310, 22, 18, 18, 0], [102, 24, 18, 24, 0], [424, 210, 16, 24, 0]], runs: [[268, 54, 84, 4], [290, 48, 60, 2], [246, 50, 40, 2]], pools: [[220, 262, 90, 7], [470, 236, 60, 7]],
-      more: (s, d) => { if (d) { s.blot(230, 184, 22 * d, 7 * d, (x, y) => T(clamp(.55 - vnoise(x * .2, y * .2, 2) * .5), d > 1 ? X : Q), 5, .5); } if (d > 1) { s.blot(230, 182, 15 * d, 4 * d, C(INK), 6, .5); s.curve([[110, 172], [226, 196], [340, 172]], C(INK), 2); for (const [x, n] of [[96, 20], [140, 34], [186, 50], [226, 56], [262, 46], [310, 30], [350, 24]]) run(s, x, 202, d > 2 ? n : n * .4, d); /* wardrobe: something is leaning on it from inside */ const w = d > 2 ? 14 : 6; s.poly([[481 - w, 40], [481, 38], [481 + w * .6, 100], [481, 214], [481 - w, 206], [481 - w * 1.4, 120]], (x, y) => T(step(.15 + vnoise(x * .3, y * .1, 6), 3), R)); s.path([[481 - w, 40], [481 - w * 1.4, 120], [481 - w, 206]], C(BONE)); for (const [y, n] of [[80, 60], [120, 70], [160, 56]]) run(s, 478, y, n, 3); crack(s, [[552, 60], [562, 100], [548, 150]], d, BONE); } }
+      more: (s, d) => { plaster(s, 130, 330, 176, 198, d); if (d > 1) { s.curve([[110, 172], [226, 196], [340, 172]], C(INK), 2); /* wardrobe: something is leaning on it from inside */ const w = d > 2 ? 14 : 6; s.poly([[481 - w, 40], [481, 38], [481 + w * .6, 100], [481, 214], [481 - w, 206], [481 - w * 1.4, 120]], (x, y) => T(step(.15 + vnoise(x * .3, y * .1, 6), 3), R)); s.path([[481 - w, 40], [481 - w * 1.4, 120], [481 - w, 206]], C(BONE)); for (const [y, n] of [[80, 60], [120, 70], [160, 56]]) run(s, 478, y, n, 3); crack(s, [[552, 60], [562, 100], [548, 150]], d, BONE); } }
     },
     spare: {
       floor: 214, van: [320, 60], belly: [420, 130, 32], seams: [[128, 14, 200, 1], [190, 14, 130, .9], [246, 14, 130, 1], [402, 14, 130, 1], [462, 14, 150, 1], [504, 14, 200, 1]], bad: [[128, 50, 20, 34], [420, 70, 24, 40]], bad3: [[60, 70, 40, 50], [440, 70, 44, 54], [210, 70, 34, 48], [320, 124, 60, 14]], turn: [[326, 66, 76, -6]],
       flaps: [[190, 34, 28, 74, 12], [462, 34, 26, 80, -14], [60, 40, 24, 70, 8]], sacks: [[430, 26, 40, 32, 0], [474, 22, 18, 20, 0], [126, 30, 20, 24, 0], [390, 24, 16, 16, 0], [22, 60, 20, 30, 0]], runs: [[430, 56, 90, 4], [410, 50, 50, 2], [452, 52, 70, 3], [126, 52, 40, 2]], pools: [[330, 252, 100, 8], [60, 262, 50, 6]],
-      more: (s, d) => { if (d) s.blot(380, 188, 16 * d, 6 * d, (x, y) => T(clamp(.5 - vnoise(x * .2, y * .2, 2) * .5), d > 1 ? X : Q), 5, .5); if (d > 1) { s.blot(380, 187, 10 * d, 4 * d, C(INK), 6, .5); s.curve([[206, 176], [340, 182], [488, 178]], (x, y) => T(step(.3 + vnoise(x * .2, y * .2, 3) * .6, 3), R), d + 1); for (const [x, n] of [[232, 40], [286, 30], [330, 44], [372, 52], [402, 46], [450, 34]]) run(s, x, 200, d > 2 ? n : n * .4, d); for (const [x, y] of [[472, 98], [452, 130], [500, 160], [20, 190], [64, 170], [40, 226]]) run(s, x, y, d * 13, d); for (let i = 0; i < 4 * d; i++) { const y = 34 + (hash(i, 3) * 18 | 0) * 4, x = 270 + hash(i, 4) * 60; s.line(x, y, x + 40, y + 6 + hash(i, 5) * 14, C(INK), 3); } } }
+      more: (s, d) => { plaster(s, 230, 470, 178, 194, d); if (d > 1) { for (const [x, y] of [[472, 98], [452, 130], [500, 160], [20, 190], [64, 170], [40, 226]]) run(s, x, y, d * 13, d); for (let i = 0; i < 4 * d; i++) { const y = 34 + (hash(i, 3) * 18 | 0) * 4, x = 270 + hash(i, 4) * 60; s.line(x, y, x + 40, y + 6 + hash(i, 5) * 14, C(INK), 3); } } }
     }
   };
 

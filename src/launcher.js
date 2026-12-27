@@ -5,7 +5,7 @@
   const ART = /*ART*/, WORDS = 76, BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
   const GAMES = [
     { id: 'bw', space: 'BW', name: 'BAD WINTER', key: 'badwinter.v1', doc: 'save', ends: ['A', 'B', 'C', 'D', 'E', 'F', 'G'], act: s => typeof s.id === 'string' ? +s.id[1] || 4 : 0 },      // s2_hair_1, x2_bath: act 2. end_*: act 4
-    { id: 'kd', space: 'KD', name: 'KEEP IT DOWN', key: 'keepitdown.v2', doc: 'keepitdown', v: 2, ends: ['walk', 'peace', 'table'], act: s => +s.cycle || 0 }
+    { id: 'kd', space: 'KD', name: 'KEEP IT DOWN', key: 'keepitdown.v3', doc: 'keepitdown', v: 3, ends: ['walk', 'peace', 'table'], act: s => +s.cycle || 0 }
   ];
   const home = document.getElementById('home'), front = document.getElementById('front'), cv = front.querySelector('canvas'), ctx = cv.getContext('2d', { alpha: false }), pageTitle = document.title;
   let halt = null, parts = [], playing = null, since = 0, hot = null, keyed = false;

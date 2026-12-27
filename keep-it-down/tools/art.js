@@ -1,11 +1,11 @@
 /* node tools/art.js [part/parts] : every picture in the game, packed the way unpack.js reads them, into $TMPDIR/kd-art/<part>.json. tools/bake.sh runs the parts side by side and joins them
      kitchen0..3 and so on   a room at a stage            kitchen0_f   what stands in front of whoever is in it
-     s_diane_kitchen0        her, in that room, small      diane_soft0  her, speaking. .1 .2 her mouth, .b a blink       out  the house from the road */
+     s_diane_kitchen0        her, in that room, small      diane_soft0  her, speaking. .1 .2 her mouth, .b a blink       out  the house from the road       hand0  her hand on the cloth */
 const fs = require('fs'), os = require('os'), path = require('path'), enc = require('./enc.js'), small = require('./small.js'); for (const f of ['gfx', 'ruin', 'bust', 'cast']) require('../src/' + f + '.js'); 
 const KD = globalThis.KD, W = 640, H = 270, ROOMS = ['kitchen', 'livingroom', 'bathroom', 'mine', 'theirs', 'spare'], SCENE = { kitchen: 'kitchen', livingroom: 'living' };
 /* which of the furniture is nearer than the people */
 const NEAR = { kitchen: (x, y) => y >= 179 || (x > 366 && x < 460 && y > 170), livingroom: x => x >= 240 };
-const list = () => { const o = []; for (const r of ROOMS) o.push(['room', r]); for (const w in KD.bust.people) for (const e in KD.bust.people[w].expr) o.push(['bust', w, e]); o.push(['small'], ['out']); return o; };
+const list = () => { const o = []; for (const r of ROOMS) o.push(['room', r]); for (const w in KD.bust.people) for (const e in KD.bust.people[w].expr) o.push(['bust', w, e]); o.push(['small'], ['out'], ['hand']); return o; };
 for (const f of fs.readdirSync(__dirname + '/../src/busts')) require('../src/busts/' + f);
 /* the blanket: over his knees and down to the floor, squares with a dark edge, folds where it hangs */
 function blanket(o, w, cx, y0, y1, d) {
@@ -25,6 +25,7 @@ function make([kind, a, b], out) {
   if (kind === 'room') { require('./load.js'); require('../src/wreck.js'); for (let d = 0; d < 4; d++) { const [r, f] = room(a, d); out(a + d, W, H, r); if (f) out(a + d + '_f', W, H, f); } }
   if (kind === 'bust') for (let d = 0; d < 4; d++) { const g = o => KD.bust.frame(a, Object.assign({ decay: d, expr: b, breath: 0 }, o)).data, n = `${a}_${b}${d}`, q = g({}); out(n, 260, 200, q); out(n + '.b', 260, 200, g({ blink: 1 }), q); if (a !== 'me') { out(n + '.1', 260, 200, g({ mouth: 1 }), q); out(n + '.2', 260, 200, g({ mouth: 2 }), q); } }
   if (kind === 'small') for (const r of ['kitchen', 'livingroom']) for (const w in KD.CAST[r]) for (let d = 0; d < 4; d++) { const f = person(w, r, d); out(`s_${w}_${r}${d}`, f.w, f.h, f.d); }
+  if (kind === 'hand') for (let d = 0; d < 4; d++) { const f = require('./hand.js')(KD, d); out('hand' + d, f.w, f.h, f.d); }
   if (kind === 'out') { require('./load.js'); out('out', W, H, require('./street.js')(KD)); }
 }
 module.exports = { room, person, list }; if (require.main === module) {

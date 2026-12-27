@@ -222,5 +222,5 @@
     const e = Object.assign({ bL: [0, 0, 0, 1], bR: [0, 0, 0, 1], oL: .62, oR: .6, lo: 1, gx: 0, gy: 0, pup: 1, cl: .6, cr: .6, bow: 0, w: 0, lip: 1, dx: 0 }, p.expr[name], (p.at || {})[name + d]);
     const raw_ = build(p, { d, e, name, breath, open, shut: blink, sh: [0, 1, 2, 1][breath], hd: [0, 0, 1, 1][breath] }); if (q.raw) return raw_; const o = finish(raw_); if (p.flip) for (let y = 0; y < H; y++) o.subarray(y * W, y * W + W).reverse(); r = { w: W, h: H, data: o }; cache.set(key, r); return r;
   }
-  KD.sample = sample; KD.bust = { frame, people, add: (who, p) => { people[who] = p; } };
+  KD.sample = sample; KD.bust = { frame, people, tailor, add: (who, p) => { people[who] = p; } };
 })();

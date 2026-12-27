@@ -1,5 +1,5 @@
 /* KEEP IT DOWN :: busts/me.js
-   Her, twenty-nine: long face, long hair parted in the middle, a big pale jumper with the neck pulled up. She had her head opened. It doesn't close: the bruise goes down her face, then the skin follows it, and she stops eating. */
+   Her, twenty-nine: long face, long hair parted in the middle, a big pale jumper with the neck pulled up. Nobody will let her say it, and it starts at her mouth: the corner splits, then the cheek wears through, then there is nothing left to keep it shut. She stops sleeping and she stops eating. */
 (function () {
   const KD = globalThis.KD, { lerp, smooth, hash, clamp } = KD;
   KD.bust.add('me', {
@@ -12,25 +12,25 @@
     nose: { tip: 21, h: 12, w: 6.2, root: 4, lean: -3.5 },
     eyes: [{ cx: -18, w: 15, r: 3.3, H: 6, L: 2.1, hood: 1.4 }, { cx: 13, w: 18, r: 3.7, H: 6.6, L: 2.4, hood: 1.4 }],
     brows: [[[-9, -11], [-16, -13], [-24, -13.5], [-30, -10]], [[1, -11], [9, -13], [17, -13.5], [25, -9]]], hairs: { w: 2.5, wild: .06 }, lids: (d, e) => [[1, 1], [.42, .92], [.5, 1.14], [1, 1.2]][d], red: [0, 1, 2, 2], eyeAt: (d, n) => ({ none: d === 3, sag: [0, .4, 1.4, 2][d], cy: 1 + (d === 2 && n ? 1 : 0) }), mute: d => d === 3,
-    /* the blood under the skin, coming down from where she was hit */
-    soak: (x, y, d) => { if (!d) return 0; const n = KD.vnoise(x * .13, y * .13, 40), r = [0, 1, 1.35, 1.6][d]; return Math.hypot((x + 19) / (13 * r), (y + 10) / (21 * r)) + n * .5 < 1.08 || (d > 1 && Math.hypot((x - 14) / 13, (y - 9) / 8) + n * .4 < 1.1); },
+    /* the blood under the skin: round both eyes first, then down to the mouth */
+    soak: (x, y, d) => { if (!d) return 0; const n = KD.vnoise(x * .13, y * .13, 40), r = [0, 1, 1.35, 1.6][d]; return Math.hypot((x + 18) / (9.5 * r), (y - 7) / (6.5 * r)) + n * .5 < 1.05 || Math.hypot((x - 14) / (11 * r), (y - 8) / (7 * r)) + n * .5 < 1.05 || (d > 1 && Math.hypot((x - 10) / 20, (y - 38) / 13) + n * .5 < 1.05); },
     ruin: (L, d, e, A, RU) => {
-      const C = KD.C, s = L.s, cut = [[-22, -44], [-14, -36], [-15, -27], [-10, -19], [-14, -11]];
-      if (d === 1) {                                         // held shut with thread. It isn't holding
-        const h = RU.field(); RU.tear(h, cut.slice(0, 4), t => 2.6 * Math.sin(Math.PI * t) + .5, { rag: .6, seed: 5 }); const o = RU.lay(s, RU.flesh(L.pl, {}), h), P = RU.pen(o); RU.stitch(P, cut.slice(0, 4), 5, 5); RU.run(P, -10, -18, 13); RU.run(P, -16, -25, 9, { c: 4 });
+      const C = KD.C, s = L.s;
+      if (d === 1) {                                         // it has split at the corner, where she keeps biting it
+        const h = RU.field(); RU.tear(h, [[4, 40], [8, 43], [11, 48], [11, 55]], t => 2.3 * (1 - t * .6), { rag: .8, seed: 5 }); RU.tear(h, [[-15, 39], [-19, 42], [-20, 46]], t => 1.7 * (1 - t * .6), { rag: .5, seed: 9 }); const o = RU.lay(s, RU.flesh(L.pl, {}), h), P = RU.pen(o); RU.run(P, 10, 55, 8); RU.run(P, -19, 45, 5, { c: 4 });
         for (const [x, l] of [[-9, 4], [-3, 3], [2, 4]]) P.line(x, 38, x, 38 + l, C(4)); P.px(-9, 41, C(5)); return o;
       }
       const G = { gx: e.gx * .8, gy: e.gy }, h = RU.field(), wide = e.gx > 2 ? 1 : 0;
-      if (d === 2) {                                         // the thread has pulled through; bone at the bottom of it. The cheek has worn to a hole
-        RU.tear(h, cut, t => 8 * Math.sin(Math.PI * clamp(t * .9 + .08)), { rag: 2, seed: 5 }); RU.oval(h, 17, 34, 13, 11.5, { rot: -.3, rag: 2.6, seed: 8 }); RU.oval(h, -14, 33, 5, 3.6, { rag: 1.4, seed: 14 });
-        const f = RU.flesh(L.pl, { bone: (x, y) => 6 - Math.hypot((x + 13) * 1.1, (y + 28) * .55), teeth: { x0: -22, x1: 32, y: 31, h: 6.6, open: A.open * 2, seed: 9, bad: .3 }, fat: .2 }), o = RU.lay(s, f, h, { shade: .5 }), P = RU.pen(o);
-        for (const [x, y] of [[-24, -38], [-7, -33], [-24, -25], [-4, -22]]) { P.line(x, y, x + 3, y - 2, C(0)); P.line(x + 3, y - 2, x + 5, y + 2, C(0)); } RU.run(P, -13, -6, 9); RU.run(P, -21, 11, 17); RU.run(P, 8, 12, 9, { c: 4 }); RU.run(P, 14, 46, 14); RU.run(P, 21, 44, 7, { c: 4 });
+      if (d === 2) {                                         // the cheek has worn to a hole, and the other corner is going the same way
+        RU.tear(h, [[-10, 12], [-16, 14], [-24, 12]], t => 3.2 * Math.sin(Math.PI * t), { rag: 1.2, seed: 5 }); RU.oval(h, 17, 34, 13, 11.5, { rot: -.3, rag: 2.6, seed: 8 }); RU.oval(h, -14, 33, 5, 3.6, { rag: 1.4, seed: 14 });
+        const f = RU.flesh(L.pl, { teeth: { x0: -22, x1: 32, y: 31, h: 6.6, open: A.open * 2, seed: 9, bad: .3 }, fat: .2 }), o = RU.lay(s, f, h, { shade: .5 }), P = RU.pen(o);
+        RU.run(P, -21, 11, 17); RU.run(P, 8, 12, 9, { c: 4 }); RU.run(P, 14, 46, 14); RU.run(P, 21, 44, 7, { c: 4 });
         for (const [x, l] of [[-12, 5], [-7, 7], [-2, 4], [3, 6]]) { P.line(x, 38, x, 38 + l, C(4)); P.px(x, 40, C(5)); } return o;
       }
-      /* no lid on one side, no lips, no cheek; her forehead has come down off the bone */
-      RU.tear(h, [[-31, -44], [-22, -36], [-14, -26], [-15, -14], [-20, -4], [-20, 4]], t => 8 + 5 * Math.sin(Math.PI * t), { rag: 3, seed: 5 }); RU.oval(h, 0, -36, 14, 7, { rot: .3, rag: 3, seed: 6 }); RU.oval(h, 14, 1, 11, 8.5, { rag: 1.6, seed: 7 }); RU.oval(h, -5, 41, 17, 11, { rag: 1.6, seed: 9 }); RU.oval(h, 18, 34, 12, 14, { rot: .5, rag: 3, seed: 8 }); RU.oval(h, -4, 18, 5.4, 7, { rag: 1.2, seed: 12 });
+      /* no lids, no lips, no cheek. The skin has let go of the rest */
+      RU.oval(h, -19, 2, 10, 8.5, { rag: 1.6, seed: 5 }); RU.tear(h, [[-20, 8], [-24, 20], [-20, 34]], t => 3 + 3 * Math.sin(Math.PI * t), { rag: 2.4, seed: 6 }); RU.oval(h, 14, 1, 11, 8.5, { rag: 1.6, seed: 7 }); RU.oval(h, -5, 41, 17, 11, { rag: 1.6, seed: 9 }); RU.oval(h, 18, 34, 12, 14, { rot: .5, rag: 3, seed: 8 }); RU.oval(h, -4, 18, 5.4, 7, { rag: 1.2, seed: 12 });
       const f = RU.flesh(L.pl, { fat: .15, my: 39, eyes: [{ x: -19, y: 1, R: 8.6, ir: 3.4, red: 1, seed: 4, ...G }, { x: 14, y: 1, R: 9.4, ir: 3.6, pup: wide ? .9 : 1.2, red: .55, seed: 7, ...G }], teeth: { x0: -22, x1: 32, y: 35, h: 7, open: A.open * 3 + 1, seed: 6, bad: .3, miss: .06 },
-        bone: (x, y) => Math.max(11 - Math.hypot((x + 15) * .8, (y + 28) * .72), 4 - Math.hypot((x - 26) * .5, (y - 13) * 1.1)), under: Q => { Q.poly([[-8, 11], [-4, 7], [0, 12], [2, 21], [-3, 19], [-5, 24], [-10, 20]], C(0)); Q.line(-4, 9, -4, 20, KD.T(.7, KD.R.S)); Q.curve([[-31, -30], [-18, -33], [-10, -24], [-6, -26], [2, -20]], C(0), 1); Q.curve([[-18, -33], [-16, -40], [-9, -46]], C(0), 1); } });
+        bone: (x, y) => Math.max(4 - Math.hypot((x + 24) * .8, (y - 18) * .6), 4 - Math.hypot((x - 26) * .5, (y - 13) * 1.1)), under: Q => { Q.poly([[-8, 11], [-4, 7], [0, 12], [2, 21], [-3, 19], [-5, 24], [-10, 20]], C(0)); Q.line(-4, 9, -4, 20, KD.T(.7, KD.R.S)); } });
       RU.strands(f, [[11, 24, 27, 46, 1.6, 1]]); const o = RU.lay(s, f, h), P = RU.pen(o); RU.run(P, -20, 11, 17); RU.run(P, -14, 10, 8, { c: 4 }); RU.run(P, 16, 12, 12); RU.run(P, 24, 45, 19); RU.run(P, -10, 52, 9); RU.run(P, -1, 53, 26); RU.run(P, 9, 50, 17, { c: 4 }); return o;
     },
     lips: d => ({ x0: -15, x1: 7, y: 39, up: 3.4, low: 4.4, split: [0, 0, 1, 1][d], pull: [0, .4, 1, 1.6][d] }),
