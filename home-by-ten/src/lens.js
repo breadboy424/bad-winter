@@ -22,7 +22,7 @@
     /* a short knock of the whole picture */ kick(a, s) { H.k = { a: X.flicker() ? a : a * .3, t: 0, s }; }, shake(dt) { const k = H.k; if (!k) return [0, 0]; k.t += dt || 0; if (k.t > k.s) { H.k = null; return [0, 0]; } const u = 1 - k.t / k.s, a = k.a * u * u; return [round(a * sin(k.t * 97)), round(a * .7 * cos(k.t * 71))]; }
   }; return H; };
   /* how far in from the left and down from the top of its picture each hand is held, and then how far along and down one turn of the sleeve is. From bake/hands_his.js */
-  G.HOLD = { plug: [52, 91, 72.82, 38.23], plug0: [30, 90], cable: [17, 28, 25.27, 21.76], press: [65, 91, 45.02, -6.28], nap0: [70, 34, 46.6, 21.75], nap1: [65, 54, 46.6, 21.75], nap2: [50, 72, 46.6, 21.75], bottle0: [119, 190, 46.21, 22.59], bottle1: [220, 135, 46.21, 22.59], bottle2: [245, 102, 46.21, 22.59], bottle3: [245, 93, 46.21, 22.59], stem: [24, 41, 45.24, 22.09], big: [34, 62, 68.33, 33.37] };
+  G.HOLD = { plug: [52, 91, 72.82, 38.23], plug0: [30, 90], cable: [17, 28, 25.27, 21.76], press: [65, 91, 45.02, -6.28], nap0: [70, 36, 46.57, 20.7], nap1: [65, 70, 49.34, 12.6], nap2: [50, 120, 50.54, 3.16], bottle0: [119, 190, 44.16, 26.29], bottle1: [220, 135, 45.07, 20.96], bottle2: [245, 94, 46.3, 15.78], bottle3: [245, 100, 46.48, 13.73], stem: [24, 41, 45.24, 22.09], big: [34, 62, 68.33, 33.37] };
   /* where things are in the pictures bake/lens.js made */
   const AT = {
     desk: { wide: { w: 640, h: 640, out: [235, 75], lead: [[222, 118], [240, 190], [247, 270], [261, 345]], fall: [286, 408], crt: [344, 204, 438, 301], tap: [356, 141, 429, 184], xs: [326, 384, 442, 500], ys: [432, 474, 516, 556], top: [[600, 372], [474, 374]], heat: [550, 520], b: [397, 488, 599] },
