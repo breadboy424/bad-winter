@@ -44,8 +44,8 @@ const back = (o = {}) => {
   return P;
 };
 /* ---------------------------------------------- her, close. All the same picture but for what is asked for */
-const HER = { W: 218, H: 306, k: 1.2, x: 35, y: 24 }, FACE = {
+const HER = { W: 218 + 30, H: 322, k: 1.2, x: 35 - 30 / 1.2, y: 24, pad: 30 }, FACE = {
   look: {}, talk: { open: .4 }, aside: { gx: -2.4, gy: .9, shut: .16 }, low: { shut: .4, gy: 1.4 }, cold: { smile: 0, brow: 1, jaw: .6, arch: -.6 }, coldtalk: { smile: 0, brow: 1, jaw: .6, arch: -.6, open: .4 }
-}, her = (n, o = {}) => { const P = new Paint(HER.W, HER.H).place(HER.k, -HER.x * HER.k, -HER.y * HER.k), T = { down: [.075, 120, 300, -3, 9], turned: [-.05, 120, 300, 9, 2] }[n]; if (T) P.turn(...T); return require('./people/vera.js')(Object.assign({ smile: .3, P }, FACE[n] || { down: { smile: .1, shut: .42, gy: 1.4 }, turned: { smile: .1, gx: 2.4, gy: .6, shut: .2 } }[n], o)); };
+}, her = (n, o = {}) => { const P = new Paint(HER.W, HER.H).place(HER.k, -HER.x * HER.k, -HER.y * HER.k), T = { down: [.075, 120, 300, -3, 9], turned: [-.05, 120, 300, 9, 2] }[n]; if (T) P.turn(...T); return require('./people/vera.js')(Object.assign({ smile: .3, low: 30, P }, FACE[n] || { down: { smile: .1, shut: .42, gy: 1.4 }, turned: { smile: .1, gx: 2.4, gy: .6, shut: .2 } }[n], o)); };
 module.exports = { film, back, her, HER, FACE };
 if (require.main === module) { const [,, out, n, k = 3] = process.argv, P = /^film/.test(n) ? film(+n[4] || 0) : n === 'back' ? back() : her(n), d = P.resolve(); require('./png.js')(out, P.W, P.H, d, +k); }
