@@ -250,5 +250,5 @@
     const draw = (e, fd) => { cur = e.step; (LOOK[e.step] || (e.step === 'sink' || e.step === 'bath' ? LOOK.under : LOOK.rummage))(e, fd); if (e.got) show(e.got.want, e.got.t, fd); };
     return { lone: (w, x, y, k) => thing({ bits: w, x, y, k, a: .3, s: 's' }, 0, 0), make, where, draw, org, patch, show, half, PAIR, is: id => !!(LOOK[id] || LAY[id]) && id !== 'rummage' && id !== 'under' };
   };
-  Object.assign(G, { Finds, Rummage, Case, Pockets, Gap, Rack, Fuse, Fit, Light, Tap, Valve, Under, Peel, Screws, FCAM: CAMS, FPUT: PUT, spot3 }); if (typeof module !== 'undefined') module.exports = Object.assign({ CAMS, PUT }, G);
+  Object.assign(G, { Finds, Rummage, Case, Pockets, Gap, Rack, Fuse, Fit, Light, Tap, Valve, Behind: Under, Peel, Screws, FCAM: CAMS, FPUT: PUT, spot3 }); if (typeof module !== 'undefined') module.exports = Object.assign({ CAMS, PUT }, G);
 })(typeof globalThis !== 'undefined' ? globalThis : this);
