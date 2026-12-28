@@ -1,27 +1,34 @@
 /* What gets up in the fourth act. It is Vera, and nothing has happened to her that somebody didn't do:
-     the chain that was on your wrist, twice round her neck and pulled until it went. The links are printed in it and the head has nothing under it
-     the corner of the iron frame, above the near eye. The bone is in
-     the foot of a wine glass, through the cheek, and the hinge of the jaw on that side gone with it
+     the mallet, above the near eye. The bone is in
+     the torch, across the cheekbone and the mouth. The cheek is open to the ear and the hinge of the jaw on that side is gone with it
+     the chain off the front door, twice round her neck and pulled until it went. The links are printed in it and the head has nothing under it
      one shoulder out, from the fall
    No rot, no colour to her that isn't blood under the skin or on it */
-const { Paint } = require('../paint.js'), { clamp, lerp, smooth, noise, hash } = require('../noise.js'), { sin, cos, abs, exp, PI, hypot, max, min } = Math;
+const { Paint } = require('../paint.js'), { clamp, lerp, smooth, noise, hash } = require('../noise.js'), { sin, cos, abs, exp, PI, hypot, max, min } = Math, { arm, hand } = require('./limbs.js');
 module.exports = (o = {}) => {
   const P = o.P || new Paint(260, 270), skin = 'skin', gape = o.gape === undefined ? 1 : o.gape, hair = (x, y) => .04 + .03 * noise(x * .1, y * .1, 3), rnd = (i, s) => hash(i, s, 77);
   const blood = (p, clip, k = .3) => P.fill(P.and(P.mask(p), clip), 'wine', (x, y) => k + .16 * (noise(x * .35, y * .35, 5) - .4), { line: 0 }), wet = (p, w, clip, k = .85) => P.line(p, t => w * sin(PI * t), k, { ramp: 'silk', clip });
   /* a run of it: finds its own way down */
   const run = (x, y, len, w, clip, sd = 1, k = .3) => { const pts = []; for (let i = 0; i <= 8; i++) pts.push([x + (rnd(i, sd) - .5) * 3.4 * (i ? 1 : 0), y + len * i / 8]); P.line(pts, t => w * (1 - .45 * t) + (t > .93 ? w * .5 : 0), k, { ramp: 'wine', clip }); P.line(pts.map(q => [q[0] - w * .22, q[1]]), t => w * .24 * sin(PI * t), .5, { ramp: 'wine', clip }); };
   /* ---------------------------------------------- shoulders: the near one is where it should be, the far one has dropped and come forward */
-  const torso = P.fill([[104, 122], [100, 140], [92, 154], [74, 164], [54, 172], [42, 184], [35, 204], [31, 236], [30, 280, 1], [206, 280, 1], [211, 252], [210, 226], [203, 206], [190, 196], [176, 192], [164, 180], [152, 166], [146, 150], [143, 130]], skin, (x, y) => .92 - .28 * smooth(116, 200, x) - .12 * smooth(170, 270, y) - .12 * noise(x * .07, y * .07, 6), { line: 1.2 });
+  const torso = P.fill([[104, 122], [100, 140], [92, 154], [74, 163], [56, 169], [44, 178], [37.4, 190], [36.6, 202], [40, 210], [52, 214], [62, 215], [70, 222], [72, 240], [78, 262], [82, 280, 1], [172, 280, 1], [177, 262], [181, 240], [181, 228], [188, 224], [204, 220], [204, 208], [192, 197], [176, 191], [164, 180], [152, 166], [146, 150], [143, 130]], skin, (x, y) => .92 - .28 * smooth(116, 200, x) - .12 * smooth(170, 270, y) - .12 * noise(x * .07, y * .07, 6), { line: 1.2 });
   P.shade([[176, 190], [192, 196], [203, 208], [198, 214], [184, 206], [172, 200]], -.5, { soft: 2, clip: torso }); P.shade([[186, 200], [200, 206], [208, 222], [204, 232], [192, 220]], .55, { soft: 2.4, clip: torso }); P.line([[168, 186], [178, 194], [186, 204], [188, 216]], t => 1.6 * sin(PI * t), .1, { clip: torso });   // the bone, where it has no business
   P.shade([[70, 166], [92, 164], [108, 168], [92, 171], [74, 172]], -.5, { soft: 1.4, clip: torso }); P.shade([[52, 164], [78, 159], [94, 162], [72, 166], [52, 173]], .5, { soft: 1.8, clip: torso }); P.shade([[202, 236], [212, 244], [212, 284], [192, 284], [196, 250]], -.34, { soft: 7, clip: torso });
-  /* bruises are the shape of what made them: four fingers on the near arm */
-  for (let i = 0; i < 4; i++) P.shade([[42 + i, 208 + i * 9], [54 + i, 205 + i * 9], [58 + i, 208 + i * 9], [54 + i, 212 + i * 9], [43 + i, 213 + i * 9]], -.36, { soft: 2, clip: torso });
   /* ---------------------------------------------- the dress: collar torn off its fastening on one side, front stiff with blood */
   const D = P.fill([[96, 154, 1], [91, 170], [82, 190], [74, 212], [70, 228], [70, 242], [75, 260], [80, 284, 1], [176, 284, 1], [180, 258], [184, 240], [181, 224], [170, 212, 1], [163, 214, 1], [158, 204, 1], [150, 206, 1], [143, 192, 1], [134, 190, 1], [126, 172, 1], [116, 168, 1]], 'silk', (x, y) => { const a = Math.atan2(x - 104, y - 146), q = hypot(x - 104, y - 146); return .4 + .15 * sin(a * 15 + noise(q * .03, a * 3, 2) * 6) * smooth(10, 40, q) - .2 * smooth(118, 178, x); }, { line: 1.3 });
   const fold = (p, w) => P.line(p, t => w * sin(PI * clamp(t * .92 + .06)) ** .8, 0, { clip: D, ramp: 'silk' }); fold([[104, 164], [97, 186], [88, 212]], 3); fold([[110, 168], [108, 194], [102, 218]], 2.4); fold([[122, 176], [130, 202], [130, 226]], 2.6); fold([[142, 194], [152, 220], [152, 246]], 2.6); fold([[72, 240], [98, 248], [128, 244], [164, 256]], 2.6); fold([[74, 256], [106, 262], [146, 262], [176, 272]], 2.8);
   /* the loose half of the collar, hanging by the seam */
   P.fill([[143, 190, 1], [152, 200], [156, 216], [152, 234], [158, 250, 1], [164, 246, 1], [163, 228], [162, 212], [154, 198]], 'silk', (x, y) => .42 - .2 * smooth(150, 164, x), { line: 1.1 }); for (let i = 0; i < 5; i++) P.line([[157 + i * 1.4, 248], [157 + i * 1.7, 253 + 5 * rnd(i, 2)]], .6, .3, { ramp: 'silk' });
   const soak = P.mask([[96, 156], [104, 172], [100, 196], [104, 226], [112, 252], [128, 270], [140, 250], [146, 224], [140, 202], [130, 186], [122, 168], [108, 160]], 3); P.tone(soak, (x, y, t) => t * .42 + .03 * noise(x * .3, y * .3), D); wet([[106, 176], [104, 200], [110, 226]], 1.3, D, .7); wet([[126, 190], [132, 214], [128, 240]], 1.2, D, .6);
+  /* ---------------------------------------------- her arms, and nothing in them holding them up. The far one is out of its place, so it hangs lower and turned the wrong way round */
+  if (o.under) o.under(P);
+  const far = arm(P, [191, 214], [204, 324], [208, 438], { w: [29, 23, 15], t: .76, side: -1, from: .12 }); hand(P, { x: 208, y: 438, a: PI / 2 - .16, k: .96, m: 1, t: .74, f: [[-.1, .9, .5, .3], [.02, .7, .4, .2], [.3, .1, .2, .1], [.62, .1, .1, .1]], th: [.7, .3], blood: .5 });
+  const near = arm(P, [53, 199], [45, 306], [43, 420], { side: 1, from: .1 }); hand(P, { x: 43, y: 420, a: PI / 2 + .06, m: 1, f: [[-.1, .34, .5, .3], [-.03, .4, .5, .3], [.05, .44, .5, .3], [.13, .5, .5, .3]], th: [.2, -.1], blood: 1 });
+  /* bruises are the shape of what made them: four fingers on the near arm */
+  for (let i = 0; i < 4; i++) P.shade([[42 + i, 208 + i * 9], [54 + i, 205 + i * 9], [58 + i, 208 + i * 9], [54 + i, 212 + i * 9], [43 + i, 213 + i * 9]], -.36, { soft: 2, clip: near.u });
+  P.line([[35, 412], [44, 415], [52, 412]], 3, .3, { ramp: 'wine', clip: near.f }); P.line([[36, 418], [44, 421], [51, 418]], 2, .2, { ramp: 'wine', clip: near.f });
+  /* her hair, down over the near shoulder and stuck there */
+  { const A = [[101, 84], [92, 104], [86, 130], [80, 166], [79, 206]], C = [[116, 92], [105, 112], [99, 136], [96, 168], [91, 216]], L = P.fill(A.concat(C.slice().reverse()), 'hair', hair, { line: 1 }); P.comb(A, C, { n: 44, w: 1, seed: 44, ragged: .14, ramp: 'hair', tone: (t, u, h) => .04 + (h > .4 ? .46 : .12) * exp(-(((t - .36 - u * .12) / .12) ** 2)) }); for (let i = 0; i < 6; i++) P.line([[80 + i * 2.4, 198 + i], [79 + i * 2.6, 212 + 5 * rnd(i, 21)], [77 + i * 2.8, 222 + 12 * rnd(i, 22)]], t => 2.4 * (1 - t), .05, { ramp: 'hair', over: 1 }); }
   /* ---------------------------------------------- neck: too long on one side, folded on the other. Something square is standing up under the skin */
   const neck = P.fill([[103, 114], [101, 128], [97, 142], [92, 156], [112, 172], [140, 176], [160, 176], [156, 160], [158, 148], [166, 140], [160, 124], [132, 112]], skin, (x, y) => .86 - .3 * smooth(118, 158, x) - .1 * noise(x * .12, y * .12, 9), { line: 1.15 });
   P.shade([[118, 148], [128, 143], [137, 148], [137, 158], [128, 163], [119, 158]], .65, { soft: 1.8, clip: neck }); P.shade([[136, 146], [142, 152], [140, 164], [130, 168], [120, 163], [130, 164], [137, 158]], -.6, { soft: 1.4, clip: neck }); for (const [y, k] of [[140, 1], [146, .9], [152, .7]]) P.line([[166 - (y - 140) * .8, y], [156, y + 1], [148, y - 1]], t => 1.5 * (1 - t) * k, .06, { clip: neck });
@@ -49,7 +56,7 @@ module.exports = (o = {}) => {
   for (const [a, b, w] of [[[102, 112], [104, 116], 2.2], [[107, 113], [109, 120], 1.2], [[113, 116], [112, 121], 2], [[119, 116], [121, 123], .9]]) { const [u, v] = mix([a], [b]); P.line([u, [(u[0] + v[0]) / 2 + 1.4, (u[1] + v[1]) / 2 + 1], v], t => w * (1 - .6 * sin(PI * t)), .46, { ramp: 'silk' }); HEAD(); }
   /* edge of the tear, turned back */
   P.line([[100, 110], [104, 115.4], [108, 113.4], [113, 118], [119, 116.8], [127, 121.4]], t => 2.2, .42, { ramp: 'silk' }); P.line([[100, 108.6], [104, 113.6], [108, 111.8], [113, 116], [119, 115], [127, 119.6]], .8, 1, { ramp: skin });
-  /* the glass: the stem in at the cheekbone, the foot of it still on */
+  /* round the hole under the cheekbone */
   sh([[106, 98], [118, 96], [126, 104], [120, 112], [108, 110]], -.45, 2.6);
   /* shape of the face, as it was */
   sh([[143.6, 86], [146.6, 97], [150, 108], [152.6, 112], [151.6, 104], [149.4, 94], [147, 85.6]], -.62, .9); sh([[136, 113], [142, 112.6], [149, 111.4], [150.4, 113.6], [144, 116.4], [137, 115.4]], -.6, 1); P.line([[144.6, 89], [146.4, 97], [151, 104], [151.6, 109.6], [149.2, 112.8], [146, 113.4]], t => .5 + .8 * smooth(.42, .85, t), .1); P.line([[136.4, 107.6], [134.6, 110.6], [135.6, 113.4], [138, 114]], t => .5 + .7 * sin(PI * t), .1); P.line([[139.4, 114], [142.4, 113], [144.6, 114]], t => 1.8 * sin(PI * clamp(t + .1)), 0); P.line([[143, 95], [148, 98.4], [150, 97]], 1.6, .3, { ramp: 'wine', clip: F });
@@ -69,8 +76,8 @@ module.exports = (o = {}) => {
   /* strands hanging: these fall straight, whatever the head is doing */
   const hang = (x, y, l, w, sd, k = 0) => { const p = []; for (let i = 0; i <= 6; i++) p.push([x + 5 * (rnd(sd, 1) - .5) * i / 6 + 1.6 * sin(i * 1.1 + sd), y + l * i / 6]); P.line(p, t => w * (1 - .7 * t), k, { over: 1 }); if (w > 1.5) P.line(p.map(q => [q[0] - .4, q[1]]), t => .7 * sin(PI * t), .3, { ramp: 'hair' }); }; HEAD(); const T = P.to; P.turn(); [[158, 76, 74, 2.8], [160, 70, 96, 1.8], [158, 82, 52, 2], [160, 62, 70, 1.4], [159, 80, 88, 1.3]].forEach(([x, y, l, w], i) => hang(...T([x, y]).slice(0, 2), l, w, i + 3)); [[82, 84, 60, 2.6], [80, 98, 72, 2], [78, 112, 50, 1.4], [84, 126, 62, 2.2], [90, 130, 44, 1.4]].forEach(([x, y, l, w], i) => hang(...T([x, y]).slice(0, 2), l, w, i + 20));
   HEAD();
-  /* the glass: a stem and a foot, standing out of the cheek toward you */
-  P.fill([[107, 97], [114, 96], [118, 101], [115, 107], [108, 106]], 'wine', .2, { line: 0 }); P.line([[107, 98], [113, 96], [118, 101]], 1.3, .48, { ramp: 'silk' }); P.line([[113, 101], [103, 100], [90, 98]], 4.2, 0, { over: 1 }); P.line([[113, 101], [103, 100], [90, 98]], 2.6, .5, { ramp: 'cold' }); P.line([[112, 100], [103, 99.2], [90, 97.2]], 1, 1, { ramp: 'cold' });
-  const foot = P.fill([[93, 82], [96, 91], [95, 105], [90, 114], [85, 112], [82, 99], [86, 86]], 'cold', (x, y) => .24 + .55 * smooth(8.6, 13, hypot((x - 89) * 1.9, (y - 98) * .86)), { line: 1.2 }); P.line([[86, 110], [83.6, 99], [87, 87]], 1.3, 1, { ramp: 'cold', clip: foot }); P.line([[90, 86], [89, 96], [93, 104]], .8, .05, { clip: foot }); P.turn();
+  /* where the end of the torch went in under the cheekbone: split, and the bone showing */
+  { const w = P.fill([[103, 98, 1], [109, 94.6], [116, 95.4], [122, 99.4, 1], [118, 104.6], [110, 105.6]], 'wine', (x, y) => .1 + .3 * smooth(3, 9, hypot((x - 112) * .8, y - 100)), { line: 0 }); P.line([[103, 98], [109, 94.6], [116, 95.4], [122, 99.4]], 1.4, .48, { ramp: 'silk' }); P.fill([[108, 98.6, 1], [113, 97.4, 1], [117, 99.4, 1], [112, 101.4, 1]], 'cream', .92, { line: .6 }); run(110, 105, 14, 1.8, null, 31, .32); }
+  P.turn();
   return P;
 };
