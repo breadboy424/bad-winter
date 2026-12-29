@@ -55,7 +55,7 @@ function stand(P, f) { /* people/stand.js's shapes, as much of them as you can s
   return P;
 }
 /* leaning right in over the table: half as big again */
-const LEAN = { k: 1.75, W: 420, H: 400, ox: 210 - 129 * 1.75, oy: 110 - 92 * 1.75 };
+const LEAN = { k: 1.75, W: 480, H: 400, ox: 240 - 129 * 1.75, oy: 110 - 92 * 1.75 };
 module.exports = { LEAN, NEAR, FAR, TORSO, hang, farArm, idle, flat, K, W, H, OX, OY, EYE, FACE, body, arm };
 module.exports.arms = () => require('./talk_arms.js');
 if (require.main === module) { const png = require('./png.js'), [,, out, k = 1, what] = process.argv, L = [], add = (P, Q) => { const a = P.resolve(); if (Q) Q.resolve().forEach((v, i) => { if (v !== 255) a[i] = v; }); L.push(a); }; if (what === 'faces') for (const f in FACE) add(body('sit', { face: f })); else { add(body('sit'), arm('lie')); add(body('sit', { face: 'idle' }), arm('lift')); add(body('sit', { face: 'drink' }), arm('sip')); add(body('sofa'), arm('lap')); add(body('stand')); add(body('stand', { up: 1, face: 'drink' }), arm('sip')); }
