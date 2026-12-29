@@ -13,7 +13,7 @@
     /* what she looks like: 0 intact, 1 and 2 after you have hit her once and twice, 3 the one that got up. Set by hit(), read by whatever draws her */
     damageStage: num(o.damageStage, 0, 3, 0) | 0,
     /* the two of them, once two of the four things are done. downFor: seconds she stays where you put her. knocked: how many times you have */
-    pursuit: { tandem: bool(o.pursuit, 'tandem'), body: bool(o.pursuit, 'body'), spirit: bool(o.pursuit, 'spirit'), downFor: num(o.pursuit && o.pursuit.downFor, 0, 60, 0), knocked: num(o.pursuit && o.pursuit.knocked, 0, 999, 0) | 0 },
+    /* held: she has got you, and stopping there doesn't get you out of it */ pursuit: { held: bool(o.pursuit, 'held'), tandem: bool(o.pursuit, 'tandem'), body: bool(o.pursuit, 'body'), spirit: bool(o.pursuit, 'spirit'), downFor: num(o.pursuit && o.pursuit.downFor, 0, 60, 0), knocked: num(o.pursuit && o.pursuit.knocked, 0, 999, 0) | 0 },
     at: { room: one(o.at && o.at.room, ['hall', 'foyer', 'dining', 'lounge', 'guest', 'vanity', 'bathroom'], 'hall'), x: num(o.at && o.at.x, -.5, .5, 0), z: num(o.at && o.at.z, .5, 9.2, 1.1), yaw: num(o.at && o.at.yaw, -7, 7, 0) },
     /* the ways it has ended for you */ endings: (Array.isArray(o.endings) ? o.endings : []).filter((k, i, l) => ['home', 'fifth', 'second'].includes(k) && l.indexOf(k) === i),
     seenColdOpen: o.seenColdOpen === true, unlockedActs: (Array.isArray(o.unlockedActs) ? o.unlockedActs : []).filter((a, i, l) => a >= 1 && a <= 4 && a === (a | 0) && l.indexOf(a) === i)
@@ -29,9 +29,9 @@
     /* who is out there with you */
     hunt() { const S = T.S, on = S.act === 4 && S.damageStage === 3; S.pursuit.spirit = on; S.pursuit.tandem = S.pursuit.body = on && T.tasks() >= 2; if (!on) S.pursuit.downFor = 0; },
     /* you hit her. Three times gets you to the end of act III; in act IV it only puts her down */
-    hit(act) { const S = T.S; if (act === 3) { S.escape = Math.min(3, S.escape + 1); S.damageStage = Math.min(2, S.escape); if (S.escape === 3) S.dateAlive = false; } else { S.pursuit.downFor = 14; S.pursuit.knocked++; } T.hunt(); T.save(); },
+    hit(act) { const S = T.S; if (act === 3) { S.escape = Math.min(3, S.escape + 1); S.damageStage = Math.min(2, S.escape); if (S.escape === 3) S.dateAlive = false; } else { S.pursuit.downFor = 14; S.pursuit.knocked++; S.pursuit.held = false; } T.hunt(); T.save(); },
     /* one of the four is done with, and the lock that went with it */
     task(k) { const S = T.S; S.act4Tasks[k] = true; S.carry[k] = false; S.chainsUnlocked = T.tasks(); T.hunt(); T.save(); return S.chainsUnlocked; },
-    die(how) { T.S.phase = 'death'; T.S.deathLog.push(how); T.save(); }
+    die(how) { T.S.phase = 'death'; T.S.pursuit.held = false; T.S.deathLog.push(how); T.save(); }
   }; G.state = T; if (typeof module !== 'undefined') module.exports = T;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
