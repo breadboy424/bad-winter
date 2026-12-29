@@ -102,7 +102,7 @@
   }
   /* ---------------------------------------------------------- three bolts, and somebody coming. at: {bolts: [[x, y]...]} */
   class Bolts extends Task {
-    constructor(at, rnd, hold = 15) { super(at, rnd); this.off = [0, 0, 0]; this.breach = 0; this.next = .6; this.H = hold; this.sel = 0; }
+    constructor(at, rnd, hold = 15) { super(at, rnd); this.off = at.bolts.map(() => 0); this.breach = 0; this.next = .6; this.H = hold; this.sel = 0; }
     grab(x, y, r = 4) { this.p = [x, y]; if (this.over) return null; let b = 34 + r, w = -1; this.at.bolts.forEach(([a, c], i) => { const d = hypot(x - a, (y - c) * 1.1); if (d < b && !this.off[i]) { b = d; w = i; } }); if (w < 0) return null; this.held = { i: w, d: 0 }; this.say('hold'); return this.held; }
     drag(x, y) { const h = this.held; if (h) { h.d += hypot(x - this.p[0], y - this.p[1]); if (h.d > 62) this.back(h.i); } this.p = [x, y]; }
     back(i) { if (this.off[i] || this.over) return; this.off[i] = 1; this.held = null; this.say('bolt'); if (this.off.every(Boolean)) { this.over = 'done'; this.say('done'); } }

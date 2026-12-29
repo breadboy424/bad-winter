@@ -29,5 +29,16 @@
     const f = still ? 0 : u * 14 | 0; for (let i = 0; i < W * H / 260; i++) { const q = Math.imul(i * 7919 + f * 104729, 2654435761) >>> 0, k = q % (W * H); if (buf[k] && u < T - .5) buf[k] = q & 64 ? 0 : buf[k] === 2 ? 3 : 2; } if (!still && f % 9 < 2 && u > .4 && u < T - .6) { const y = (Math.imul(f + 3, 2654435761) >>> 8) % H; for (let x = 0; x < W; x++) if (buf[y * W + x]) buf[y * W + x] = 2; }
     return u >= T;
   }
-  G.cards = { ACTS, card, letters, wide, lines, has: c => !!L[c] }; if (typeof module !== 'undefined') module.exports = G.cards;
+  /* what it is called, at the end of it, over whatever you were last looking at. u: seconds since. It stays up */
+  const DARK = [0, 3, 0, 2, 2, 4];
+  function end(buf, W, H, t, u, still) {
+    const k = min(1, u / 1.6), tall = H > W * 1.1, room = min(W - 40, 540); let h = tall ? 62 : 66, ls; for (;; h -= 2) { ls = lines(t, h, room); if (h < 22 || ls.length <= (tall ? 3 : 1) && ls.every(l => wide(l, h) <= room)) break; }
+    const gap = h * .3 | 0, all = ls.length * h + (ls.length - 1) * gap, y0 = (H - all) / 2 | 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, near = max(0, 1 - max(0, abs(y - H / 2) - all / 2 - 8) / 46), v = k * (.62 + 1.2 * near), q = G.grain(x, y); if (v > q) { buf[i] = DARK[buf[i]]; if (v - .6 > q) buf[i] = DARK[buf[i]]; if (v - 1.1 > q) buf[i] = 0; } }
+    const on = max(0, min(1, (u - .9) / 1.2)), put = c => (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H && on * 1.1 > G.grain(x, y)) buf[y * W + x] = c; }; ls.forEach((l, i) => letters(l, (W - wide(l, h)) / 2, y0 + i * (h + gap), h, put(1)));
+    const l = min(1, max(0, (u - .7) / 1.4)) * min(room, 460) / 2 | 0, m = W >> 1, jig = still ? 0 : (u * 12 | 0) % 5 === 0 ? 1 : 0; for (const y of [y0 - 20, y0 + all + 20]) if (y > 0 && y < H) for (let x = m - l; x < m + l; x++) buf[y * W + x] = 4; for (let x = m - l * .32 | 0; x < m + l * .32; x++) if (y0 > 18) buf[(y0 - 18) * W + x + jig] = 5;
+  }
+  /* the tapes on the front page: a spine for each way it can end, and nothing written on it until it has. seen: a list of ['home', 'fifth', 'second'] */
+  const ENDS = { home: 'HOME BY TEN', fifth: 'THE FIFTH TAPE', second: 'SECOND HELPING' };
+  function ends(buf, W, H, x, y, seen) { if (!seen || !seen.length) return 0; const set = (a, b, c) => { if (a >= 0 && b >= 0 && a < W && b < H) buf[b * W + a] = c; }; ['home', 'fifth', 'second'].forEach((k, i) => { const Y = y + i * 15, on = seen.includes(k); for (let b = 0; b < 13; b++) for (let a = 0; a < 118; a++) { const lab = a > 7 && a < 110 && b > 1 && b < 11; set(x + a, Y + b, lab && on ? 1 : lab ? 2 : b === 0 || a === 0 ? 3 : 0); } if (on) { const h = 5.4, w = wide(ENDS[k], h, .22); letters(ENDS[k], x + 59 - w / 2, Y + 4, h, (a, b) => set(a, b, 0), { thick: 1.4, thin: 1, gap: .22 }); } }); return 45; }
+  G.cards = { ACTS, ENDS, end, ends, card, letters, wide, lines, has: c => !!L[c] }; if (typeof module !== 'undefined') module.exports = G.cards;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
