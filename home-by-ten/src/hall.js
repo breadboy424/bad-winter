@@ -4,11 +4,13 @@
   const G = root.HBT, P = root.PLAN, { HALF, LEN, HT, DH, DEEP, DOORS, THINGS } = P, F0 = 300, EYE = 1.5; let M = null; const NAMES = Object.keys(DOORS), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   function half(m) { const w = m.w >> 1, h = m.h >> 1, d = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = 2 * y * m.w + 2 * x, a = m.d[k], b = m.d[k + 1], c = m.d[k + m.w], e = m.d[k + m.w + 1]; d[y * w + x] = Math.round(((a >> 3) + (b >> 3) + (c >> 3) + (e >> 3)) / 4) << 3 | (a & 7); } return { w, h, d, res: m.res / 2 }; }
   function load(json, inflate, res = 84) { M = {}; for (const k in json) { const [w, h, b, own] = json[k], d = inflate(b, w * h); for (let y = 0; y < h; y++) for (let x = 1; x < w; x++) d[y * w + x] = d[y * w + x] + d[y * w + x - 1] & 255; const lv = [{ w, h, d, res: own || (k[0] === "p" && k[1] === "_" ? 40 : res) }]; while (lv.length < 5 && lv[lv.length - 1].w > 9 && lv[lv.length - 1].h > 9) lv.push(half(lv[lv.length - 1])); lv.up = own ? Math.round(Math.log2(own / res)) : 0; /* finer than the rest by so many halvings */ M[k] = lv; } }
+  /* one of the long pictures with what has been left on it laid over: made once, when it is first wanted */
+  const over = {}; function marked(k, n) { const o = n && M['m' + n + '_' + k]; if (!o) return M[k]; const id = k + n; if (over[id]) return over[id]; const b = M[k][0], d = b.d.slice(), m = o[0].d; for (let i = 0; i < d.length; i++) if (m[i] !== 255) d[i] = m[i]; const lv = [{ w: b.w, h: b.h, d, res: b.res }]; while (lv.length < M[k].length) lv.push(half(lv[lv.length - 1])); lv.up = 0; return over[id] = lv; }
   /* a point of a picture, metres across and up. Leaves tone in T and colours in K */
   let T = 0, K = 0; function at(lv, n, u, v) { n += lv.up; const m = lv[n < lv.length ? n : lv.length - 1]; let x = u * m.res - .5, y = v * m.res - .5; if (x < 0) x = 0; if (y < 0) y = 0; const i = Math.min(m.w - 1, x | 0), j = Math.min(m.h - 1, y | 0), a = x - i, b = y - j, i1 = i + 1 < m.w ? 1 : 0, j1 = j + 1 < m.h ? m.w : 0, k = j * m.w + i, d = m.d, p = d[k]; T = ((p >> 3) * (1 - a) + (d[k + i1] >> 3) * a) * (1 - b) + ((d[k + j1] >> 3) * (1 - a) + (d[k + j1 + i1] >> 3) * a) * b; K = p & 7; }
   const local = { L: (x, z) => [z, -x - HALF], R: (x, z) => [z, x - HALF], E: (x, z) => [x, z - LEN] };
   function render(buf, W, H, cam, doors = {}, look = {}) {
-    const f = look.f || F0, hz = Math.round((look.hz || H * .43) + (cam.bob || 0) * f * .5), cs = Math.cos(cam.yaw), sn = Math.sin(cam.yaw), ey = EYE + (cam.bob || 0), dim = look.dim === undefined ? 1 : look.dim, tab = G.COARSE, fine = G.FINE, zb = render.zb && render.zb.length >= W ? render.zb : (render.zb = new Float32Array(W)); let was = -1;
+    const f = look.f || F0, hz = Math.round((look.hz || H * .43) + (cam.bob || 0) * f * .5), cs = Math.cos(cam.yaw), sn = Math.sin(cam.yaw), ey = EYE + (cam.bob || 0), dim = look.dim === undefined ? 1 : look.dim, tab = G.COARSE, fine = G.FINE, zb = render.zb && render.zb.length >= W ? render.zb : (render.zb = new Float32Array(W)); MK = look.marks || 0, MF = marked('F', MK), MW = { L: marked('L', MK), R: marked('R', MK) }, split = look.broken || {}; let was = -1;
     const put = (x, y, t, k, edge) => { let l = t * 2.032 * dim; if (edge) l *= .25; l = l < 0 ? 0 : l > 63 ? 63 : l | 0; buf[y * W + x] = tab[(k * 64 + l) * 64 + ((y & 7) << 3) + (x & 7)]; };
     const near_ = NAMES.map(id => { const d = DOORS[id], s = doors[id] || {}; return { id, d, open: s.open || 0, lit: s.lit || 0 }; }), lit = near_.filter(d => d.lit > 0);
     /* light that gets round a door: across the floor and a little up the far wall */
@@ -19,10 +21,10 @@
       const hx = cam.x + dx * t, hzz = cam.z + dz * t, side = w === 'L' || w === 'R', u = side ? hzz : hx, U = side ? u : u + HALF, slope = Math.abs(side ? dz : dx) / Math.abs(side ? dx : dz), mip = Math.max(0, Math.min(3, Math.round(Math.log2(84 * t / f * (1 + Math.min(3, slope) * .35))))), door = near_.find(q => q.d.wall === w && u > q.d.a && u < q.d.b);
       const yc = Math.max(0, Math.ceil(y_(HT, t))), yf = Math.min(H, Math.ceil(y_(0, t))), yd = door ? clamp(Math.ceil(y_(DH, t)), 0, H) : yf; let seg = WALLN[w], id = (door ? 1000 : 0) + seg;
       const edge1 = id !== was && was >= 0 && !door; let end = t, tEnd = t, deepT = 1e9;
-      const pic_ = w === 'N' && look.front && M[look.front] || M[w], glow = lit.length ? spill(hx, hzz, .03) / (1 - .03 / 2) : 0;
+      const pic_ = w === 'N' && look.front && M[look.front] || MW[w] || M[w], glow = lit.length ? spill(hx, hzz, .03) / (1 - .03 / 2) : 0;
       /* wall */ for (let y = yc; y < (door ? yd : yf); y++) { const h = ey + (hz - y - .5) * t / f; at(pic_, mip, U, h); if (w === 'R' && h < .86 && h > .5 && u > .6 && u < 1.86) T *= .45 + .55 * (.86 - h) / .36; put(sx, y, T + glow * Math.max(0, 1 - Math.max(.03, h) / 2), K); }
       if (door) {
-        const d = door.d, o = local[w], [ou, oq] = o(cam.x, cam.z), [e1, e2] = o(cam.x + dx, cam.z + dz), du = e1 - ou, dq = e2 - oq, tb = (DEEP - oq) / dq; let t2 = tb, tex = 'd_' + door.id, tu = ou + du * tb - d.a, kind = 1; const ta = du < 0 ? (d.a - ou) / du : (d.b - ou) / du; if (ta < tb) { t2 = ta; tex = (du < 0 ? 'ja_' : 'jb_') + door.id; tu = oq + dq * ta; kind = 0; }
+        const d = door.d, o = local[w], [ou, oq] = o(cam.x, cam.z), [e1, e2] = o(cam.x + dx, cam.z + dz), du = e1 - ou, dq = e2 - oq, tb = (DEEP - oq) / dq; let t2 = tb, tex = (split[door.id] && M['x_' + door.id] ? 'x_' : 'd_') + door.id, tu = ou + du * tb - d.a, kind = 1; const ta = du < 0 ? (d.a - ou) / du : (d.b - ou) / du; if (ta < tb) { t2 = ta; tex = (du < 0 ? 'ja_' : 'jb_') + door.id; tu = oq + dq * ta; kind = 0; }
         let dark = 1; if (kind && door.open > 0) {
           /* the leaf, swung away from you, or else the room */
           const L = d.b - d.a, th = door.open * 1.5, s = d.hinge === 'a' ? 1 : -1, hu = d.hinge === 'a' ? d.a : d.b, lu = s * Math.cos(th), lq = Math.sin(th), det = du * lq - dq * lu, ru = hu - ou, rq = DEEP - oq, tt = (ru * lq - rq * lu) / det, k = (ru * dq - rq * du) / det; if (tt > tb - 1e-6 && k > 0 && k < L) { t2 = tt; tu = s > 0 ? k : L - k; dark = .62 + .3 * (1 - door.open) + (door.lit ? .2 : -.2); } else { t2 = (DEEP + 1.7 - oq) / dq; kind = 2; tu = ou + du * t2 - d.a; tex = 'p_' + door.id; } }
@@ -34,7 +36,7 @@
       was = id; zb[sx] = end;
       /* ceiling and floor */
       for (let y = 0; y < yc && y < H; y++) { const q = far[y], x = cam.x + dx * q, z = cam.z + dz * q; at(M.C, fmip[y], x + HALF, z); put(sx, y, T, K); }
-      const y3 = Math.max(0, Math.ceil(y_(0, end))); for (let y = y3; y < H; y++) { const q = far[y], x = cam.x + dx * q, z = cam.z + dz * q; if (q > deepT) { put(sx, y, 5 + 5 * (door.lit || 0), 0); continue; } at(M.F, fmip[y], x + HALF + DEEP, z); put(sx, y, T + (lit.length ? spill(x, z, 0) : 0), K); }
+      const y3 = Math.max(0, Math.ceil(y_(0, end))); for (let y = y3; y < H; y++) { const q = far[y], x = cam.x + dx * q, z = cam.z + dz * q; if (q > deepT) { put(sx, y, 5 + 5 * (door.lit || 0), 0); continue; } at(MF, fmip[y], x + HALF + DEEP, z); put(sx, y, T + (lit.length ? spill(x, z, 0) : 0), K); }
     }
     stands(buf, W, H, cam, f, hz, ey, put);
   }
