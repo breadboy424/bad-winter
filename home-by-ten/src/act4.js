@@ -167,7 +167,7 @@
       else if (e.step === 'hide') { hidden(); } else if (e.step === 'vcr') { vcr(); mitts(); } else if (e.step === 'burn') { burn(); mitts(); if (e.t < .15) whole(() => 1.6 - e.t * 11); }
       else if (PLAIN[e.step]) { plain(e); mitts(); } else if (LOOKS.is(e.step)) { LOOKS.draw(e, F()); if (X.hunt.b > .3) X.fx.loom(X.hunt.b * .8); if (e.t < .15) whole(() => 1.6 - e.t * 11); if (!e.got && !(e.keyed && e.step === 'screws')) mitts(); }
       else { ({ fire, deck, glass, oven, drain, dial, last })[e.step](); if (e.step !== 'last' && X.hunt.b > .3) X.fx.loom(X.hunt.b * .8); if (e.t < .15) whole(() => 1.6 - e.t * 11); if (!['oven', 'drain', 'dial'].includes(e.step)) mitts(); }
-      if (!['touch', 'unlock', 'rise', 'out'].includes(e.step)) talkOn(H - 30);
+      if (!['touch', 'unlock', 'rise', 'out'].includes(e.step)) talkOn(e.step === 'vcr' || e.step === 'burn' ? 34 + (talk ? talk.l.length * 11 : 0) : H - 30);
     }
     /* ---------------------------------------------------------- your own tape. In the machine it is the fifth; it can stay there, or go in your pocket, or go in the fire */
     const slot = () => { const [x, y] = [(X.W - (X.tall ? 360 : 640)) >> 1, X.H >= (X.tall ? 640 : 400) ? (X.H - (X.tall ? 640 : 400)) >> 1 : X.H - (X.tall ? 640 : 400) + (X.tall ? min(120, 640 - X.H) : 0)]; return X.tall ? [x, y, 77, 381, 206, 30] : [x, y, 216, 322, 208, 34]; };
