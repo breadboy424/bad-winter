@@ -27,7 +27,7 @@ const hair = P => {
 const FACE = (n, f, sp) => { const o = Object.assign({}, f), op = { idle: [0, .12, .26], smile: [.46, .52, .64], laugh: [.68, .78, .92], bored: [0, .08, .16], away: [0, .08, .2], stare: [.08, .16, .3], cold: [0, .08, .2], hurt: [.14, .2, .32], tired: [0, .12, .2], drink: [.12, .12, .16] }[n] || [0, .1, .2]; o.open = max(f.open || 0, op[sp - 1]); if (sp > 1) o.smile = (f.smile || 0) + [0, 0, .1, .35][sp]; o.wide = sp > 2 && !(f.shut > .1) ? { stare: 1.5, laugh: .4, smile: 1, idle: .8 }[n] || .5 : 0; return o; };
 const SHAPE = jaw => [[98, 74], [101, 56], [118, 45], [140, 45], [154, 55], [159.5, 69], [160.6, 80], [158.2, 89.5], [159.8, 98], [157.4, 108], [153, 119], [149, 130], [143.4, 139], [135.6, 142.6], [127, 141], [114, 133], [104, 121.5], [100, 110], [98, 92]].map(([x, y]) => [x, y + jaw * smooth(108, 138, y)]);
 function make(sp, f) {
-  if (!sp) return {}; const sm = f.smile === undefined ? .5 : f.smile, open = f.open || 0, shut = f.shut || 0, gx = clamp(f.gx || 0, -2.4, 2.4), gy = clamp(f.gy || 0, -2.2, 2.2), wd = (f.wide || 0) * (1 - shut), dn = shut * 6 - wd, eat = sp > 2;
+  if (!sp) return {}; const sm = f.smile === undefined ? .5 : f.smile, open = f.open || 0, shut = f.shut || 0, gx = clamp(f.gx || 0, -2.4, 2.4), gy = clamp(f.gy || 0, -2.2, 2.2), wd = (f.wide || 0) * (1 - shut), dn = f.dn === undefined ? shut * 6 - wd : f.dn, eat = sp > 2;
   const c1 = [127 - max(0, sm) * 1.4, 125 - sm * 2.1], c2 = [150.4, 124.2 - sm * 1.7], g = open * 9, my = 124.6 + sm * .5, puff = [0, 3, 3.2, 3.6][sp], jaw = max(0, g - 1) * .8 + (sp > 1 ? .6 : 0);
   /* ------------------------------------------------------------------ the mouth */
   function mouth(P, F, sh) {
@@ -80,6 +80,8 @@ function make(sp, f) {
     /* down over that side of her face */ const L = [[[[103, 78], [97, 92], [100, 110], [95, 128], [99, 150]], 2.8], [[[107, 71], [100, 84], [103, 100], [100.6, 116], [104, 133]], 2.1], [[[99, 84], [92, 100], [91, 124], [86, 142]], 1.8]], M = [[[[118, 61], [108, 73], [107.6, 90], [111, 104], [109, 118], [114, 129]], 2.4], [[[128, 55.6], [122, 66], [124.6, 80], [121, 88]], 1.7], [[[146, 51], [153, 63], [156, 78], [153.4, 92], [157, 108], [153, 124]], 2.3], [[[150, 52], [159, 66], [162.6, 84], [160, 104], [163, 122], [158, 140]], 2.2]]; for (const [p, w] of eat ? L.concat(M) : L) H.strand(p, w);
     /* the short ones, up off the top of her head */ for (let i = 0; i < (eat ? 15 : 9); i++) { const x = 88 + i * (eat ? 4.6 : 7), y = 42 - 11.6 * sin((x - 84) / 74 * PI); P.line([[x, y + 1], [x - 3 - 4 * r(i, 51), y - 4 - 4 * r(i, 52)], [x - 8 - 6 * r(i, 53), y - 3 - 7 * r(i, 54)]], t => 1.1 * (1 - .5 * t), .02, { over: 1 }); } }
   const at = (w, a) => { if (w === 'dress') dress(a.P, a.torso, a.D); if (w === 'skin') skin(a.P, a.F, a.sh); if (w === 'eyes') eyes(a.P, a.F, a.sh); if (w === 'mouth') mouth(a.P, a.F, a.sh); if (w === 'hair') comeDown(a.P, a.F, a.cap); };
-  return { at, bare: Object.assign({ mouth: 1, face: SHAPE(jaw) }, eat ? { knot: 1, ring: 1, loose: 1 } : {}), e1: { sh: shut, dn }, e2: { sh: shut, dn: shut * 6 - wd * .8 }, open: 0 };
+  return { at, bare: Object.assign({ mouth: 1, face: SHAPE(jaw) }, eat ? { knot: 1, ring: 1, loose: 1 } : {}), e1: { sh: shut, dn }, e2: { sh: shut, dn: f.dn === undefined ? shut * 6 - wd * .8 : f.dn }, open: 0 };
 }
-module.exports = { make, FACE, blood, hair };
+/* everything vera.js needs to draw her like that, on any Paint at any size: VERA(Object.assign({ P }, worn(3, 'idle', FACES.idle))). If you have your own at() or bare, call and merge the ones in here. Her hand is right(P, { x, y, a, k, f, th, palm }, sp) in talk_arms.js, x, y the wrist */
+const worn = (sp, name = 'idle', f = {}, o = {}) => { const g = Object.assign({}, f, sp ? FACE(name, f, sp) : {}, o); return Object.assign(g, make(sp, g)); };
+module.exports = { make, worn, FACE, blood, hair };
