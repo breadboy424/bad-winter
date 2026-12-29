@@ -21,6 +21,6 @@ module.exports = () => {
   /* the chair by you, a tray on it, a bowl on that and a folded cloth */
   const kx = -.62, kz = .1; T.soft(kx, .46, kz, .21, .03, .2, .03, { t: .6, r: 'rose' }); s.box(kx - .2, .62, kz + .2, kx + .2, .92, kz + .23, { t: .6, r: 'rose' }, { round: .012 }); for (const [x, z] of [[-.18, -.18], [.18, -.18], [-.18, .2], [.18, .2]]) s.rod([[kx + x, z > 0 ? .9 : .44, kz + z], [kx + x * 1.06, 0, kz + z * 1.06]], .011, steel);
   s.box(kx - .2, .492, kz - .16, kx + .2, .505, kz + .14, { t: .5, r: 'cold', gloss: .3 }, { round: .005 }); s.lathe(kx - .03, .505, kz, [[.04, 0], [.045, .012], [.085, .05], [.1, .075]], { t: .95, r: 'cold', gloss: .4 }, { thin: .004 }); s.cyl(kx - .03, .55, .562, kz, .083, { t: .62, r: 'rose' }, { line: false }); s.box(kx + .09, .505, kz - .1, kx + .17, .52, kz + .06, { t: .95, r: 'cold' }, { yaw: .1 });
-  s.box(-.5, 2.3, 1.2, .5, 2.36, 1.32, p => ({ glow: p[0] > .3 ? .16 : 1, r: 'cold' })); s.lamp([-.05, 2.2, 1.26], 2.2, 1.7, { size: .3 });
+  /* a white enamel shade on a bit of flex, and the bulb in it */ s.rod([[0, 2.4, 1.26], [0, 2.3, 1.26]], .008, { t: .1, r: 'ink' }); s.add([0, 2.22, 1.26], .3, (x, y, z) => max(abs(hypot(x, z) - .05 - (.09 - y) * 1.15) * .65 - .008, abs(y) - .09), { t: .8, r: 'cold' }); s.add([0, 2.17, 1.26], .07, (x, y, z) => hypot(x, y, z) - .055, () => ({ glow: 1, r: 'cold' })); s.lamp([-.05, 2.2, 1.26], 2.2, 1.7, { size: .3 });
   return { name: 'rig_room', set: s, cam: { p: [0, 1.52, -1.5], yaw: 0, f: 380, hz: 280 }, gain: 1.05 };
 };
