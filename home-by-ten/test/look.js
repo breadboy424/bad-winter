@@ -1,5 +1,5 @@
 /* node test/look.js outdir : every part of the escape, across and upright */
-const { chromium } = require('playwright'), out = process.argv[2]; (async () => {
+const { chromium } = require('playwright'), out = process.argv[2] || require('fs').mkdtempSync(require('os').tmpdir() + '/look-'); (async () => {
   const b = await chromium.launch(), url = 'file://' + __dirname + '/../dist/index.html', errs = [];
   const run = async (tag, opt) => { const c = await b.newContext(opt), p = await c.newPage(); p.on('pageerror', e => errs.push(tag + ' ' + e.stack.split('\n').slice(0, 3).join(' '))); await p.goto(url); await p.waitForTimeout(300); const shot = n => p.screenshot({ path: `${out}/${tag}_${n}.png` }), until = f => p.waitForFunction(f, null, { timeout: 15000, polling: 20 });
     const at = async (beat, f, n, ms = 60) => { await p.evaluate(b => { HBT.state.act(3); HBT.state.S.escape = b; HBT.state.S.damageStage = b; HBT.qa.run(); }, beat); await p.evaluate(f); await p.waitForTimeout(ms); await shot(n); };
