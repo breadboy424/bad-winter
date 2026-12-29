@@ -12,10 +12,10 @@
       look: ["Do you want me to look at it?", "stare|No. I want you to sit where I put you."],
       going: ["I should probably get going anyway.", "cold|There's dessert.", ">No, I know. It's just I'm up early, so.", "hurt|I got up at five to make it."] },
     /* ---- what you told her before. She has kept it */
-    sister2: { say: ["*She's got my phone. She sits down and wipes the screen on her sleeve.", "idle|There's no {sis} in your phone."],
-      other: ["She's under something else.", "What?", ">It's, I think it's just S.", "I looked under S."],
-      private: ["You went through my phone?", "cold|It was going and going. I was trying to help you."],
-      sorry: ["I haven't got a sister.", "hurt|I know.", "Thank you for telling me."] },
+    lift2: { say: ["*There are wet leaves stuck to the bottoms of her feet.", "idle|There's no {car} down there. I went all the way round the building."],
+      other: ["He's parked round the corner.", "Which corner?", ">The, by the shop.", "I looked by the shop."],
+      private: ["You went out and left me in here?", "cold|I locked it. You were fine."],
+      sorry: ["Nobody's coming.", "hurt|I know.", "Thank you for telling me."] },
     wine2: { say: ["idle|You haven't touched your wine."],
       driving: ["I'm driving.", "stare|You came in a taxi. I watched you get out of it."],
       pacing: ["I'm pacing myself.", "It's nearly ten. Pace a bit quicker."] },
@@ -284,7 +284,7 @@
       nothing: ["There's nothing in them.", "Then it won't take long."], nothing_caught: ["*She puts the bad hand in and gets it herself. It's wet right through to my leg.", "cold|You're worse than any of them."] },
     late: { say: ["*It says {time} on the oven.", "smile|That's ten. You've missed it."],
       home: ["I've still got to go.", "hurt|Where? Nobody's waiting. I checked."],
-      sister: ["My sister's going to be waiting up.", "cold|Don't."],
+      lift: ["My lift'll be outside.", "cold|Don't."],
       fine: ["It doesn't matter.", "smile|That's what I thought you'd say."],
       watch: ["I've got five to.", ">I set it fast. So if it says five to it's really more like ten to. I do it so I'm not late.", "bored|You haven't got a watch on."] },
     /* ---- when there's nothing left to say. These come round again */

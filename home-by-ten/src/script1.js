@@ -3,7 +3,7 @@
      ">text"      you say it          "*text"  what you see or think          "*#name|text"  the same, with what you're looking at close to (close.js)
      say          what she says before you choose. say2, say3: the second and third time it comes up
      choice: [what it says on it, then the lines that follow]. choice_caught: what follows if it can't be true
-   {time} {clock} {later} {gap} {sis} are filled in: 8:43, twenty to nine, half an hour after that, how long you were up, the name you gave your sister */
+   {time} {clock} {later} {gap} {car} are filled in: 8:43, twenty to nine, half an hour after that, how long you were up, what you said was coming for you */
 (function (root) {
   const G = root.HBT = root.HBT || {}, HUSH = "(Say nothing)";
   const nodes = {
@@ -50,13 +50,13 @@
       rush: ["No. Go on, have it.", "smile|That's better. Look at your wrist, it's all red."],
       bus: ["It doesn't keep time anyway.", ">It loses four minutes a day. I let it go all week and then I put it right on a Sunday.", "bored|You won't miss it, then."] },
     told: { say: ["idle|Who knows you're here?"],
-      sister: ["My sister. She's picking me up.", "Oh. That's nice.", "*She cuts one of her carrots in half, and then in half again."],
+      lift: ["A mate's picking me up. At ten.", "Oh. That's nice of him.", "*She cuts one of her carrots in half, and then in half again."],
       no: ["Nobody, really. Why?", "smile|I just like to know."],
       work: ["I said something to them at work.", "What did you say?", ">That I had a thing. It was Neil I told. He was on the phone at the time.", "bored|So he wasn't listening."] },
-    named: { say: ["idle|What's she called, your sister?"],
-      anna: ["Anna.", "Anna.", "*She says it again, without any noise."],
-      jo: ["Jo.", "What's that short for?", ">Nothing. It's just Jo."],
-      why: ["Why?", "stare|It's not a hard one."] },
+    named: { say: ["idle|What does he drive, your friend?"],
+      golf: ["A Golf. A blue one.", "A blue one.", "*She says it again, without any noise."],
+      van: ["A van.", "Is there room for two in the front?", ">Yeah. It's, you have to move his tools."],
+      why: ["Why?", "stare|So I know what to look out for."] },
     alone: { say: ["*She bends my collar back and looks inside it.", "idle,reach|Who does your washing?"],
       yes: ["I do. It's just me.", "smile|I thought so. It's filthy."],
       mate: ["I've got a flatmate. We share.", "stare|You didn't say you had a flatmate."],
@@ -145,7 +145,7 @@
     up: { say: ["stare|You moved."],
       legs: ["I was just stretching my legs.", "Okay."],
       bathroom: ["I was looking for the bathroom.", "It's the other way."], bathroom_caught: ["I told you where it is.", "*She pushes my plate back in front of me."],
-      sister: ["My sister called.", "Oh. That's nice.", ">Yeah. She just, she wanted to know what time I'm back.", "idle|On what?"] },
+      lift: ["I was seeing if my lift's here.", "It's not.", ">No. He sometimes, he goes round the block.", "idle|I'd hear him."] },
     up2: { say: ["*She puts her hand flat on the seat of my chair before I sit down.", "stare|That's cold."],
       window: ["I was only at the window.", "What was out there?", ">Just, it was a man with a dog."], window_caught: ["cold|You weren't at the window.", "Sit down."],
       didnt: ["I haven't moved.", "idle|All right."], didnt_caught: ["*She looks at my plate, and the chair, and then at the clock on the oven.", "cold|You were gone {gap}."],
