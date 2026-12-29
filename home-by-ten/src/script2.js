@@ -150,7 +150,7 @@
       hand: ["Vera. Your hand.", "idle|It's only a glass. I've got others."],
       hush: [HUSH, "cold|You could have helped."],
       on: ["It was only about work.", "bored|I thought it might be."] },
-    fork: { say: ["*#fork|She's taken the napkin off. She's getting the glass out of her hand with her fork.", "*She puts the bits on the side of her plate. Then she eats some dinner with it.", "smile,lean|Do you want any more of that?"],
+    fork: { say: ["*#fork|She's taken the napkin off. She's getting the glass out of her hand with her fork.", "*She eats some dinner off it. There was a bit left on. It comes out through her cheek.", "*I can see her back teeth going while she chews.", "smile,lean|Do you want any more of that?"],
       no: ["No. Thank you.", "hurt|You've left the best bit."],
       yes: ["(Hold my plate out)", "*There's glass in it. I can feel it on my teeth. I swallow round it.", "smile|Good. I like it when somebody eats."],
       hosp: ["You need to go to hospital.", "cold|I've got a guest."] },

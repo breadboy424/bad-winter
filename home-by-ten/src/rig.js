@@ -8,7 +8,7 @@
      a line that starts with "*" is what you see, or feel, and don't say. eaten / not: if you have had any of the soup, or haven't */
   const SAYS = {
     /* she comes in and you are awake */
-    wake: ["*Her bad hand's hanging down by her side. It's dripping on my shoe.", "You're up.", "Don't pull on it. You'll have your hand off before that comes out."],
+    wake: ["*Her bad hand's hanging down by her side. It's dripping on my shoe.", "You're up.", "*I can see her tongue through the side of her face when she says it.", "Don't pull on it. You'll have your hand off before that comes out."],
     /* ---------------------------------------------- the soup */
     pills: { h: "You put my pills in my glass. I've been sick in the sink. It was mostly red.", you: [["I'm sorry.", { h: "You weren't sorry when you were pouring it.", m: -8, to: 'bowl' }], ['What pills?', { h: "There's two gone. I count them.", m: 8, to: 'bowl', k: .8 }], ['How long was I out?', { h: "About an hour. I had to bring you in by the feet. You caught your head on every door.", to: 'bowl' }]] },
     nightly: 'I take those every night. You really thought two was gonna do it?',
