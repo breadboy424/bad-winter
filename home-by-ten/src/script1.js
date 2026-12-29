@@ -224,7 +224,7 @@
     m_lounge1: { say: ["stare|What are you after in here?"], say2: ["stare|I wondered where you'd got to."], say3: ["cold|Not in here yet. I haven't tidied."],
       records: ["I was looking at your records.", "smile|Oh, you can't start without me. After dinner."], records_caught: ["idle|You've seen those.", "Come on. It's getting cold."],
       bathroom: ["Is this not the bathroom?", "No, that's the living room."], bathroom_caught: ["idle|No. It's the living room.", "Come on, this way."],
-      fire: ["Is that electric? The fire.", ">My aunt had one. It had a wheel going round inside, for the flames. You could hear it.", "bored|Come and sit down. It's going cold."] },
+      fire: ["Is that a real one? The fire.", "It's gas.", ">My aunt's was electric. It had a wheel going round inside, for the flames. You could hear it.", "bored|Come and sit down. It's going cold."] },
     m_lounge2: { say: ["stare|Is that my bag?"], say2: ["cold|You're in here again."], say3: ["cold|What is it about this room?"],
       back: ["I just needed to stretch my back out.", ">There's more room in here. It's all right for a while and then it goes tight, right down to here.", "bored|Well, your dinner isn't in here."],
       bag: ["I haven't touched anything.", "Okay.", "*She picks the bag up and moves it to the other end."],
@@ -293,7 +293,7 @@
   };
   /* ---- what you look at */
   const see = {
-    oven: ["*{time}."], hole: ["*There's a little hole in the wall under the picture. You can see light through it.", "*It goes through to the next room. It lines up with my chair."], hole2: ["*It lines up with my chair. The next room along is the spare room."],
+    oven: ["*{time}.", "*There's tape all the way round the oven door."], oven2: ["*{time}."], hole: ["*There's a little hole in the wall under the picture. You can see light through it.", "*It goes through to the next room. It lines up with my chair."], hole2: ["*It lines up with my chair. The next room along is the spare room."],
     counter: ["*The stove's off. The pan's been washed up already."],
     dish: ["*Loose change and some bus tickets. No keys."], intercom: ["*I pick it up and there's nothing. The wire's not going into the wall."],
     coat: ["*My phone was in here. I had it when I came in."], coat2: ["*There are four other coats. They've got dust on the shoulders."], records: ["*There's writing on the back of this one. It says to Vera, thanks for dinner."],
@@ -301,8 +301,8 @@
     bag1: ["*That's the front door key."], bag0: ["*The key's still in there. I need that."], panel1: ["*There was a key on a hook, behind the switches. The tag says spare room."], panel0: ["*There's a key on a hook in there. I left it."], panel2: ["*There's an empty hook behind the switches. She's got whatever goes on it."],
     guest: ["*It's locked. There's a light on in there, under the door.", "*Something's running. It's like a small motor."], guest2: ["*Still locked. It's still running in there.", "*She opened something in the hall before she went in last time. I heard it click."], vanity: ["*That's her bedroom, I think. It's locked."],
     cabinet: ["*Cotton wool, toothpaste. Sleeping pills, with her name on. She's nearly out of them."], brushes: ["*There are five toothbrushes in the glass. They've all been used."],
-    screen: ["*It's the table. It's my chair, and I'm not in it.", "*She can see when I get up."], tapes: ["*Four of these tapes have got people's names on. The rest are blank.", "*There's another one in the machine. It hasn't got a label yet."], rail: ["*There's a suit on here with a rental tag on it. It's a man's.", "*Hardly any of it's her size."],
-    early: ["*If I turn this off she'll come straight in here. I want the front door key first."], early2: ["*She'll come if I turn this off. I should see if that key opens the front door first."]
+    screen: ["*It's the table. It's my chair, and I'm not in it.", "*That's how she knows I've got up. I can't look for anything with that on."], tapes: ["*Four of these tapes have got people's names on. The rest are blank.", "*There's another one in the machine. It hasn't got a label yet."], rail: ["*There's a suit on here with a rental tag on it. It's a man's.", "*Hardly any of it's her size."],
+    early: ["*If I turn this off she'll come and look. I want to have the front door key by then."], early2: ["*She'll come if I turn this off. I should see if that key opens the front door first."]
   };
   /* ---- she's on the other side of the door */
   const hear = {

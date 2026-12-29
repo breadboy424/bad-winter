@@ -25,10 +25,10 @@
       older: ["Yeah. Older.", "That's it. You did say."], older_caught: ["idle|Oh. I thought she was younger.", "*She goes on cutting her chicken up."],
       younger: ["No, younger.", "Oh, yes. That's right."], younger_caught: ["idle|Oh. I thought she was older.", "It doesn't matter. Pass me that."],
       never: ["We're not that close, to be honest.", ">It's birthdays, really. And Christmas, if I'm not working.", "bored|That's a shame."] },
-    r_text: { say: ["idle|Your coat was buzzing, before. I thought it might be your sister."],
-      what: ["When? Can I see it?", "stare|It's stopped now. You can look later."],
+    r_text: { say: ["idle|Your phone was going, before. I turned it off for you."],
+      what: ["When? Can I see it?", "stare|It's off now. You can look later."],
       later: ["It can wait.", "smile|Good. It's rude, at the table."],
-      group: ["It's probably work. There's a group.", ">It's mostly who's got the key to the cage. And then everyone says it isn't them.", "bored|You should turn that off."] },
+      group: ["It's probably work. There's a group.", ">It's mostly who's got the key to the cage. And then everyone says it isn't them.", "bored|Well, it's off now."] },
     r_know: { say: ["idle|Won't they wonder where you are? At home."],
       work: ["Work will. If I'm late.", "Would they?", ">They'd call me. About ten past six, I think. If I wasn't there.", "idle|Well, that's ages away."],
       next: ["The guy next door might. He hears me come in.", ">One of the stairs creaks. He's asked me about it a couple of times.", "bored|He'll be asleep."],
@@ -38,7 +38,7 @@
       taxi: ["I didn't drive, actually. I got a taxi.", "stare|You said you were driving.", ">Yeah. I just didn't want any more. Wine.", "You could have said that."],
       ticket: ["I hope I don't get a ticket.", ">I had one in March. I was hardly on the line. I wrote in about it and they never got back to me.", "bored|You'd better move it in the morning."] },
     r_work: { say: ["idle|Are you in tomorrow?"],
-      rota: ["I'd have to look. I think I swapped.", ">I did a Sunday for Paul, so he owes me one.", "bored|Right.", ">It's not on the rota yet, though. So I don't know if it counts."],
+      rota: ["I'd have to look. I think I swapped.", ">I did a Sunday for Neil, so he owes me one.", "bored|Right.", ">It's not on the rota yet, though. So I don't know if it counts."],
       sick: ["I could call in sick.", "smile|Could you? I'd do breakfast."],
       early: ["Yeah. Early.", "hurt|You didn't say that when I asked you round."] },
     r_mate: { say: ["idle|Will your flatmate be waiting up?"],
@@ -121,8 +121,8 @@
       clock: ["Is that oven clock right?", ">Mine loses about a minute a week. I never notice till I'm late for something.", "bored|It's right."],
       nothing: ["Nothing. I was miles away.", "Well, come back."] },
     spare: { say: ["idle|I can't get that thing to come back on. I had it just how I wanted it."],
-      cable: ["It'll be a cable. It usually is.", ">We've got one where you have to hold it in. Someone's put tape on it, but it still goes.", "bored|I've tried the cable."],
-      sorry: ["That's annoying. I'm sorry.", "smile|It's all right. It's not your fault."],
+      cable: ["It'll be a cable. It usually is.", ">We've got one where you have to hold it in. Someone's put tape on it, but it still goes.", "bored|It was out. I've put it back in and it still won't."],
+      sorry: ["That's annoying. I'm sorry.", "smile|It's all right.", "I just wanted something to keep."],
       good: ["Good. I don't want to be filmed.", "cold|That's a horrible thing to say.", "I just wanted something to keep."] },
     chair: { say: ["idle|Sit back in it. You're right on the edge."],
       back: ["(Sit back)", "smile|There. That's better."],
@@ -216,7 +216,7 @@
       air: ["I just wanted some air.", "In the corridor?", "*She holds her hand out for the key. I give it to her."],
       home: ["I want to go home.", "hurt|We haven't finished. You can't get up in the middle of it.", "Give me that, please."],
       please: ["Please. Can you just let me out?", "cold|Don't do that. Don't make it into something.", "Give me that. Come and sit down."] },
-    m_lock2: { say: ["*She's standing between me and the door. I didn't hear her come.", "cold|I don't know why you're being like this."], say2: ["cold|You're going to wake the whole building."],
+    m_lock2: { say: ["*She's standing between me and the door. I didn't hear her come.", "cold|I don't know why you're being like this."], say2: ["cold|I've asked you nicely."],
       sorry: ["Sorry. I'm sorry. I'll come back.", "Give me the key first."],
       pull: ["(Pull at the door)", "cold|Stop it. You'll have the handle off.", "*She gets hold of my wrist and I can't move it. She takes the key."],
       taxi: ["I've got a taxi waiting.", ">He said ten minutes. They start charging you after five.", "cold|He'll have gone, then. Give me that."] },
@@ -285,7 +285,7 @@
       more: ["Like what? Anyway, there's this form.", "bored|Is there."], more_caught: ["cold|I don't want to hear about a form.", "*She pulls her chair in and puts both her hands on the table."],
       sorry: ["No. I'll stop. How was your week?", "smile|It was long. I was looking forward to this."] },
     pockets: { say: ["cold|Turn your pockets out for me."], say2: ["cold|Can I see your pockets again?"],
-      out: ["(Show her)", "*She picks out what's hers and keeps hold of it.", "idle|Thank you. Eat your dessert."],
+      out: ["(Show her)", "*She keeps what's hers. She doesn't find the front door key. It's down my sock.", "idle|Thank you. Eat your dessert."],
       no: ["No. Why would I do that?", "hurt|Because I asked you nicely."],
       nothing: ["There's nothing in them.", "Then it won't take long."], nothing_caught: ["*She puts her hand in and takes it out herself. She doesn't rush.", "cold|I don't like doing that."] },
     late: { say: ["*It says {time} on the oven.", "idle|That's ten. You're not still going, are you?"],
@@ -322,14 +322,14 @@
     sweet: ["smile|You've got lovely hands. Put it there a minute.", "*I put it there. She leans on my wrist and I can't move it.", "*There's a bit of a noise, and it's the glass. She's only got the stem now.", "smile|I'd rather you didn't go. No, don't look at it."]
   };
   /* ---- she shuts you in the bedroom */
-  const mirror = ["cold|I'm not doing this with you. You can stay in here till I've cleared up.", "*She goes out and shuts the door. I hear the key.", "I'll put the heater on. It takes a minute to catch.", "*It's a gas one. I can hear it, but it hasn't lit."];
+  const mirror = ["cold|I'm not doing this with you. You can stay in here till I've cleared up.", "*She takes the key off me and goes out. I hear it turn.", "I'll put the heater on. It takes a minute to catch.", "*It's a gas one. I can hear it, but it hasn't lit."];
   /* ---- the glass comes back to you */
   const pour = ["*She puts one finger under the bottom of it and tips it.", "idle|All of it. You poured it.", "*It's bitter. There's grit in it.", "tired|That was the last two. I'll be up all night now.", "*She's still talking. My mouth's gone numb."];
   const botched = ["*She's standing next to me, looking at the napkin.", "cold|Those are mine.", "*She picks the glass up and stirs it with her finger.", "idle|Well, I'm not wasting it. Open your mouth."];
   const see = {
-    oven: ["*{time}."], counter: ["*Two clean glasses and the rest of the bottle.", "*There's nothing in the knife block. They're all in the sink."], counter2: ["*If I poured her glass, I could put the pills in it. She'd have to let me do it."],
+    oven: ["*{time}."], counter: ["*Two clean glasses and the rest of the bottle.", "*There's nothing in the knife block. There were five or six in it before."], counter2: ["*If I poured her glass, I could put the pills in it. She'd have to let me do it."],
     dish1: ["*A ring of keys, under the change. One's got a flower on it. That'll be her bedroom."], dish0: ["*Her keys are in there. I left them."], dishEmpty: ["*Just change and bus tickets."],
-    intercom: ["*It's still dead."], coat: ["*My phone's not in here."], coat2: ["*The other four coats are still here."], records: ["*This one's got a phone number on the sleeve. It's crossed out."],
+    intercom: ["*It's still dead."], her_phone: ["*Her phone. It wants a number.", "*The picture on the front of it's gone black."], coat: ["*My phone's not in here."], coat2: ["*The other four coats are still here."], records: ["*This one's got a phone number on the sleeve. It's crossed out."],
     lamp: ["*A glass of water and a pair of men's reading glasses."],
     jewel1: ["*There's a little key under the tray. It's the right size for the bottom lock.", "*The rest of it isn't jewellery."], jewel0: ["*The little key's still under the tray. I need that one."],
     pills1: ["*Her sleeping pills. There's two left in the bottle.", "*They'd have to go in her glass."], pills0: ["*I put them back. I might need them, though."],
