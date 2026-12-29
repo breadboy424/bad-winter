@@ -40,7 +40,7 @@ const fore = (P, W, E, k, t = 1) => tube(P, [E, [lerp(E[0], W[0], .55), lerp(E[1
 const his = (P, o) => hand(P, { ...o, on: (tips, at, m) => { for (const q of tips) { if (q.e > 1.5) continue; const w = q.w * .3, l = q.w * (q.i === 4 ? .42 : .4), n = []; for (let j = 0; j < 14; j++) { const g = j / 14 * 2 * PI, a = cos(g) * l, b = sin(g) * w * 1.15; n.push([q.p[0] + a * cos(q.d) - b * sin(q.d), q.p[1] + a * sin(q.d) + b * cos(q.d)]); } P.fill(n, 'skin', .84, { line: 1.8 }); P.line([[q.p[0] + cos(q.d) * l * .7 - sin(q.d) * w * .6, q.p[1] + sin(q.d) * l * .7 + cos(q.d) * w * .6], [q.p[0] + cos(q.d) * l * .86, q.p[1] + sin(q.d) * l * .86], [q.p[0] + cos(q.d) * l * .7 + sin(q.d) * w * .6, q.p[1] + sin(q.d) * l * .7 - cos(q.d) * w * .6]], 1.8, 1, { ramp: 'skin' }); } o.on && o.on(tips, at, m); } });
 const OPEN = [[-.2, .3, .36, .2], [-.05, .24, .3, .2], [.11, .32, .36, .2], [.3, .46, .4, .2]], ROUND = [[-.1, .5, .86, .4], [-.02, .52, .9, .4], [.05, .56, .92, .4], [.12, .62, .9, .4]], FIST = [[-.06, .95, 1, .5], [-.02, 1, 1, .5], [.03, 1.02, 1, .5], [.09, 1.08, 1, .5]], FLAT = [[-.16, .16, .12, .1], [-.05, .12, .1, .1], [.06, .14, .12, .1], [.2, .2, .16, .1]];
 /* where the tall one is put: size, x, y. A phone is only as wide as the middle 234 of it */
-const AT = { lip: [.76, -76, 150], tooth: [.62, -95, 150], sleeve: [.66, -48, 150], sock: [.62, -14, 170], heel: [.6, -74, 150], coats: [.62, -30, 170], brushes: [.72, -56, 160] };
+const AT = { lip: [.76, -76, 150], tooth: [.62, -82, 150], sleeve: [.66, -48, 150], sock: [.62, -14, 170], heel: [.6, -50, 150], coats: [.62, -30, 170], brushes: [.72, -56, 160] };
 const S = {
   /* her mouth. It is her portrait, from as near as this, but for what she is doing with it */
   lip(P) {
