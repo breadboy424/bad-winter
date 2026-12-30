@@ -56,7 +56,7 @@ function stand(P, f) { /* people/stand.js's shapes, as much of them as you can s
 }
 /* leaning right in over the table: half as big again */
 const LEAN = { k: 1.75, W: 480, H: 400, ox: 240 - 129 * 1.75, oy: 110 - 92 * 1.75 };
-module.exports = { LEAN, NEAR, FAR, TORSO, hang, farArm, idle, flat, K, W, H, OX, OY, EYE, FACE, body, arm };
+module.exports = { waist, LEAN, NEAR, FAR, TORSO, hang, farArm, idle, flat, K, W, H, OX, OY, EYE, FACE, body, arm };
 module.exports.arms = () => require('./talk_arms.js');
 if (require.main === module) { const png = require('./png.js'), [,, out, k = 1, what] = process.argv, L = [], add = (P, Q) => { const a = P.resolve(); if (Q) Q.resolve().forEach((v, i) => { if (v !== 255) a[i] = v; }); L.push(a); }; if (what === 'faces') for (const f in FACE) add(body('sit', { face: f })); else { add(body('sit'), arm('lie')); add(body('sit', { face: 'idle' }), arm('lift')); add(body('sit', { face: 'drink' }), arm('sip')); add(body('sofa'), arm('lap')); add(body('stand')); add(body('stand', { up: 1, face: 'drink' }), arm('sip')); }
   const [x0, y0, w, h] = what === 'faces' ? [90, 0, 200, 190] : [40, 0, 380, 640], c = Math.min(6, L.length), r = Math.ceil(L.length / c), o = new Uint8Array(w * c * h * r).fill(2); L.forEach((d, i) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = d[(y + y0) * W + x + x0]; if (v !== 255) o[((i / c | 0) * h + y) * w * c + (i % c) * w + x] = v; } }); png(out, w * c, h * r, o, +k); }
