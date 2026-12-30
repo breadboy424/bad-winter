@@ -4,7 +4,7 @@
   const nodes = {
     /* ---- the camera has stopped, and she's been to look. She doesn't sit down */
     open: { say: ["*She's been to look. She doesn't sit down.", "stare|Were you in the hall?"],
-      no: ["No.", "Okay."], no_caught: ["Okay.", "*She looks at my socks. There's fluff on them, off the hall carpet."],
+      no: ["No.", "Okay."], no_caught: ["Okay.", "*She looks at my shoes. There's fluff off the hall carpet stuck in the laces."],
       second: ["Only for a second. My back was, yeah.", "You could have said."],
       why: ["Why? What's wrong?", "Something's switched itself off."] },
     open_b: { say: ["*There's dust on her knees. She's been under the table in there, looking for the plug.", "hurt|I set all that up this afternoon."],
@@ -162,7 +162,7 @@
     /* ---- what she's seen on the way round */
     dish: { say: ["stare|My keys aren't in the dish."], say2: ["cold|You've been in that dish again."],
       change: ["I wanted some change. For the bus.", "cold|You could have asked me. How much is it?"],
-      wasnt: ["Which dish?", "The red one."], wasnt_caught: ["cold|You're holding your pocket."],
+      wasnt: ["Which dish?", "The red one."], wasnt_caught: [(m, k, e) => e.pocket ? "cold|You're holding your pocket." : "cold|There's a clean ring in the dust where they were."],
       knocked: ["I knocked it. They're on the floor somewhere.", "stare|Are they? I'll have a look on my hands and knees, then."] },
     jewel: { say: ["cold|You've been in my bedroom. You've sat on the bed."], say2: ["cold|You've been in my bedroom again."],
       mirror: ["I only wanted a mirror.", "cold|There's one in the bathroom."],
@@ -237,7 +237,7 @@
       move: ["Can you move, please?", "cold|No."] },
     m_foyer1: { say: ["cold|What do you want out here?"], say2: ["cold|You're back at that door."], say3: ["cold|Come away from there."],
       coat: ["I was getting something out of my coat.", "What?", ">Some gum. I thought I had some gum."], coat_caught: ["cold|You've had your gum."],
-      home: ["I'm going to go home now.", "hurt|You haven't had your cheesecake.", "cold|Move."],
+      home: ["I'm going to go home now.", (m, k, e) => e.cake ? "hurt|You haven't finished your cheesecake." : "hurt|You haven't had your pudding.", "cold|Move."],
       post: ["I was looking at your umbrella.", ">Mine's broken. One of the spokes has gone, so it only opens on the one side.", "bored|I'll leave it to you."] },
     m_foyer2: { say: ["cold|What have you got in your hand?"], say2: ["stare|I thought you were stopping in there."], say3: ["cold|I'm not doing this all night."],
       mirror: ["Nothing. I was looking in the mirror.", "stare|You've got some of me on your ear. Come here.", "*She spits on her thumb and gets it off."],
@@ -257,7 +257,7 @@
       out: ["Can you get out?", "hurt|It's my bathroom. It's my hand."] },
     m_bathroom2: { say: ["stare|What are you after in there?"], say2: ["cold|Shut that."],
       headache: ["Have you got anything for a headache?", "cold|Not in there. Those are mine. There's only two."],
-      sick: ["I felt a bit sick.", "stare|Did you bring it up?", ">No.", "idle|Good. That's my cheesecake."],
+      sick: ["I felt a bit sick.", "stare|Did you bring it up?", ">No.", (m, k, e) => e.cake ? "idle|Good. That's my cheesecake." : "idle|Good. That chicken was seven pounds."],
       open: ["I was just shutting it.", "Then shut it."], open_caught: ["cold|You were reading the labels. I could see your lips moving."] },
     m_guest1: { say: ["*She stops in the doorway. She looks at the camera, and then she looks at me for a long time.", "cold|It was you."],
       sorry: ["Sorry. The door was open.", "cold|It wasn't."],
@@ -279,9 +279,9 @@
       more: ["Like what? Anyway, there's this form.", "bored|Is there."], more_caught: ["cold,lean|I know what you're doing. You think if you bore me I'll let you go home.", "*She pulls her chair in."],
       sorry: ["No. I'll stop. Tell me about your week.", "smile|I shopped for this. That was my week."] },
     pockets: { say: ["cold,reach|Turn your pockets out."], say2: ["cold,reach|Pockets. Again."],
-      out: ["(Show her)", "*She takes back what's hers. She doesn't look in my socks.", "idle|Thank you. Eat your cheesecake."],
+      out: ["(Show her)", (m, k, e) => e.pocket ? "*She takes back what's hers. She has to do it with her left hand." : "*Bus ticket, gum, the receipt. She's been through it all already and she still turns it over.", (m, k, e) => e.pocket ? "idle|Thank you." : "bored|Put it away, then.", (m, k, e) => e.cake ? "idle|Eat your cheesecake." : ""],
       no: ["No. Why would I do that?", "hurt|Because I asked you nicely. Look at the state of me, and I'm still asking nicely."],
-      nothing: ["There's nothing in them.", "Then it won't take long."], nothing_caught: ["*She puts the bad hand in and gets it herself. It's wet right through to my leg.", "cold|You're worse than any of them."] },
+      nothing: ["There's nothing in them.", "Then it won't take long.", "*She goes through them with her good hand. There's nothing in them. She wipes her fingers on my shirt."], nothing_caught: ["*She puts the bad hand in and gets it herself. It's wet right through to my leg.", "cold|You're worse than any of them."] },
     late: { say: ["*It says {time} on the oven.", "smile|That's ten. You've missed it."],
       home: ["I've still got to go.", "hurt|Where? Nobody's waiting. I checked."],
       lift: ["My lift'll be outside.", "cold|Don't."],
@@ -318,7 +318,8 @@
   /* ---- she shuts you in the bedroom */
   const mirror = ["cold|I'm not doing this with you. You can stay in here till I've cleared up.", "*She takes the key off me and goes out. I hear it turn.", "cold|I'll put the heater on. It takes a minute to catch.", "*It's a gas one. I can hear it, but it hasn't lit. The window's got tape round it."];
   /* ---- the glass comes back to you */
-  const pour = ["*She puts one finger under the bottom of it and tips it.", "idle|All of it. You poured it.", "*It's bitter. There's grit in it.", "cold|That was my last two. I'll be up all night now.", "*She's still talking. My mouth's gone numb."];
+  const pour = ["*She puts one finger under the bottom of it and tips it.", "idle|All of it. You poured it.", "*It's bitter. There's grit in it.", "cold|Those were mine. I'll be up all night now.", "*She's still talking. My mouth's gone numb."];
+  /* he's made a mess of it, once */ const slipped = [["*She tips the other one down the sink and does her own, right up to the top.", "*That's two of them gone. I've got two left."], ["*She does her own, right up to the top. I've still got the pills in my hand."]];
   const botched = ["*She's standing next to me, looking at the napkin.", "cold|Those are mine.", "*She picks the glass up and stirs it with her bad finger.", "idle|Well, I'm not wasting it. Open your mouth."];
   const see = {
     oven: ["*{time}. She's put more tape on it."], counter: ["*Bits of glass in a saucer, and the rest of the bottle. There's nothing in the knife block. There were six."], counter2: ["*If I poured her glass, I could put the pills in it. She'd have to let me do it."],
@@ -326,7 +327,8 @@
     intercom: ["*It's still dead."], her_phone: ["*Her phone. It wants a number.", "*There's a missed call from me on it. I didn't ring her."], coat: ["*My phone's not in here."], coat2: ["*#coats|There's a train ticket in this one. It's a return. He never used the other half."], records: ["*This one's got a phone number on the sleeve. She's gone over it with a pen until it went through."],
     lamp: ["*A glass of water and a pair of men's reading glasses.", "*She's got pyjamas out for me. They've got somebody's name sewn in."],
     jewel1: ["*There's a little key under the tray. It's the right size for the bottom lock.", "*The rest of it isn't jewellery. It's a wedding ring, a hearing aid, a crown and a lens."], jewel0: ["*The little key's still under the tray. I need that one."],
-    pills1: ["*Her sleeping pills. There's two left in the bottle.", "*They'd have to go in her glass."], pills0: ["*I put them back. I might need them, though."],
+    woke: ["*She's awake. She's stood in the doorway holding on to the frame.", "*I go straight past her. She gets a handful of my shirt, and it rips, and I keep going.", "*I get as far as the front door."], wokeHall: ["*She's awake. I can hear her feet, and she isn't walking.", "*I've got both hands on the front door."],
+    pills1: ["*Her sleeping pills. There's four left in the bottle.", "*They'd have to go in her glass."], pills0: ["*I put them back. I might need them, though."],
     brushes: ["*#brushes|There's six now. She's opened mine and used it."], tapes: ["*#tapeme|Four tapes with names on, and the blank ones. She's done a label for the new one.", "*It's got my name on it. She's spelt it wrong."], rail: ["*There's a space on here at the end. She's put a hanger out."],
     door2: ["*Her key does the top. The bottom one wants something smaller, and I haven't got it."], door3: ["*It still wants the small key. I don't know how long she'll be asleep."],
     loud: ["*I've got both keys. I slide the first bolt and you could hear it all over the flat.", "*There are four of them. She'd be here before I'd done two. She'd have to be asleep."],
@@ -337,6 +339,6 @@
     vanity: [["*She's in there. She's opening and shutting the same drawer."], ["*She's in there. She says, it's fine, he's just shy.", "*Then somebody answers her. It's her."]],
     bathroom: [["*It's shut. There's pink water coming out under the door.", "idle|I won't be a minute."], ["*It's shut. I can hear her pulling something, and then something small going in the sink."]]
   };
-  const call = { up: ["Sit down, I'm coming.", "I can hear you.", "Is that you?", "I said sit.", "Leave the plates."], seek: ["Where are you?", "I'm not cross. Come and sit down.", "Your cheesecake's out.", "I'm bleeding, you know."] };
-  G.SCRIPT2 = { nodes, leave, stayed, again, warn, toast, mirror, pour, botched, see, hear, call };
+  const call = { up: ["Sit down, I'm coming.", "I can hear you.", "Is that you?", "I said sit.", "Leave the plates."], seek: ["Where are you?", "I'm not cross. Come and sit down.", "I can hear you breathing.", "I'm bleeding, you know."] };
+  G.SCRIPT2 = { nodes, leave, stayed, again, warn, toast, mirror, pour, botched, slipped, see, hear, call };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
