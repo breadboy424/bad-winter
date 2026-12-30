@@ -222,10 +222,10 @@
       nervous: ["What? No. I'm just nervous.", "idle|Of me?", "*She looks pleased about it."],
       more: ["Doing what? So then there's the blue form.", "bored|The blue form."], more_caught: ["cold,lean|You looked at the door when you said that.", "*She doesn't sit back."],
       sorry: ["Sorry. I'll shut up. Tell me about you.", "smile|Finally."] },
-    pockets: { say: ["*She holds her hand out over my plate.", "cold,reach|What have you got in your pockets?"],
-      out: ["(Show her)", "*She takes back what's hers and gives me the rest in a pile. She keeps my bus ticket.", "idle|Thank you. That wasn't hard, was it?"],
+    pockets: { say: ["*She holds her hand out over my plate.", "cold,reach|What have you got in your pockets?"], say2: ["cold,reach|Pockets. I'm asking again."],
+      out: ["(Show her)", (m, k, e) => e.pocket ? "*She takes back what's hers and gives me the rest in a pile. She keeps my bus ticket." : "*Bus ticket, some gum and a receipt. She reads both sides of the receipt.", (m, k, e) => e.sock && !e.pocket ? "*I'm standing on the key. I can feel the teeth of it through my sock." : "", (m, k, e) => e.pocket ? "idle|Thank you. That wasn't hard, was it?" : "idle|You don't carry much, do you?"],
       no: ["Nothing of yours.", "hurt|You can't even look at me when you say it."],
-      nothing: ["Nothing.", "Good. Show me, then."], nothing_caught: ["*She puts her hand in and gets it herself. Her nails go through the lining.", "cold|You made me do that."] },
+      nothing: ["Nothing.", "Good. Show me, then.", "*She puts her hand in and turns the lining out. There's only fluff.", "idle|All right. I had to ask."], nothing_caught: ["*She puts her hand in and gets it herself. Her nails go through the lining.", "cold|You made me do that."] },
     late: { say: ["idle|You said ten, didn't you?"],
       home: ["Yes. I need to go.", "hurt|I've already poured you another one."],
       fine: ["It doesn't matter.", "smile|No. It doesn't."],
@@ -244,7 +244,7 @@
   };
   /* ---- she gets up from the table, and where to */
   const leave = {
-    guest: [["bored|I've got to turn something over next door. Stay there. I'll know if you've been at my plate."], ["bored|There's something wants doing in the spare room. Eat."], ["bored|Hang on. Something's stopped. Don't get up."], ["bored|Carry on. I want to check something. Keep facing that way."]],
+    guest: [["bored|Hang on. Something's stopped. Don't get up."], ["bored|I've got to turn something over next door. Stay there. I'll know if you've been at my plate."], ["bored|It's gone off again. It's only the switch. Eat."], ["bored|Carry on. I want to check something. Keep facing that way."]],
     vanity: [["bored|I'm taking these shoes off. My heel's stuck to it."], ["bored|I've dripped on this. I'm going to sponge it. Eat your chicken."], ["bored|I'm going to ring someone back. In the bedroom. You'd only listen."], ["bored|I'll do my face again. You've hardly looked at it."]],
     bathroom: [["bored|I'm going to spit this out. I've got a bone."], ["bored|I'm going to run my arm under the cold. It's blistered."], ["bored|I need the bathroom. Don't touch anything."]],
     lounge: [["bored|I'm going to turn that fire down before it marks the rug."], ["bored|I'll put a record on. It might cheer you up."]]
@@ -256,8 +256,8 @@
   const again = [["*She waits for me to sit. Then she puts the napkin on me herself.", "idle|There."], ["*She scrapes my plate back into the pan and gives me the same bits again."], ["cold|I'm not going to keep warming that up."], ["*She moves her chair round to my side.", "idle|I'll sit here, then."], ["*She's put my fork in my hand. She closes my fingers on it."]];
   /* ---- when it's getting to be too much */
   const warn = {
-    sour1: ["hurt|You've had a face on since you got here.", "*She does the face back at me. It's a good one."], sour2: ["cold,lean|I've washed my hair for you. I've done your potatoes how you said. What else do you want?", "*There's a vein going in her neck. She's got a bit of glass in her hand, and it's the big bit."],
-    sweet1: ["smile|I don't want this to finish.", "*She's holding on to the edge of my plate."], sweet2: ["smile,reach|You're not going to spoil it, are you?", "*She's got hold of my sleeve. She's got a bit of her glass in the other hand."]
+    sour1: ["hurt|You've had a face on since you got here.", "*She does the face back at me. It's a good one."], sour2: ["cold,lean|I've washed my hair for you. I've done your potatoes how you said. What else do you want?", (m, k, e) => e.spoil > 1 ? "*There's a vein going in her neck. She's got a bit of glass in her hand, and it's the big bit." : "*There's a vein going in her neck. She's picked her knife up, and she's not cutting anything with it."],
+    sweet1: ["smile|I don't want this to finish.", "*She's holding on to the edge of my plate."], sweet2: ["smile,reach|You're not going to spoil it, are you?", (m, k, e) => e.spoil > 1 ? "*She's got hold of my sleeve. She's got a bit of her glass in the other hand." : "*She's got hold of my sleeve. She's still got her knife in the other hand."]
   };
   const toast = {
     sour: ["cold,reach|Put your hand on the table. Flat.", "*She leans on it. I can't lift it.", "hurt|I went to a lot of trouble.", "*She's got the stem of her glass. She holds it like you'd hold a pen.", "cold|Keep still. You'll have it all over the cloth."],
@@ -265,12 +265,13 @@
   };
   /* ---- what you look at */
   const see = {
+    past: ["*She went straight past the oven and out into the hall."],
     oven: ["*#oven|{time}. There's tape all the way round the oven door."], oven2: ["*It's {time}. That tape goes round twice."], hole: ["*There's a hole in the wall under the picture. It's got light behind it.", "*I put my eye to it. I'm looking at my chair from the back of a lens."], hole2: ["*It goes through to the spare room. It's pointing at my chair."],
     counter: ["*#pan|She's washed up already. There's a man's watch at the bottom of the bowl. It isn't mine."],
     dish: ["*Coppers and bus tickets. They're all singles, going the same way."], intercom: ["*I pick it up and there's nothing. The wire's been cut off short and painted over."],
     coat: ["*My phone was in here. I had it when I came in."], coat2: ["*#coats|There are four other coats. The dust on this one's as thick as felt."], records: ["*There's writing on this sleeve. To Vera, thanks for dinner. He's pressed hard with the pen."],
     door0: ["*Two locks, and there's no key in either of them.", "*She put it in her bag. That's on the sofa, in the living room."], door1: ["*Her key does the top one. It won't go in the bottom one at all, it's too big.", "*#nails|There are scratches down here, by the bottom lock. There's a bit of fingernail in one of them."], door2: ["*I still need the small key for the bottom one."],
-    bag1: ["*#sock|That's the front door key. I put it down my sock."], bag0: ["*The key's still in there. I need that."], panel1: ["*There was a key on a hook, behind the switches. The tag says spare room."], panel0: ["*There's a key on a hook in there. I left it."], panel2: ["*There's an empty hook behind the switches. She's got whatever goes on it."],
+    bag1: ["*#sock|That's the front door key. I put it down my sock."], bag0: ["*The key's still in there. I need that."], panel1: ["*There was a key on a hook, behind the switches. The tag says spare room."], panel0: ["*There's a key on a hook in there. I left it."],
     guest: ["*It's locked. There's a light on in there, under the door.", "*Something's running. It's like a small motor."], guest2: ["*Still locked. It's still running in there.", "*She opened something in the hall before she went in last time. I heard it click."], vanity: ["*That's her bedroom, I think. It's locked."],
     cabinet: ["*Cotton wool, a needle and black thread. Sleeping pills, with her name on. There's only a couple left."], brushes: ["*#brushes|Five toothbrushes. They've all been used. One of them's still got pink on it."],
     screen: ["*It's the table. It's my chair, and I'm not in it.", "*That's how she knows. I can't look for anything with that on."], tapes: ["*Martin. Dennis. Ruth. Callum. The rest are blank.", "*There's one going round in the machine. It hasn't got a name on it yet."], rail: ["*There's a suit on here with a hire tag on it. It's nine months overdue.", "*Somebody's cut the back out of the shirt."],
