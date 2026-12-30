@@ -137,7 +137,7 @@
       tell: ["You're bleeding.", "*She puts her finger in it and looks at the finger.", "idle|I do that when I'm trying to concentrate. You're hard work, you know."],
       napkin: ["(Give her my napkin)", "smile|You are kind.", "*She doesn't use it. She does her lipstick, straight over the top."],
       on: ["That was it, really. About the sheets.", "*#rim|It drips in her wine. She drinks it.", "bored|Right."] },
-    glass: { say: ["*Her knuckles have gone white on that glass.", "*#hand|It breaks. She doesn't let go of it. I can hear it moving about in there.", "*#napkin|She ties her napkin round it with her teeth. It's red before she's done the knot.", "stare|What were you saying?"],
+    glass: { say: ["*Her knuckles have gone white on that glass.", "*#hand|It breaks. She doesn't let go of it. I can hear it moving about in there.", "*#napkin|She ties her napkin round it with her teeth. It's red before she's done the knot.", "*She gets another one down with her good hand, and puts it where that one was.", "stare|What were you saying?"],
       hand: ["Vera. Your hand.", "idle|It's only a glass. I've got others."],
       hush: [HUSH, "cold|You could have helped."],
       on: ["It was only about work.", "bored|I thought it might be."] },
@@ -257,11 +257,11 @@
   /* ---- when it's getting to be too much */
   const warn = {
     sour1: ["hurt|You've had a face on since you got here.", "*She does the face back at me. It's a good one."], sour2: ["cold,lean|I've washed my hair for you. I've done your potatoes how you said. What else do you want?", (m, k, e) => e.spoil > 1 ? "*There's a vein going in her neck. She's got a bit of glass in her hand, and it's the big bit." : "*There's a vein going in her neck. She's picked her knife up, and she's not cutting anything with it."],
-    sweet1: ["smile|I don't want this to finish.", "*She's holding on to the edge of my plate."], sweet2: ["smile,reach|You're not going to spoil it, are you?", (m, k, e) => e.spoil > 1 ? "*She's got hold of my sleeve. She's got a bit of her glass in the other hand." : "*She's got hold of my sleeve. She's still got her knife in the other hand."]
+    sweet1: ["smile|I don't want this to finish.", "*She's holding on to the edge of my plate."], sweet2: ["smile,reach|You're not going to spoil it, are you?", (m, k, e) => e.spoil > 1 ? "*She's got hold of my sleeve. She's got a bit of broken glass in the other hand." : "*She's got hold of my sleeve. She's still got her knife in the other hand."]
   };
   const toast = {
-    sour: ["cold,reach|Put your hand on the table. Flat.", "*She leans on it. I can't lift it.", "hurt|I went to a lot of trouble.", "*She's got the stem of her glass. She holds it like you'd hold a pen.", "cold|Keep still. You'll have it all over the cloth."],
-    sweet: ["smile,reach|Give me your hand.", "*She holds it flat on the table. I go to take it back and I can't.", "smile|I don't want you going home.", "*She's got the stem of her glass in the other one. She feels for the place on my wrist with her thumb.", "idle|Don't pull. You'll make it worse."]
+    sour: ["cold,reach|Put your hand on the table. Flat.", "*She leans on it. I can't lift it.", "hurt|I went to a lot of trouble.", "*She's snapped the stem off her glass. She holds it like you'd hold a pen.", "cold|Keep still. You'll have it all over the cloth."],
+    sweet: ["smile,reach|Give me your hand.", "*She holds it flat on the table. I go to take it back and I can't.", "smile|I don't want you going home.", "*She's got a glass stem in the other one, snapped off. She feels for the place on my wrist with her thumb.", "idle|Don't pull. You'll make it worse."]
   };
   /* ---- what you look at */
   const see = {

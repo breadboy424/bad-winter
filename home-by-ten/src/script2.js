@@ -115,7 +115,7 @@
       good: ["Good. I don't want to be on it.", "cold|You don't get to say that. I've cooked for you."] },
     plates2: { say: ["*There's nothing in the knife block. There were six.", "stare|I counted them, before you came. Pass me those plates."],
       dry: ["I'll dry.", "smile|Mind that one. It's got a bit of me in it."],
-      rack: ["Is it glasses first, or plates?", ">It's meant to be glasses. It's because of the grease. If you do the pan first you've had it.", "bored|I've only got the one glass left."],
+      rack: ["Is it glasses first, or plates?", ">It's meant to be glasses. It's because of the grease. If you do the pan first you've had it.", "bored|There's only ours left."],
       stand: ["Where have the knives gone?", "stare|Why? What do you want one for?"] },
     tired: { say: ["*She's got her head on her good hand. It keeps sliding off.", "tired|I could go to sleep on this plate."],
       pills: ["Don't you take something for it?", "tired|They're in the bathroom. In the cabinet. Two of them and I'm lucky if I get an hour.", "I'm nearly out."],
@@ -146,7 +146,7 @@
       tell: ["You're bleeding.", "*She puts her finger in it and looks at the finger.", "cold|That's because you're lying to me and I'm trying not to say."],
       napkin: ["(Give her my napkin)", "smile|You are kind.", "*She doesn't use it. She does her lipstick, straight over the top."],
       on: ["It'll be a fuse, I expect.", "*#rim|It drips in her wine. She drinks it.", "bored|It isn't the fuse."] },
-    glass: { say: ["*Her knuckles have gone white on that glass.", "*#hand|It breaks. She doesn't let go of it. I can hear it moving about in there.", "*#napkin|She ties her napkin round it with her teeth. It's red before she's done the knot.", "stare|Sorry. Carry on. You were saying."],
+    glass: { say: ["*Her knuckles have gone white on that glass.", "*#hand|It breaks. She doesn't let go of it. I can hear it moving about in there.", "*#napkin|She ties her napkin round it with her teeth. It's red before she's done the knot.", "*She gets another one down with her good hand, and puts it where that one was.", "stare|Sorry. Carry on. You were saying."],
       hand: ["Vera. Your hand.", "idle|It's only a glass. I've got others."],
       hush: [HUSH, "cold|You could have helped."],
       on: ["It was only about work.", "bored|I thought it might be."] },
@@ -177,7 +177,7 @@
       phone: ["I was looking for my phone.", "stare|You know where your phone is."],
       wasnt: ["I haven't touched it.", "It must have jumped."], wasnt_caught: ["cold|That's his hook."] },
     /* ---- the glass */
-    offer: { say: ["*She turns what's left of her glass over, and one drop comes out.", "idle|Mine's gone."], say2: ["idle|I'm still sitting here with nothing."],
+    offer: { say: ["*She turns her glass over, and one drop comes out.", "idle|Mine's gone."], say2: ["idle|I'm still sitting here with nothing."],
       pour: ["I'll do it. You sit down.", "smile|Will you? I can't grip the bottle."],
       sit: ["(Stay where I am)", "hurt|No, don't get up."],
       enough: ["Haven't you had enough?", "cold|I'll say when I've had enough."] },
@@ -288,7 +288,7 @@
       fine: ["It doesn't matter.", "smile|That's what I thought you'd say."],
       watch: ["I've got five to.", ">I set it fast. So if it says five to it's really more like ten to. I do it so I'm not late.", "bored|You haven't got a watch on."] },
     /* ---- when there's nothing left to say. These come round again */
-    idle1: { say: ["*She's running her finger round the glass. It's the broken bit, and she keeps going round."], say2: ["*She's drawing on the cloth with her finger. It's a house. It's drying brown."], say3: ["*She's looking at my collar. She's got her good hand open and shut."],
+    idle1: { say: ["*She's running her finger round a bit of the glass she broke. It's the sharp bit, and she keeps going."], say2: ["*She's drawing on the cloth with her finger. It's a house. It's drying brown."], say3: ["*She's looking at my collar. She's got her good hand open and shut."],
       hush: [HUSH, "bored|What?"], nice: ["You've got a nice home.", "smile|It's a tip. Look at it."], dull: ["They're changing our passes.", ">You've got to have a photo. Mine's come out with my eyes shut.", "bored|I've got a better one of you."] },
     idle2: { say: ["*She puts some more on my plate. There's a hair in it, and it's hers."], say2: ["*She cuts something up small and pushes it on to my side with her fingers."], say3: ["*She scrapes hers on to mine."],
       hush: [HUSH, "cold|Thank you, Vera."], thanks: ["Thank you.", "smile|It's going to waste."], dull: ["I usually have it with bread.", "bored|You usually have it out of a tin."] },
@@ -312,8 +312,8 @@
     sweet1: ["smile|You're the best one I've had."], sweet2: ["smile,reach|Stay like that. You look lovely like that.", "*She's got my sleeve in one hand. She's got the biggest bit of glass in the other."]
   };
   const toast = {
-    sour: ["cold,reach|I'm not arguing any more. Put your hand down.", "*She puts it down for me. She's got my wrist flat on the cloth, and she's kneeling on the table.", "*She's got the neck of the glass. She picks her spot.", "cold|I asked you to sit still. It's not a lot to ask."],
-    sweet: ["smile,reach|You've got lovely hands. Put it there a minute.", "*I put it there. She leans on my wrist and I can't move it.", "*She's got the neck of the glass. She's looking at my wrist the way she looked at the chicken.", "smile|I'd rather you didn't go. No, don't look at it."]
+    sour: ["cold,reach|I'm not arguing any more. Put your hand down.", "*She puts it down for me. She's got my wrist flat on the cloth, and she's kneeling on the table.", "*She's got the stem of the one she broke. She picks her spot.", "cold|I asked you to sit still. It's not a lot to ask."],
+    sweet: ["smile,reach|You've got lovely hands. Put it there a minute.", "*I put it there. She leans on my wrist and I can't move it.", "*She's got the stem of the one she broke. She's looking at my wrist the way she looked at the chicken.", "smile|I'd rather you didn't go. No, don't look at it."]
   };
   /* ---- she shuts you in the bedroom */
   const mirror = ["cold|I'm not doing this with you. You can stay in here till I've cleared up.", "*She takes the key off me and goes out. I hear it turn.", "cold|I'll put the heater on. It takes a minute to catch.", "*It's a gas one. I can hear it, but it hasn't lit. The window's got tape round it."];
@@ -321,7 +321,7 @@
   const pour = ["*She puts one finger under the bottom of it and tips it.", "idle|All of it. You poured it.", "*It's bitter. There's grit in it.", "cold|That was my last two. I'll be up all night now.", "*She's still talking. My mouth's gone numb."];
   const botched = ["*She's standing next to me, looking at the napkin.", "cold|Those are mine.", "*She picks the glass up and stirs it with her bad finger.", "idle|Well, I'm not wasting it. Open your mouth."];
   const see = {
-    oven: ["*{time}. She's put more tape on it."], counter: ["*Two clean glasses and the rest of the bottle. There's nothing in the knife block. There were six."], counter2: ["*If I poured her glass, I could put the pills in it. She'd have to let me do it."],
+    oven: ["*{time}. She's put more tape on it."], counter: ["*Bits of glass in a saucer, and the rest of the bottle. There's nothing in the knife block. There were six."], counter2: ["*If I poured her glass, I could put the pills in it. She'd have to let me do it."],
     dish1: ["*A ring of keys, under the change. One's got a flower on it. That'll be her bedroom."], dish0: ["*Her keys are in there. I left them."], dishEmpty: ["*Just coppers and bus tickets."],
     intercom: ["*It's still dead."], her_phone: ["*Her phone. It wants a number.", "*There's a missed call from me on it. I didn't ring her."], coat: ["*My phone's not in here."], coat2: ["*#coats|There's a train ticket in this one. It's a return. He never used the other half."], records: ["*This one's got a phone number on the sleeve. She's gone over it with a pen until it went through."],
     lamp: ["*A glass of water and a pair of men's reading glasses.", "*She's got pyjamas out for me. They've got somebody's name sewn in."],
