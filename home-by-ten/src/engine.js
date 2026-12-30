@@ -43,7 +43,7 @@
   }
   const hit = (x, y) => { const on = r => r && x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3], l = M.foot.concat(M.items); return l.find(i => on(i.r) && !i.spot) || l.find(i => on(i.r)) || l.find(i => i.hr && on(i.hr)); };
   /* the other button of a mouse puts down what you are looking at. It never takes you out of a room, or out of the game */
-  const calm = () => now() - (M.calm || -9) < .7, putDown = () => { if (M.mode === 'scene' && SC && SC.shut) SC.shut(); else if (M.mode === 'task' && Q.E && !['unlock', 'rise', 'touch', 'out', 'last', 'hide'].includes(Q.E.step)) { M.calm = now(); Q.leave(); } };
+  const calm = () => now() - (M.calm || -9) < .5, putDown = () => { if (M.mode === 'scene' && SC && SC.shut) SC.shut(); else if (M.mode === 'task' && Q.E && !['unlock', 'rise', 'touch', 'out', 'last', 'hide'].includes(Q.E.step)) { M.calm = now(); Q.leave(); } };
   function flip(k) { T.set[k] = !T.set[k]; T.save(); A.setMuted(!T.set.audio); relist(); }
   /* ------------------------------------------------------------ from one thing to the next */
   /* a scene has the whole screen and every key and finger to itself until something else is asked for. {tick(dt), draw(), down(x, y, near), move(x, y, held), up(), key('up' 'down' 'left' 'right' 'space'), keyup(k), esc(), items() -> [{label, run, menu, r}] drawn for it, cursor}. All of them may be left out but draw */
