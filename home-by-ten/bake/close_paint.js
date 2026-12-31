@@ -45,7 +45,7 @@ const S = {
   /* her mouth. It is her portrait, from as near as this, but for what she is doing with it */
   lip(P) {
     const k0 = P.k || 1, line = P.line.bind(P), live = {}; P.fill(ALL, 'cold', (x, y) => .2 + .12 * smooth(500, 200, x), { line: 0 }); for (let i = 0; i < 8; i++) P.fill([[520 + i * 44, -500, 1], [546 + i * 44, -500, 1], [552 + i * 44, 1100, 1], [518 + i * 44, 1100, 1]], 'wine', x => .3 - .22 * abs((x - 533 - i * 44) / 26), { line: 0 });
-    const K = 7, ox = 336 - 141 * K, oy = 160 - 123 * K, k1 = K * k0, x1 = (P.ox || 0) + ox * k0, y1 = (P.oy || 0) + oy * k0, back = P; /* the woman from the table: whole.js, with this drawn where her mouth goes */
+    const K = 7, ox = 336 - 141 * K, oy = 200 - 123 * K, k1 = K * k0, x1 = (P.ox || 0) + ox * k0, y1 = (P.oy || 0) + oy * k0, back = P; /* the woman from the table: whole.js, with this drawn where her mouth goes */
     const mouth = ({ F, P }) => { const put = ([x, y]) => { const [u, v] = P.to ? P.to([x, y]) : [x, y]; return [u * K + ox, v * K + oy]; }, sh = (p, k, soft) => P.shade(p, k, { soft, clip: F }), no = { line: 0 }, B = blood(P), sk = 'silk';
       /* in her own measurements (people/her.js): 129.4 to 150 across, and she's got the bottom one in under her front teeth. Her chin's gone hard with it, and her cheek's drawn in at the corner */
       sh([[130, 130], [136, 133], [143, 133.4], [148, 130.6], [146, 134.6], [138, 136], [131.6, 133.6]], -.3, 1.6); for (const [x, y] of [[134.4, 136.6], [138, 138], [141.6, 136.8], [136, 139.8], [140.4, 140], [144, 138.6]]) sh([[x - 1, y], [x, y - .8], [x + 1.1, y], [x, y + .9]], -.24, .5); sh([[126.6, 119.6], [129, 121.6], [128.4, 126], [126, 124.4]], -.3, 1);
